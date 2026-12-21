@@ -118,3 +118,20 @@ Senaryo: Hoca müşteri (staj komisyonu başkanı), öğrenciler yazılım firma
 
 ## 10. Kapsam dışı / sadece tartışma
 - e-Devlet entegrasyonu, firma doğrulama (sanayi gazetesi, SGK hizmet dökümü, diploma) — hocanın ideal sistem görüşü, isterde değil.
+
+## 11. Mevcut koda göre eksikler (Adım 1–8 sonrası)
+Karşılanmış: başvuru + EK-1/EK-2/Excel, 25 maddelik YZ ön denetimi + "imzam ıslak" itirazı, komisyon onay/düzeltme,
+toplu Excel ile büroya mail (adres ayarlardan), onay belgesi, defter özeti + sayfa reddi, sicil fişi arşivi,
+final aktarım + danışman listesi, e-posta/Telegram bildirimi, sağ altta chatbot (konu dışı, iş günü aracı, bilinmeyen → komisyon).
+
+| # | Eksik | İster | Kod durumu | Öncelik |
+|---|---|---|---|---|
+| 1 | Chatbot'un **kendi verdiği** yanıtları komisyon inceleyemiyor | §7: "cevaplara bakacağım, tikleyeceğim → 'size verilen yanıt doğrudur'" | `POST /chat` `tur=cevap` olunca hiçbir şey kaydedilmiyor; `ChatQuestion` yalnız cevaplanamayanları tutuyor | Yüksek |
+| 2 | "Yanıt doğrudur" onayı + bildirimi yok | §7 | yalnız yanıtla/düzelt var (`/chat/sorular/{id}/yanit`) | Yüksek |
+| 3 | Yeni soru gelince komisyona bildirim yok | §7: "bana bildirim düşürecek" | soru kuyruğa düşüyor ama `queue_user` komisyona çağrılmıyor | Orta |
+| 4 | Benzer soruları gruplama yok | §7: aynı dönem 5 benzer soruyu tek tek cevaplamak zor | kuyruk düz liste | Orta |
+| 5 | Akademik takvim kodda sabit | §7: "akademik takvimi takip etsin", kurallar değişince | `audit/calendar.py` sabit tarihler; 2026-27 bitişi `None`; panelden güncellenemiyor | Orta |
+| 6 | Sistem içi bildirim çubuğu / PWA yok | §6: bildirim çubuğu, mobil/PWA | yalnız "Bildirimler" sayfası; okunmamış sayacı, manifest/service worker yok | Düşük |
+| 7 | Sicil fişi YZ ile değerlendirilmiyor | §5.3: başvuru + fiş + defter birlikte değerlendirme | fiş yalnız arşive ekleniyor | Düşük |
+| 8 | Yerel / on-prem model sağlayıcısı yok | §5.4: ticari kullanımda bulut LLM KVKK'ya aykırı | `STAJ_LLM_PROVIDER` yalnız `claude` / `fake` | Düşük (ders için bulut serbest), sunumda alternatif olarak anlatılmalı |
+| 9 | Hocanın gerçek kaynakları yok | §9: 24 maddelik liste, geçmiş S-C, gerçek yönerge | `data/chat/yonerge.md`, `sss.md` sahte | Hoca paylaşınca |
