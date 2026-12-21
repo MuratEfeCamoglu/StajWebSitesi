@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
-from ..ai.chat import get_chatbot
+from ..ai.chat import DATA_DIR, get_chatbot, parse_sss
 from ..ai.extractor import ExtractionError
 from ..auth import require_role
 from ..db import get_session
 from ..models import ChatQuestion, Role, User, now
 from ..notify import queue_user
-from ..schemas import ChatAnswerIn, ChatIn, ChatOut, ChatQuestionOut, StudentInfo
+from ..schemas import BilgiOut, ChatAnswerIn, ChatIn, ChatOut, ChatQuestionOut, SssItem, StudentInfo
 
 router = APIRouter(prefix="/chat", tags=["chatbot"])
 ogrenci = require_role(Role.OGRENCI)
@@ -25,6 +27,16 @@ def approved_sss(session: Session) -> list[tuple[str, str]]:
     rows = session.exec(select(ChatQuestion).where(ChatQuestion.sss == True)  # noqa: E712
                         .order_by(ChatQuestion.id)).all()
     return [(q.soru, q.yanit) for q in rows]
+
+
+@router.get("/bilgi", response_model=BilgiOut)
+def bilgi(session: Session = Depends(get_session)):
+    """Giriş sayfasındaki yönerge + SSS (oturum gerekmez). Komisyonun bilgi kaynağına eklediği yanıtlar dahil."""
+    lines = (DATA_DIR / "yonerge.md").read_text(encoding="utf-8").splitlines()
+    baslik = next((ln.lstrip("# ").strip() for ln in lines if ln.startswith("#")), "Staj yönergesi")
+    maddeler = [re.sub(r"^\d+\.\s*", "", ln).strip() for ln in lines if re.match(r"^\d+\.", ln)]
+    sss = parse_sss((DATA_DIR / "sss.md").read_text(encoding="utf-8")) + approved_sss(session)
+    return BilgiOut(yonerge_baslik=baslik, yonerge=maddeler, sss=[SssItem(soru=s, cevap=c) for s, c in sss])
 
 
 @router.post("", response_model=ChatOut)

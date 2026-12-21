@@ -72,7 +72,8 @@ cd frontend && npm install
 ```bash
 cd frontend && npm run dev
 ```
-http://localhost:3000 — kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
+http://localhost:3000 — giriş sayfası: giriş/kayıt, demo hızlı giriş (komisyon, danışman), staj yönergesi + SSS (`GET /chat/bilgi`, oturumsuz).
+Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
 → belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → ön denetim sonucu otomatik gelir
 → hatalı / komisyonun bakacağı maddeler, gerekçeleriyle → 19, 20, 22 için "imzam ıslak" itirazı → süreç geçmişi.
 

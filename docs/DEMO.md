@@ -71,7 +71,9 @@ Token `localStorage`'da: aynı adreste iki rol aynı anda açılamaz. İki ayrı
 | A (normal) | http://localhost:3000 | öğrenciler |
 | B (gizli pencere) | http://127.0.0.1:3000 | komisyon / danışman |
 
-Hesaplar: `komisyon@ornek.edu.tr`, `danisman@ornek.edu.tr` — parola `demo1234`.
+Giriş sayfası tek sayfa: solda giriş + **Demo hızlı giriş** (**Komisyon olarak gir** / **Danışman olarak gir**),
+sağda **Staj belgeleri** (yönerge + sık sorulan sorular, oturum gerekmez).
+Hesaplar elle de girilebilir: `komisyon@ornek.edu.tr`, `danisman@ornek.edu.tr` — parola `demo1234`.
 Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme penceresinde bu klasörleri yer imine ekle).
 
 ## 3. Senaryo
@@ -88,7 +90,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 1. A'da **çıkış** → yeni öğrenci: Mehmet Demir, `mehmet@ornek.com`, `202213709002`.
 2. Başvuru → EK-1: `11_yetkili_imza_yok.pdf` → **Ön denetim hatalı**, 20. madde yanlış + gerekçe.
 3. 20. maddede **İmza/kaşe ıslak, itiraz et** → açıklama "İmza ıslak" → **İtirazı gönder**.
-4. B'de komisyon girişi → **Başvurular** → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
+4. B'de **Komisyon olarak gir** → **Başvurular** → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
 5. Detay: solda PDF, sağda kurallar + öğrenci itirazı. Not: "Yetkili imzası eksik" → **Düzeltme iste**.
 6. A'da Mehmet: durum **Düzeltme istendi**, komisyon notu görünür. **Yeni sürüm yükle**: `02_gecerli_guncel_surum.pdf`
    → **Ön denetim uygun**.
@@ -112,7 +114,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 ### Sahne 5 — Final ve danışman (B)
 1. Ayşe detayı → **Sicil fişi yükle**: `sicil_fisi.pdf` (öğrenci bu belgeyi görmez).
 2. **Final onay ve aktar** → durum **Tamamlandı**.
-3. Çıkış → `danisman@ornek.edu.tr` → **Tamamlanan stajlar**: Ayşe satırı; dönem seç → Excel.
+3. Çıkış → **Danışman olarak gir** → **Tamamlanan stajlar**: Ayşe satırı; dönem seç → Excel.
    - Söyle: danışman başvuru ayrıntısını göremez (rol kısıtı, API 403 döner).
 
 ### Sahne 6 — Chatbot (A → B → A)
@@ -127,6 +129,7 @@ A'da öğrenci ekranı, sağ alt **Soru sor**:
 
 B'de komisyon → **Öğrenci soruları** → yanıt yaz, **Chatbot bilgi kaynağına ekle** → **Yanıtla ve bildir**.
 A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekrar sor → artık chatbot yanıtlar.
+Çıkış yapınca giriş sayfasındaki **Sık sorulan sorular** listesinde yeni soru da görünür.
 
 ### Sahne 7 — Bildirimler (kanıt)
 - A'da **Bildirimler** sayfası: tüm durum mesajları listede.

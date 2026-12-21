@@ -57,6 +57,7 @@ export interface NotificationItem {
   delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata"; error: string | null; created_at: string; sent_at: string | null;
 }
 
+export interface Bilgi { yonerge_baslik: string; yonerge: string[]; sss: { soru: string; cevap: string }[] }
 export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
 export interface ChatQuestion {
   id: number; soru: string; yanit: string | null; sss: boolean; created_at: string; answered_at: string | null;
@@ -106,6 +107,7 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  bilgi: () => json<Bilgi>("/chat/bilgi"),
   login: (email: string, password: string) =>
     json<{ token: string; role: Role }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
