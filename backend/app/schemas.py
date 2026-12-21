@@ -114,6 +114,40 @@ class ApplicationListItem(ApplicationOut):
     itiraz_sayisi: int
 
 
+class SayfaNotuOut(BaseModel):
+    sayfa: int
+    ozet: str
+    dikkat: str | None
+
+
+class DefterSummaryOut(BaseModel):
+    source: str
+    created_at: datetime
+    genel_ozet: str | None
+    sayfalar: list[SayfaNotuOut]
+    error: str | None
+
+
+class DefterRevisionOut(BaseModel):
+    id: int
+    document_id: int
+    sayfalar: list[int]
+    aciklama: str
+    created_at: datetime
+    resolved_document_id: int | None
+
+
+class DefterInfo(BaseModel):
+    """Son defter sürümü, özeti ve sayfa ret geçmişi (Adım 7)."""
+
+    document_id: int
+    version: int
+    sayfa_sayisi: int
+    ozet: DefterSummaryOut | None   # None: özet henüz hazırlanıyor
+    acik_talep: DefterRevisionOut | None
+    talepler: list[DefterRevisionOut]
+
+
 class ApplicationDetail(ApplicationOut):
     ogrenci: StudentInfo
     eksik_belgeler: list[DocType]
@@ -121,6 +155,7 @@ class ApplicationDetail(ApplicationOut):
     history: list[HistoryOut]
     son_denetim: AuditRunOut | None
     itirazlar: list[ObjectionOut]
+    defter: DefterInfo | None = None
 
 
 class DecisionIn(BaseModel):
@@ -171,3 +206,19 @@ class NotificationOut(BaseModel):
     error: str | None
     created_at: datetime
     sent_at: datetime | None
+
+
+class RevisionIn(BaseModel):
+    sayfalar: list[int] = Field(min_length=1, max_length=100, examples=[[3, 7]])
+    aciklama: str = Field(min_length=1, max_length=1000)
+
+
+class TransferOut(BaseModel):
+    application_id: int
+    ogrenci_no: str
+    ad_soyad: str
+    donem: str
+    firma: str
+    baslama: str
+    bitis: str
+    created_at: datetime

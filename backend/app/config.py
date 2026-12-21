@@ -21,6 +21,7 @@ TELEGRAM_API_URL = os.getenv("STAJ_TELEGRAM_API_URL", "https://api.telegram.org"
 # Bildirimler commit sonrası ayrı iş parçacığında gönderilir; testlerde STAJ_NOTIFY_SYNC=1 ile hemen.
 NOTIFY_SYNC = os.getenv("STAJ_NOTIFY_SYNC", "0") == "1"
 MAX_UPLOAD_BYTES = int(os.getenv("STAJ_MAX_UPLOAD_MB", "10")) * 1024 * 1024
+MAX_DEFTER_BYTES = int(os.getenv("STAJ_MAX_DEFTER_MB", "30")) * 1024 * 1024  # ~20 sayfalık tarama
 
 
 def ai_auto() -> bool:

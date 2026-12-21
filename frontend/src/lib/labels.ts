@@ -9,7 +9,13 @@ export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   ONAYLANDI: { label: "Komisyon onayladı", tone: "bg-emerald-100 text-emerald-900 ring-emerald-400" },
   BUROYA_GONDERILDI: { label: "Staj bürosunda", tone: "bg-violet-50 text-violet-800 ring-violet-300" },
   OKUL_ONAYI_VERILDI: { label: "Okul onayı verildi", tone: "bg-emerald-700 text-white ring-emerald-700" },
+  DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
+  DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
+  TAMAMLANDI: { label: "Tamamlandı", tone: "bg-stone-900 text-white ring-stone-900" },
 };
+
+/** Defter yüklenebilen aşama (backend DEFTER_STAGE ile aynı). */
+export const DEFTER_STAGE = new Set<AppStatus>(["OKUL_ONAYI_VERILDI", "DEFTER_YUKLENDI", "DEFTER_DUZELTME_ISTENDI"]);
 
 /** Öğrencinin belge yükleyebildiği durumlar (backend STUDENT_EDITABLE ile aynı). */
 export const STUDENT_EDITABLE = new Set<AppStatus>([
@@ -26,6 +32,8 @@ export const DOC: Record<DocType, { label: string; hint: string; accept: string 
     accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   },
   ONAY_BELGESI: { label: "Okul onay belgesi", hint: "Staj bürosunun imzaladığı PDF", accept: ".pdf,application/pdf" },
+  DEFTER: { label: "Staj defteri", hint: "Taranmış defter, tek PDF", accept: ".pdf,application/pdf" },
+  SICIL_FISI: { label: "Sicil fişi", hint: "Mühürlü zarftan çıkan fişin taraması (PDF)", accept: ".pdf,application/pdf" },
 };
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {

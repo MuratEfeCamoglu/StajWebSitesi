@@ -16,6 +16,7 @@ from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
 from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
 from ..db import engine, get_session
+from ..defter import defter_info
 from ..models import (
     AppStatus,
     Application,
@@ -51,7 +52,13 @@ ALLOWED_FILES = {
     DocType.EK2: (".pdf", b"%PDF"),
     DocType.EXCEL: (".xlsx", b"PK"),
     DocType.ONAY_BELGESI: (".pdf", b"%PDF"),
+    DocType.DEFTER: (".pdf", b"%PDF"),
+    DocType.SICIL_FISI: (".pdf", b"%PDF"),
 }
+# Bu türler kendi uçlarından yüklenir (onay belgesi, defter, sicil fişi).
+OWN_ENDPOINT = {DocType.ONAY_BELGESI: "Onay belgesini komisyon yükler.",
+                DocType.DEFTER: "Defteri staj defteri bölümünden yükleyin.",
+                DocType.SICIL_FISI: "Sicil fişini komisyon yükler."}
 
 
 def required_docs(app: Application) -> list[DocType]:
@@ -59,6 +66,8 @@ def required_docs(app: Application) -> list[DocType]:
 
 
 def get_app_for(session: Session, app_id: int, user: User) -> Application:
+    if user.role == Role.DANISMAN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışmanlar yalnız tamamlanan stajlar listesini görür.")
     app = session.get(Application, app_id)
     if app is None or (user.role == Role.OGRENCI and app.student_id != user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Başvuru bulunamadı.")
@@ -103,10 +112,15 @@ def run_out(session: Session, run: AuditRun) -> AuditRunOut:
     )
 
 
-def detail(session: Session, app: Application) -> ApplicationDetail:
+HIDDEN_FROM_STUDENT = {DocType.SICIL_FISI}  # mühürlü zarfla gelen fiş öğrenciye gösterilmez
+
+
+def detail(session: Session, app: Application, viewer: User | None = None) -> ApplicationDetail:
     docs = session.exec(
         select(Document).where(Document.application_id == app.id).order_by(Document.uploaded_at)
     ).all()
+    if viewer is not None and viewer.role == Role.OGRENCI:
+        docs = [d for d in docs if d.doc_type not in HIDDEN_FROM_STUDENT]
     history = session.exec(
         select(StatusHistory).where(StatusHistory.application_id == app.id).order_by(StatusHistory.id)
     ).all()
@@ -123,6 +137,7 @@ def detail(session: Session, app: Application) -> ApplicationDetail:
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in history],
         son_denetim=run_out(session, run) if run else None,
         itirazlar=[ObjectionOut.model_validate(o, from_attributes=True) for o in objections],
+        defter=defter_info(session, app.id),
     )
 
 
@@ -168,14 +183,27 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         session.commit()
 
 
-async def store_document(session: Session, app: Application, doc_type: DocType, file: UploadFile) -> Document:
-    """Dosyayı doğrular, diske yazar, yeni sürüm olarak ekler (commit çağırana kalır)."""
+async def read_upload(file: UploadFile, doc_type: DocType) -> bytes:
+    """Boyut + dosya imzası kontrolüyle okur (defter taraması için ayrı, daha büyük sınır)."""
     ext, magic = ALLOWED_FILES[doc_type]
-    data = await file.read(config.MAX_UPLOAD_BYTES + 1)
-    if len(data) > config.MAX_UPLOAD_BYTES:
+    limit = config.MAX_DEFTER_BYTES if doc_type == DocType.DEFTER else config.MAX_UPLOAD_BYTES
+    data = await file.read(limit + 1)
+    if len(data) > limit:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Dosya çok büyük.")
     if not data.startswith(magic):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{doc_type.value} için {ext} dosyası yükleyin.")
+    return data
+
+
+async def store_document(session: Session, app: Application, doc_type: DocType, file: UploadFile) -> Document:
+    """Dosyayı doğrular, diske yazar, yeni sürüm olarak ekler (commit çağırana kalır)."""
+    data = await read_upload(file, doc_type)
+    return save_document(session, app, doc_type, data, file.filename, file.content_type)
+
+
+def save_document(session: Session, app: Application, doc_type: DocType, data: bytes,
+                  filename: str | None, content_type: str | None) -> Document:
+    ext, _ = ALLOWED_FILES[doc_type]
 
     prev = latest_documents(session, app.id).get(doc_type)
     folder = config.STORAGE_DIR / str(app.id)
@@ -185,8 +213,8 @@ async def store_document(session: Session, app: Application, doc_type: DocType, 
 
     doc = Document(
         application_id=app.id, doc_type=doc_type, version=(prev.version + 1) if prev else 1,
-        original_name=file.filename or f"{doc_type.value}{ext}", stored_path=str(path),
-        content_type=file.content_type or "application/octet-stream",
+        original_name=filename or f"{doc_type.value}{ext}", stored_path=str(path),
+        content_type=content_type or "application/octet-stream",
         size=len(data), sha256=hashlib.sha256(data).hexdigest(),
     )
     session.add(doc)
@@ -219,7 +247,7 @@ def list_applications(
 ):
     """Öğrenci yalnız kendi başvurularını, komisyon hepsini görür."""
     if user.role == Role.DANISMAN:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışman listesi sonraki adımda.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışmanlar /transfers listesini kullanır.")
     q = select(Application).order_by(Application.id.desc())
     if user.role == Role.OGRENCI:
         q = q.where(Application.student_id == user.id)
@@ -242,7 +270,7 @@ def list_applications(
 
 @router.get("/{app_id}", response_model=ApplicationDetail)
 def get_application(app_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
-    return detail(session, get_app_for(session, app_id, user))
+    return detail(session, get_app_for(session, app_id, user), user)
 
 
 @router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
@@ -256,8 +284,8 @@ async def upload_document(
     extractor: Extractor = Depends(get_extractor),
 ):
     app = get_app_for(session, app_id, user)
-    if doc_type == DocType.ONAY_BELGESI:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Onay belgesini komisyon yükler.")
+    if doc_type in OWN_ENDPOINT:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, OWN_ENDPOINT[doc_type])
     if app.status not in STUDENT_EDITABLE:
         raise HTTPException(status.HTTP_409_CONFLICT, "Başvuru komisyon tarafından onaylandı; belgeler değiştirilemez.")
     if doc_type in (DocType.EK2, DocType.EXCEL) and not app.ucretli:
@@ -270,7 +298,7 @@ async def upload_document(
     if doc_type == DocType.EK1 and config.ai_auto():
         background.add_task(ai_audit_in_background, app.id, doc.id, user.id, extractor)
     session.refresh(app)
-    return detail(session, app)
+    return detail(session, app, user)
 
 
 @router.get("/{app_id}/documents/{doc_id}/file")
@@ -278,7 +306,8 @@ def download_document(app_id: int, doc_id: int, user: User = Depends(current_use
                       session: Session = Depends(get_session)):
     get_app_for(session, app_id, user)
     doc = session.get(Document, doc_id)
-    if doc is None or doc.application_id != app_id:
+    if doc is None or doc.application_id != app_id or (
+            user.role == Role.OGRENCI and doc.doc_type in HIDDEN_FROM_STUDENT):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
     return FileResponse(doc.stored_path, media_type=doc.content_type, filename=doc.original_name)
 
@@ -368,7 +397,7 @@ def object_to_rule(
     session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status, actor_id=user.id,
                               note=f"Öğrenci {body.rule_no}. maddeye itiraz etti (imza/kaşe ıslak)."))
     session.commit()
-    return detail(session, app)
+    return detail(session, app, user)
 
 
 # --- Komisyon kararı + okul onay belgesi (Adım 5) ------------------------------

@@ -19,8 +19,13 @@ TRANSITIONS: dict[S, set[S]] = {
     **{s: _OPEN for s in REVIEWABLE},
     S.ONAYLANDI: {S.DUZELTME_ISTENDI, S.BUROYA_GONDERILDI},
     S.BUROYA_GONDERILDI: {S.OKUL_ONAYI_VERILDI},
-    S.OKUL_ONAYI_VERILDI: {S.OKUL_ONAYI_VERILDI},  # onay belgesinin yeni sürümü
+    S.OKUL_ONAYI_VERILDI: {S.OKUL_ONAYI_VERILDI, S.DEFTER_YUKLENDI},  # onay belgesinin yeni sürümü / defter
+    S.DEFTER_YUKLENDI: {S.DEFTER_YUKLENDI, S.DEFTER_DUZELTME_ISTENDI, S.TAMAMLANDI},
+    S.DEFTER_DUZELTME_ISTENDI: {S.DEFTER_YUKLENDI},
 }
+
+# Defter aşaması: öğrenci defter yükleyebilir, komisyon sicil fişi ekleyebilir.
+DEFTER_STAGE = {S.OKUL_ONAYI_VERILDI, S.DEFTER_YUKLENDI, S.DEFTER_DUZELTME_ISTENDI}
 
 # Öğrencinin belge yükleyebildiği durumlar (onaydan sonra kilitli).
 STUDENT_EDITABLE = {S.TASLAK} | REVIEWABLE

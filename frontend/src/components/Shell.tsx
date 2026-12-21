@@ -18,6 +18,7 @@ const NAV: Partial<Record<Role, { href: string; label: string }[]>> = {
     { href: "/komisyon/gonderimler", label: "Büro gönderimleri" },
     { href: "/komisyon/ayarlar", label: "Ayarlar" },
   ],
+  danisman: [{ href: "/danisman", label: "Tamamlanan stajlar" }],
 };
 
 /** Giriş gerektiren sayfaların çerçevesi: token yoksa /giris'e, rol uymuyorsa kendi ana sayfasına yollar. */
@@ -46,7 +47,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
   return (
     <UserContext.Provider value={user}>
       <header className="border-b border-stone-200 bg-white">
-        <div className={`mx-auto flex items-center justify-between px-5 py-3 ${role === "komisyon" ? "max-w-7xl" : "max-w-4xl"}`}>
+        <div className={`mx-auto flex items-center justify-between px-5 py-3 ${role === "ogrenci" ? "max-w-4xl" : "max-w-7xl"}`}>
           <div className="flex items-center gap-6">
             <Link href={homeFor(role)} className="font-semibold tracking-tight text-stone-900">
               Staj Otomasyonu
@@ -74,7 +75,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className={`mx-auto w-full flex-1 px-5 py-8 ${role === "komisyon" ? "max-w-7xl" : "max-w-4xl"}`}>
+      <main className={`mx-auto w-full flex-1 px-5 py-8 ${role === "ogrenci" ? "max-w-4xl" : "max-w-7xl"}`}>
         {children}
       </main>
     </UserContext.Provider>

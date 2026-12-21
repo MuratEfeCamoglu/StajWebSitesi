@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type DocumentInfo, type RuleResult } from "@/lib/api";
-import { DOC, REVIEWABLE, STATUS, VERDICT, trDate } from "@/lib/labels";
+import { DEFTER_STAGE, DOC, REVIEWABLE, STATUS, VERDICT, trDate } from "@/lib/labels";
 
 export default function KomisyonDetay() {
   const { id } = useParams<{ id: string }>();
@@ -42,6 +42,9 @@ export default function KomisyonDetay() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <DocViewer app={app} />
         <div className="space-y-5">
+          {(DEFTER_STAGE.has(app.status) || app.status === "TAMAMLANDI") && (
+            <DefterPanel app={app} onDone={update} onReload={load} onError={setError} />
+          )}
           <DecisionPanel app={app} onDone={update} onError={setError} />
           <AuditPanel app={app} onRerun={load} onError={setError} />
           <History app={app} />
@@ -57,10 +60,14 @@ function latestByType(docs: DocumentInfo[]): Partial<Record<DocType, DocumentInf
   return out;
 }
 
+const TAB_LABEL: Record<DocType, string> = {
+  EK1: "EK-1", EK2: "EK-2", EXCEL: "Excel", ONAY_BELGESI: "Onay belgesi", DEFTER: "Defter", SICIL_FISI: "Sicil fişi",
+};
+
 function DocViewer({ app }: { app: ApplicationDetail }) {
   const latest = latestByType(app.documents);
-  const types = (["EK1", "EK2", "EXCEL", "ONAY_BELGESI"] as DocType[]).filter((t) => latest[t]);
-  const [type, setType] = useState<DocType | null>(types[0] ?? null);
+  const types = (["EK1", "EK2", "EXCEL", "ONAY_BELGESI", "DEFTER", "SICIL_FISI"] as DocType[]).filter((t) => latest[t]);
+  const [type, setType] = useState<DocType | null>(latest.DEFTER ? "DEFTER" : types[0] ?? null);
   const doc = type ? latest[type] : undefined;
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -86,7 +93,7 @@ function DocViewer({ app }: { app: ApplicationDetail }) {
           {types.map((t) => (
             <button key={t} role="tab" aria-selected={type === t} onClick={() => setType(t)}
                     className={`rounded px-2.5 py-1 ${type === t ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
-              {t === "EK1" ? "EK-1" : t === "EK2" ? "EK-2" : t === "EXCEL" ? "Excel" : "Onay belgesi"}
+              {TAB_LABEL[t]}
             </button>
           ))}
         </div>
@@ -102,6 +109,151 @@ function DocViewer({ app }: { app: ApplicationDetail }) {
           <button className="underline" onClick={() => api.openDocument(app.id, doc.id).catch((e) => setErr(e.message))}>İndir</button>
         </div>
       )}
+    </section>
+  );
+}
+
+function DefterPanel({ app, onDone, onReload, onError }: {
+  app: ApplicationDetail; onDone: (a: ApplicationDetail) => void; onReload: () => void; onError: (m: string) => void;
+}) {
+  const d = app.defter;
+  const sicil = latestByType(app.documents).SICIL_FISI;
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const reviewing = app.status === "DEFTER_YUKLENDI";
+  const done = app.status === "TAMAMLANDI";
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (r && typeof r === "object" && "status" in r) onDone(r as ApplicationDetail);
+      else onReload();
+      setPicked(new Set());
+      setNote("");
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadSicil(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) await run(() => api.uploadSicilFisi(app.id, f));
+  }
+
+  function toggle(n: number) {
+    setPicked((s) => {
+      const x = new Set(s);
+      if (x.has(n)) x.delete(n);
+      else x.add(n);
+      return x;
+    });
+  }
+
+  const ozet = d?.ozet;
+  const notes = new Map((ozet?.sayfalar ?? []).map((p) => [p.sayfa, p]));
+  const flagged = (ozet?.sayfalar ?? []).filter((p) => p.dikkat);
+
+  return (
+    <section aria-labelledby="defter" className="space-y-3 rounded-lg border border-stone-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="defter" className="font-semibold">Staj defteri</h2>
+        {d && <span className="text-xs text-stone-500">sürüm {d.version} · {d.sayfa_sayisi} sayfa</span>}
+      </div>
+
+      {!d ? (
+        <p className="text-sm text-stone-600">Öğrenci henüz defter yüklemedi.</p>
+      ) : (
+        <>
+          {d.acik_talep && (
+            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Öğrenciden {d.acik_talep.sayfalar.join(", ")}. sayfalar bekleniyor — &quot;{d.acik_talep.aciklama}&quot;
+            </p>
+          )}
+          <div className="text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-medium">YZ özeti</p>
+              {!done && (
+                <button className={btnGhost} disabled={busy} onClick={() => run(() => api.rerunDefterSummary(app.id))}>
+                  {busy ? "Çalışıyor…" : ozet ? "Özeti yenile" : "Özeti çıkar"}
+                </button>
+              )}
+            </div>
+            {!ozet ? (
+              <p className="mt-1 text-stone-500">Özet hazırlanıyor… Birkaç saniye sonra sayfayı yenileyin.</p>
+            ) : ozet.error ? (
+              <p className="mt-1 text-rose-700">Özet çıkarılamadı: {ozet.error}</p>
+            ) : (
+              <>
+                <p className="mt-1 text-stone-700">{ozet.genel_ozet}</p>
+                <p className="mt-1 text-xs text-stone-500">
+                  {ozet.source} · {trDate(ozet.created_at)} · {flagged.length ? `${flagged.length} sayfada dikkat notu` : "dikkat notu yok"}
+                </p>
+              </>
+            )}
+          </div>
+
+          <fieldset disabled={!reviewing || busy} className="min-w-0">
+            <legend className="text-sm font-medium">Sayfalar{reviewing && " — reddedilecekleri işaretleyin"}</legend>
+            <ul className="mt-2 max-h-80 divide-y divide-stone-100 overflow-y-auto rounded-md border border-stone-200 text-sm">
+              {Array.from({ length: d.sayfa_sayisi }, (_, i) => i + 1).map((n) => {
+                const p = notes.get(n);
+                return (
+                  <li key={n} className={`flex gap-2 px-3 py-2 ${p?.dikkat ? "bg-amber-50" : ""}`}>
+                    <input type="checkbox" id={`sayfa-${n}`} className="mt-1" checked={picked.has(n)} onChange={() => toggle(n)}
+                           aria-label={`${n}. sayfayı reddet`} />
+                    <label htmlFor={`sayfa-${n}`} className="min-w-0 flex-1">
+                      <span className="font-medium tabular-nums">{n}. sayfa</span>
+                      {p?.dikkat && <span className="ml-2 font-medium text-amber-800">⚠ {p.dikkat}</span>}
+                      {p?.ozet && <span className="block truncate text-stone-500">{p.ozet}</span>}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+
+          {reviewing && (
+            <div className="space-y-2">
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className={input}
+                        aria-label="Sayfa reddi notu" placeholder="Öğrenciye not — sayfaları neden kabul etmediğiniz (zorunlu)" />
+              <button className={btnGhost} disabled={busy || picked.size === 0 || !note.trim()}
+                      onClick={() => run(() => api.requestDefterRevision(app.id, [...picked].sort((a, b) => a - b), note.trim()))}>
+                Seçili sayfaları reddet ({picked.size})
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 text-sm">
+        <span>
+          Sicil fişi:{" "}
+          {sicil ? <span className="text-emerald-700">arşivde (sürüm {sicil.version})</span> : <span className="text-amber-700">eklenmedi</span>}
+        </span>
+        {!done && (
+          <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {sicil ? "Yeni tarama yükle" : "Sicil fişi yükle (PDF)"}
+            <input type="file" accept={DOC.SICIL_FISI.accept} className="sr-only" onChange={uploadSicil} aria-label="Sicil fişi yükle" />
+          </label>
+        )}
+      </div>
+
+      {reviewing && (
+        <div className="border-t border-stone-100 pt-3">
+          <button className={btn} disabled={busy || !sicil || !d}
+                  onClick={() => confirm("Staj tamamlanacak ve öğrenci danışman listesine aktarılacak. Onaylıyor musunuz?")
+                    && run(() => api.complete(app.id))}>
+            Final onay ve aktar
+          </button>
+          {!sicil && <p className="mt-1 text-xs text-stone-500">Aktarım için önce sicil fişini ekleyin.</p>}
+        </div>
+      )}
+      {done && <p className="text-sm text-emerald-800">Staj tamamlandı; öğrenci danışman listesinde.</p>}
     </section>
   );
 }
@@ -150,6 +302,7 @@ function DecisionPanel({ app, onDone, onError }: {
       </section>
     );
   }
+  if (app.status === "DEFTER_YUKLENDI" || app.status === "DEFTER_DUZELTME_ISTENDI" || app.status === "TAMAMLANDI") return null;
   if (!canDecide && !canRevoke) {
     return (
       <p className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-600">

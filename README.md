@@ -10,6 +10,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 - [x] Adım 4 — Öğrenci arayüzü (Next.js)
 - [x] Adım 5 — Komisyon paneli + staj bürosu
 - [x] Adım 6 — Bildirimler (e-posta / Telegram)
+- [x] Adım 7 — Staj defteri, sicil fişi, final aktarım + danışman listesi
 
 ## Çalıştırma
 ```bash
@@ -125,6 +126,30 @@ Bot token'ı yoksa Telegram mesajı `storage/outbox/telegram/*.txt` olarak yazı
 | `STAJ_TELEGRAM_API_URL` | `https://api.telegram.org` | testte yerel sahte sunucu |
 | `STAJ_NOTIFY_SYNC` | `0` | `1`: gönderimi istek içinde yap (testler) |
 
+## Defter + final aktarım (Adım 7)
+Okul onayından sonra akış:
+
+1. **Öğrenci** staj bitince defteri tek PDF olarak yükler (`POST /applications/{id}/defter`). YZ özeti arka planda çıkar:
+   genel özet + sayfa sayfa not; boş/okunamayan ya da başka sayfanın tekrarı olan sayfalara **dikkat** notu düşer.
+2. **Komisyon** detay ekranında defteri, özeti ve sayfa listesini görür; kabul etmediği sayfaları işaretleyip
+   not yazar → **Seçili sayfaları reddet** (`POST …/defter/revision`). Öğrenciye "3, 5. sayfaları kabul edilmedi…" bildirimi gider.
+3. **Öğrenci** yalnız o sayfaları (aynı sayıda, aynı sırayla tek PDF) yükler (`POST …/defter/pages`);
+   sistem bunları defterdeki yerlerine koyup yeni sürüm üretir ve özeti yeniler.
+4. **Komisyon** mühürlü zarftan çıkan sicil fişinin taramasını arşive ekler (`POST …/sicil-fisi`; öğrenci bu belgeyi görmez)
+   → **Final onay ve aktar** (`POST …/complete`). Öğrenciye "Staj süreciniz staj komisyonu tarafından tamamlanmıştır,
+   danışmanınızın not girişi beklenmektedir" bildirimi gider.
+5. **Danışman** (`/danisman`) ortak listede öğrenci no, ad soyad, dönem, firma, başlama/bitiş tarihini görür,
+   dönem seçip Excel indirir (`GET /transfers`, `GET /transfers.xlsx`). Danışman başvuru ayrıntısına erişemez.
+
+Sahte defterler (`backend/data/fake_defter/`): `defter_temiz.pdf` (6 sayfa), `defter_sorunlu.pdf` (3. sayfa boş,
+5. sayfa 4.'nün tekrarı), `defter_duzeltme.pdf` (düzeltilmiş 3. ve 5. sayfa), `sicil_fisi.pdf`.
+Yeniden üretmek için: `cd backend && uv run python scripts/make_fake_defter.py`.
+Gerçek Claude özeti `STAJ_LLM_PROVIDER` ile seçilir (EK-1 ile aynı); sahte sağlayıcı yalnız metin katmanına bakar.
+
+| Değişken | Varsayılan | |
+|---|---|---|
+| `STAJ_MAX_DEFTER_MB` | `30` | defter PDF'i için boyut sınırı (diğer belgeler `STAJ_MAX_UPLOAD_MB`) |
+
 ## Testler
 ```bash
 cd backend && uv run pytest -q
@@ -146,16 +171,20 @@ backend/app/ai/
   extractor.py    Claude / sahte sağlayıcı
   model_rules.py  maddeler 0, 9, 10, 19, 20, 22, 25
   pipeline.py     PDF → 25 madde
-backend/scripts/  sahte EK-1 üretici, doğruluk raporu
+  defter.py       defter özeti (Claude / sahte), sayfa değiştirme
+backend/scripts/  sahte EK-1 ve defter üretici, doğruluk raporu
 backend/data/fake_ek1/  13 sahte EK-1 + etiketler
+backend/data/fake_defter/  sahte defterler + sicil fişi
 backend/app/
   main.py         FastAPI uygulaması
   models.py       SQLite tabloları (kullanıcı, başvuru, belge, durum geçmişi, denetim)
   auth.py         parola + bearer token, rol kontrolü
   office.py       büro Excel'i + e-posta (SMTP ya da outbox)
   notify.py       durum → mesaj şablonu, e-posta / Telegram gönderimi
+  defter.py       defter bilgisi, özet kaydı, sayfa ret talepleri
   workflow.py     başvuru durum makinesi
-  routers/        /auth, /applications (+ karar, onay belgesi), /settings, /batches, /notifications
+  routers/        /auth, /applications (+ karar, onay belgesi, defter, sicil fişi, final), /settings, /batches,
+                  /notifications, /transfers
   seed.py         demo kullanıcıları
 backend/tests/    dokümandaki örneklerle testler
 frontend/src/
@@ -165,5 +194,6 @@ frontend/src/
   app/giris/          giriş + öğrenci kaydı (KVKK)
   app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, denetim, itiraz, geçmiş)
   app/basvurular/bildirimler/  kanal seçimi (e-posta / Telegram), deneme mesajı, gelen bildirimler
-  app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar), ayarlar, gönderimler
+  app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar + defter/sicil/aktar), ayarlar, gönderimler
+  app/danisman/       tamamlanan stajlar listesi, dönem filtresi, Excel
 ```

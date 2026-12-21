@@ -6,8 +6,9 @@ const TOKEN_KEY = "staj_token";
 export type Role = "ogrenci" | "komisyon" | "danisman";
 export type AppStatus =
   | "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI"
-  | "DUZELTME_ISTENDI" | "ONAYLANDI" | "BUROYA_GONDERILDI" | "OKUL_ONAYI_VERILDI";
-export type DocType = "EK1" | "EK2" | "EXCEL" | "ONAY_BELGESI";
+  | "DUZELTME_ISTENDI" | "ONAYLANDI" | "BUROYA_GONDERILDI" | "OKUL_ONAYI_VERILDI"
+  | "DEFTER_YUKLENDI" | "DEFTER_DUZELTME_ISTENDI" | "TAMAMLANDI";
+export type DocType = "EK1" | "EK2" | "EXCEL" | "ONAY_BELGESI" | "DEFTER" | "SICIL_FISI";
 export type Verdict = "doğru" | "yanlış" | "belirsiz";
 
 export interface User { id: number; email: string; ad_soyad: string; role: Role; ogrenci_no: string | null }
@@ -32,7 +33,21 @@ export interface ApplicationListItem extends Application {
 export interface Batch { id: number; recipient: string; delivery: "smtp" | "dosya"; created_at: string; application_ids: number[] }
 export interface ApplicationDetail extends Application {
   ogrenci: StudentInfo; eksik_belgeler: DocType[]; documents: DocumentInfo[]; history: History[];
-  son_denetim: AuditRun | null; itirazlar: Objection[];
+  son_denetim: AuditRun | null; itirazlar: Objection[]; defter: DefterInfo | null;
+}
+
+export interface PageNote { sayfa: number; ozet: string; dikkat: string | null }
+export interface DefterSummary { source: string; created_at: string; genel_ozet: string | null; sayfalar: PageNote[]; error: string | null }
+export interface DefterRevision {
+  id: number; document_id: number; sayfalar: number[]; aciklama: string; created_at: string; resolved_document_id: number | null;
+}
+export interface DefterInfo {
+  document_id: number; version: number; sayfa_sayisi: number; ozet: DefterSummary | null;
+  acik_talep: DefterRevision | null; talepler: DefterRevision[];
+}
+export interface Transfer {
+  application_id: number; ogrenci_no: string; ad_soyad: string; donem: string; firma: string;
+  baslama: string; bitis: string; created_at: string;
 }
 
 export type Channel = "eposta" | "telegram";
@@ -141,7 +156,35 @@ export const api = {
     }),
   testNotification: () => json<NotificationItem>("/notifications/test", { method: "POST" }),
   notifications: () => json<NotificationItem[]>("/notifications"),
+
+  // --- Defter + final (Adım 7) ---
+  uploadDefter: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/defter`, { method: "POST", body: fileForm(file) }),
+  uploadDefterPages: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/defter/pages`, { method: "POST", body: fileForm(file) }),
+  requestDefterRevision: (id: number, sayfalar: number[], aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/defter/revision`, {
+      method: "POST", body: JSON.stringify({ sayfalar, aciklama }),
+    }),
+  rerunDefterSummary: (id: number) => json<DefterInfo>(`/applications/${id}/defter/summary`, { method: "POST" }),
+  uploadSicilFisi: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/sicil-fisi`, { method: "POST", body: fileForm(file) }),
+  complete: (id: number) => json<ApplicationDetail>(`/applications/${id}/complete`, { method: "POST" }),
+  transfers: (donem?: string) => json<Transfer[]>(`/transfers${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`),
+  downloadTransfers: async (donem?: string) => {
+    const blob = await (await raw(`/transfers.xlsx${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`)).blob();
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `tamamlanan-stajlar${donem ? `-${donem}` : ""}.xlsx` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  },
 };
+
+function fileForm(file: File): FormData {
+  const fd = new FormData();
+  fd.append("file", file);
+  return fd;
+}
 
 async function openBlob(path: string) {
   const blob = await (await raw(path)).blob();

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
-import { DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate } from "@/lib/labels";
+import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate } from "@/lib/labels";
 
 const POLL_MS = 3000;
 const POLL_MAX = 40;
@@ -57,6 +57,10 @@ export default function BasvuruDetay() {
           ))}
         </ul>
       </section>
+
+      {(DEFTER_STAGE.has(app.status) || app.status === "TAMAMLANDI") && (
+        <DefterSection app={app} onDone={(d) => { setError(null); setApp(d); }} onError={setError} />
+      )}
 
       <AuditSection app={app} waiting={waiting} editable={editable} onChange={setApp} />
 
@@ -121,9 +125,98 @@ function StageNote({ app }: { app: ApplicationDetail }) {
           )}
         </div>
       );
+    case "DEFTER_YUKLENDI":
+      return <p className={`${box} border-sky-200 bg-sky-50 text-sky-900`}>Staj defteriniz komisyonun incelemesinde. Sayfa düzeltmesi istenirse burada görünecek.</p>;
+    case "DEFTER_DUZELTME_ISTENDI":
+      return (
+        <div role="alert" className={`${box} border-amber-300 bg-amber-50 text-amber-950`}>
+          <p className="font-medium">Defterinizde düzeltme istendi</p>
+          <p className="mt-1">Aşağıda belirtilen sayfaları düzeltip yalnız bu sayfaları, aynı sırayla tek PDF olarak yükleyin.</p>
+        </div>
+      );
+    case "TAMAMLANDI":
+      return (
+        <div role="status" className={`${box} border-stone-800 bg-stone-900 text-white`}>
+          <p className="font-medium">Staj süreciniz tamamlandı</p>
+          <p className="mt-1 text-stone-200">
+            Staj süreciniz staj komisyonu tarafından tamamlanmıştır, danışmanınızın not girişi beklenmektedir.
+          </p>
+        </div>
+      );
     default:
       return null;
   }
+}
+
+function DefterSection({ app, onDone, onError }: {
+  app: ApplicationDetail; onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const d = app.defter;
+  const talep = d?.acik_talep;
+  const fixing = app.status === "DEFTER_DUZELTME_ISTENDI" && talep;
+  const canFull = DEFTER_STAGE.has(app.status);
+
+  async function send(e: React.ChangeEvent<HTMLInputElement>, fn: (f: File) => Promise<ApplicationDetail>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setBusy(true);
+    try {
+      onDone(await fn(f));
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="defter" className="space-y-3">
+      <h2 id="defter" className="font-semibold">Staj defteri</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+        <div className="min-w-0">
+          <p className="font-medium">{DOC.DEFTER.label}</p>
+          {d ? (
+            <p className="text-xs text-stone-500">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
+          ) : (
+            <p className="text-xs text-amber-700">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          {d && (
+            <button className={btnGhost} onClick={() => api.openDocument(app.id, d.document_id).catch((e) => onError(e.message))}>
+              Aç
+            </button>
+          )}
+          {canFull && (
+            <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+              {busy ? "Yükleniyor…" : (d ? "Tüm defteri yeniden yükle" : "Defteri yükle")}
+              <input type="file" accept={DOC.DEFTER.accept} className="sr-only" disabled={busy}
+                     onChange={(e) => send(e, (f) => api.uploadDefter(app.id, f))} aria-label="Staj defteri yükle" />
+            </label>
+          )}
+        </div>
+      </div>
+
+      {fixing && (
+        <div className="rounded-lg border border-amber-300 bg-white p-4 text-sm">
+          <p className="font-medium text-amber-950">
+            Kabul edilmeyen sayfalar: <span className="tabular-nums">{talep.sayfalar.join(", ")}</span>
+          </p>
+          <p className="mt-1 text-stone-700">Komisyon notu: {talep.aciklama}</p>
+          <p className="mt-2 text-stone-600">
+            Yükleyeceğiniz PDF tam {talep.sayfalar.length} sayfa olmalı; sistem bunları defterdeki yerlerine koyar.
+          </p>
+          <label className={`${btn} mt-3 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {busy ? "Yükleniyor…" : `Düzeltilmiş ${talep.sayfalar.length} sayfayı yükle`}
+            <input type="file" accept={DOC.DEFTER.accept} className="sr-only" disabled={busy}
+                   onChange={(e) => send(e, (f) => api.uploadDefterPages(app.id, f))} aria-label="Düzeltilmiş sayfaları yükle" />
+          </label>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function DocSlot({ app, type, editable, onDone, onError }: {

@@ -11,7 +11,9 @@ const TABS: { key: string; label: string; match: (s: AppStatus) => boolean }[] =
   { key: "karar", label: "Karar bekleyen", match: (s) => REVIEWABLE.has(s) },
   { key: "onayli", label: "Büroya gönderilecek", match: (s) => s === "ONAYLANDI" },
   { key: "buro", label: "Büroda", match: (s) => s === "BUROYA_GONDERILDI" },
-  { key: "tamam", label: "Okul onayı verildi", match: (s) => s === "OKUL_ONAYI_VERILDI" },
+  { key: "okul", label: "Okul onayı verildi", match: (s) => s === "OKUL_ONAYI_VERILDI" },
+  { key: "defter", label: "Defter", match: (s) => s === "DEFTER_YUKLENDI" || s === "DEFTER_DUZELTME_ISTENDI" },
+  { key: "tamam", label: "Tamamlandı", match: (s) => s === "TAMAMLANDI" },
   { key: "hepsi", label: "Tümü", match: () => true },
 ];
 

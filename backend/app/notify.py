@@ -72,6 +72,16 @@ def render(session: Session, app: Application, new: S, note: str) -> tuple[str, 
             return ("Okul onay belgeniz hazır",
                     f"{head}: okulun imzaladığı staj kabul belgesi sisteme yüklendi. Belgeyi indirip firmanıza "
                     "gösterin. İşe başlamadan e-Devlet'ten sigorta girişinizin yapıldığını kontrol edin.")
+        case S.DEFTER_DUZELTME_ISTENDI:
+            pages, _, reason = note.removeprefix("Defter sayfaları kabul edilmedi: ").partition(". Not: ")
+            return ("Staj defterinizde düzeltme istendi",
+                    f"{app.donem} staj defterinizin {pages}. sayfaları kabul edilmedi. "
+                    "İlgili sayfaları düzeltip yalnız bu sayfaları yeniden yükleyiniz."
+                    + (f"\n\nKomisyon notu: {reason}" if reason else ""))
+        case S.TAMAMLANDI:
+            return ("Staj süreciniz tamamlandı",
+                    f"{app.donem} zorunlu stajınız: staj süreciniz staj komisyonu tarafından tamamlanmıştır, "
+                    "danışmanınızın not girişi beklenmektedir.")
     return None
 
 

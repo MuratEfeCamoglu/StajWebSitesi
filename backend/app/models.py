@@ -29,6 +29,9 @@ class AppStatus(str, Enum):
     ONAYLANDI = "ONAYLANDI"                    # komisyon onayladı, büroya gönderilmeyi bekliyor
     BUROYA_GONDERILDI = "BUROYA_GONDERILDI"    # toplu Excel staj bürosuna e-postalandı
     OKUL_ONAYI_VERILDI = "OKUL_ONAYI_VERILDI"  # imzalı okul onay belgesi öğrenciye iletildi
+    DEFTER_YUKLENDI = "DEFTER_YUKLENDI"        # staj sonrası defter yüklendi, komisyon inceliyor
+    DEFTER_DUZELTME_ISTENDI = "DEFTER_DUZELTME_ISTENDI"  # komisyon bazı sayfaları kabul etmedi
+    TAMAMLANDI = "TAMAMLANDI"                  # final onay; danışman listesine aktarıldı
 
 
 class DocType(str, Enum):
@@ -36,6 +39,8 @@ class DocType(str, Enum):
     EK2 = "EK2"
     EXCEL = "EXCEL"
     ONAY_BELGESI = "ONAY_BELGESI"  # okulun imzalı onay belgesi (komisyon yükler)
+    DEFTER = "DEFTER"              # taranmış staj defteri (öğrenci yükler)
+    SICIL_FISI = "SICIL_FISI"      # elden gelen mühürlü sicil fişinin taraması (komisyon, arşiv)
 
 
 class User(SQLModel, table=True):
@@ -171,3 +176,41 @@ class Notification(SQLModel, table=True):
     error: str | None = None
     created_at: datetime = Field(default_factory=now)
     sent_at: datetime | None = None
+
+
+class DefterSummary(SQLModel, table=True):
+    """Bir defter sürümünün YZ özeti (genel + sayfa sayfa)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    document_id: int = Field(foreign_key="document.id", index=True)
+    source: str                     # "claude" | "fake"
+    summary_json: str | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=now)
+
+
+class DefterRevision(SQLModel, table=True):
+    """Komisyonun kabul etmediği defter sayfaları; öğrenci yalnız bu sayfaları yeniden yükler."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    application_id: int = Field(foreign_key="application.id", index=True)
+    document_id: int = Field(foreign_key="document.id")   # reddedilen defter sürümü
+    pages: str                      # "3,7" (1'den başlar)
+    note: str
+    created_by: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=now)
+    resolved_document_id: int | None = Field(default=None, foreign_key="document.id")
+
+
+class Transfer(SQLModel, table=True):
+    """Final onayda danışman listesine aktarılan satır (OBS not girişi için)."""
+
+    application_id: int = Field(foreign_key="application.id", primary_key=True)
+    ogrenci_no: str
+    ad_soyad: str
+    donem: str
+    firma: str
+    baslama: str
+    bitis: str
+    created_by: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=now)
