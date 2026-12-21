@@ -1,7 +1,7 @@
 # Dijital Staj Otomasyonu (ders projesi)
 
 İleri İnternet Programı ders projesi. Resmî kullanım yok, yalnız sahte verilerle çalışır.
-Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
+Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md) — sunum senaryosu: [docs/DEMO.md](docs/DEMO.md)
 
 ## Durum
 - [x] Adım 1 — EK-1 kural motoru (kodla karar verilen 18 madde)
@@ -79,7 +79,8 @@ http://localhost:3000 — kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NN
 Backend adresi farklıysa `frontend/.env.local` içine `NEXT_PUBLIC_API_URL=...` (örnek: `frontend/.env.example`).
 Backend izinli kökenler: `STAJ_CORS_ORIGINS` (varsayılan `http://localhost:3000,http://127.0.0.1:3000`).
 
-Not: sahte EK-1'ler 2026 yaz stajı için hazırlandı; bugünün tarihiyle yüklenince 21. madde (zamanında teslim) hatalı çıkabilir.
+Not: sahte EK-1'ler 2026 yaz stajı için hazırlandı; bugünün tarihiyle yüklenince 21. madde (zamanında teslim) hatalı çıkar.
+Sunumda backend'i `STAJ_DEMO_TODAY=2026-07-01` ile başlat: denetim yükleme tarihini bu gün sayar.
 
 ## Komisyon paneli + staj bürosu (Adım 5)
 Demo kullanıcısı: `cd backend && uv run python -m app.seed` → `komisyon@ornek.edu.tr` / `demo1234`.

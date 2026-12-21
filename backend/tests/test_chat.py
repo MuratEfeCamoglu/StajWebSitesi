@@ -18,7 +18,7 @@ def ask(client, h, soru):
 def test_demo_three_questions(client):
     h = register(client)
     known = ask(client, h, "Staj kaç iş günü olmalı?")
-    assert known["tur"] == "cevap" and "30 iş günü" in known["yanit"] and known["soru_id"] is None
+    assert known["tur"] == "cevap" and "20 iş günü" in known["yanit"] and known["soru_id"] is None
 
     off = ask(client, h, "Yarın hava yağmurlu olacak mı?")
     assert off["tur"] == "konu_disi" and "konu dışı" in off["yanit"]

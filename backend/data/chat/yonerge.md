@@ -1,6 +1,6 @@
 # Zorunlu Staj Yönergesi (SAHTE — ders projesi örneği, resmî metin değildir)
 
-1. Zorunlu yaz stajı 30 iş günüdür. Cumartesi çalışılan firmalarda cumartesi günleri de iş günü sayılır.
+1. Zorunlu yaz stajı 20 iş günüdür. Cumartesi çalışılan firmalarda cumartesi günleri de iş günü sayılır.
 2. Staj, bütünleme sınavlarının bitişinden sonra başlar ve güz döneminin başlangıcından önce biter.
 3. Resmî ve dinî bayramlar iş gününden sayılmaz. 28 Ekim yarım gündür.
 4. Öğrenci, EK-1 Zorunlu Staj Kabul Formunu firmaya doldurtup imzalatır, sisteme PDF olarak yükler.
