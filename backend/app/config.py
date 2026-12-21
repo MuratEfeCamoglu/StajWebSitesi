@@ -8,3 +8,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_URL = os.getenv("STAJ_DATABASE_URL", f"sqlite:///{BASE_DIR / 'staj.db'}")
 STORAGE_DIR = Path(os.getenv("STAJ_STORAGE_DIR", BASE_DIR / "storage"))
 MAX_UPLOAD_BYTES = int(os.getenv("STAJ_MAX_UPLOAD_MB", "10")) * 1024 * 1024
+
+
+def ai_auto() -> bool:
+    """EK-1 yüklenince YZ ön denetimi arka planda kendiliğinden çalışsın mı? (STAJ_AI_AUTO=0 kapatır)"""
+    return os.getenv("STAJ_AI_AUTO", "1") != "0"

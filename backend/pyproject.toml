@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Dijital staj otomasyonu - ders projesi backend"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.23.0",
     "fastapi>=0.168.3",
+    "pymupdf>=2.3",
     "python-multipart>=0.0.37",
     "sqlmodel>=0.0.51",
     "uvicorn>=0.58.0",
@@ -13,6 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
+    "pymupdf-fonts>=1.0.5",
     "pytest>=8",
 ]
 

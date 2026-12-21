@@ -113,7 +113,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 |---|---|
 | 1 Kural motoru | ✅ |
 | 2 Backend iskeleti | ✅ |
-| 3 YZ denetimi | ⬜ |
+| 3 YZ denetimi | ✅ (canlı model doğruluğu henüz ölçülmedi) |
 | 4 Öğrenci arayüzü | ⬜ |
 | 5 Komisyon + büro | ⬜ |
 | 6 Bildirimler | ⬜ |
@@ -124,6 +124,8 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 
 - Değerlendirme modülü (iki komisyon üyesi bağımsız etiketleme, kappa) — makale için.
 - Islak imza / yapıştırılmış kaşe için OpenCV + pHash ileri analizi.
+- Aynı imza/kaşe görüntüsünün başka başvurularda tekrarı (gömülü resim hash'i zaten kaydediliyor).
+- Taranmış belgede kutu içi görüntü analizi (şu an yalnız modelin kararı).
 - Yerel VLM (Ollama/Qwen-VL), KVKK tam uyum, on-prem kurulum.
 - PWA, PostgreSQL, kuyruk, çok birim/fakülte desteği, SSO.
 - Benzer soru kümeleme, chatbot için vektör arama.

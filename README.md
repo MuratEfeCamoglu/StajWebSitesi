@@ -6,6 +6,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 ## Durum
 - [x] Adım 1 — EK-1 kural motoru (kodla karar verilen 18 madde)
 - [x] Adım 2 — Backend iskeleti (FastAPI + SQLite)
+- [x] Adım 3 — YZ ön denetimi (VLM + PDF incelemesi, 25 madde)
 
 ## Çalıştırma
 ```bash
@@ -23,8 +24,40 @@ Demo akışı (Swagger'da sağ üstten **Authorize** ile token girilir):
 1. `POST /auth/register` (öğrenci, `kvkk_onay: true`) → token
 2. `POST /applications` → `TASLAK`
 3. `POST /applications/{id}/documents` (`doc_type=EK1`, PDF) → `YUKLENDI`
-4. Komisyon `POST /auth/login` → `POST /applications/{id}/audit/manual` (EK-1 alanları JSON) → `ON_DENETIM_UYGUN` / `ON_DENETIM_HATALI`
-5. `GET /applications/{id}` → belgeler, durum geçmişi, son denetim
+4. EK-1 yüklenince YZ ön denetimi arka planda çalışır → `ON_DENETIM_UYGUN` / `ON_DENETIM_HATALI`
+   (YZ hata verirse durum `YUKLENDI` kalır, geçmişe "YZ ön denetimi yapılamadı" notu düşer).
+5. Komisyon `POST /auth/login` → `POST /applications/{id}/audit/ai` (yeniden çalıştır) ya da
+   `POST /applications/{id}/audit/manual` (alanları elle gir)
+6. `GET /applications/{id}` → belgeler, durum geçmişi, son denetim (25 madde + gerekçe)
+
+## YZ ön denetimi (Adım 3)
+Gerçek model (Claude API) için kimlik bilgisi:
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+```
+API çağrısı yapmadan denemek için sahte sağlayıcı (hazır çıktılar, sahte PDF seti):
+```bash
+cd backend && uv run python scripts/make_fake_ek1.py
+```
+```bash
+cd backend && STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1 uv run uvicorn app.main:app --reload
+```
+Sonra `data/fake_ek1/*.pdf` dosyalarından birini EK-1 olarak yükle.
+
+Doğruluk raporu (madde madde isabet; `--provider claude` gerçek API çağrısı yapar, ücretlidir):
+```bash
+cd backend && uv run python scripts/accuracy_report.py data/fake_ek1 --provider fake
+```
+
+| Ortam değişkeni | Varsayılan | Anlamı |
+|---|---|---|
+| `STAJ_LLM_PROVIDER` | `claude` | `claude` ya da `fake` |
+| `STAJ_FAKE_DIR` | — | sahte sağlayıcının `*.extraction.json` klasörü |
+| `STAJ_AI_AUTO` | `1` | `0`: yüklemede otomatik denetim yok |
+| `STAJ_LLM_MODEL` / `STAJ_LLM_EFFORT` | `claude-opus-5-5` / `high` | model ve düşünme düzeyi |
+
+Model reddederse istek sunucu tarafında yedek modele yönlendirilir (server-side fallback açık).
+Islak imza/kaşe maddelerinde (19, 20, 22) model ile PDF incelemesi çelişirse karar `belirsiz` olur, komisyon bakar.
 
 ## Testler
 ```bash
@@ -38,6 +71,14 @@ backend/app/audit/
   calendar.py     akademik takvim, yaz stajı dönemi, bayramlar
   workdays.py     iş günü hesabı (kural 26)
   rules.py        kurallar 1–8, 11–18, 21, 26 → evaluate_all()
+backend/app/ai/
+  schema.py       modelin döndürdüğü JSON şeması (alanlar + madde kararları + kutu konumları)
+  pdf.py          sayfa görüntüsü üretme, gömülü resim bulma (PyMuPDF)
+  extractor.py    Claude / sahte sağlayıcı
+  model_rules.py  maddeler 0, 9, 10, 19, 20, 22, 25
+  pipeline.py     PDF → 25 madde
+backend/scripts/  sahte EK-1 üretici, doğruluk raporu
+backend/data/fake_ek1/  13 sahte EK-1 + etiketler
 backend/app/
   main.py         FastAPI uygulaması
   models.py       SQLite tabloları (kullanıcı, başvuru, belge, durum geçmişi, denetim)

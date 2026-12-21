@@ -1,0 +1,102 @@
+{
+ "pdf_sha256": "ccb815afa0372643d9b7e1f1ebb87cec2024f0d58c9e90d19f353705f96b2b1c",
+ "extraction": {
+  "alanlar": {
+   "ogrenci_no": "202313709045",
+   "ad_soyad": "Ayşe Yılmaz",
+   "tc_kimlik": "12345678950",
+   "uyruk": "T.C.",
+   "ogrenci_eposta": "ayse@ornek.com",
+   "ogrenci_telefon": "0532 123 45 67",
+   "firma_adi": "Örnek Yazılım A.Ş.",
+   "faaliyet_alani": "Yazılım geliştirme",
+   "firma_telefon": "0216 234 34 10",
+   "firma_eposta": "info@ornekyazilim.com",
+   "calisan_sayisi": "50",
+   "muhendis_sayisi": "10 Bilgisayar",
+   "firma_kase_metni": null,
+   "yurt_disi": "H",
+   "baslama_tarihi": "03.08.2026",
+   "bitis_tarihi": "28.08.2026",
+   "cumartesi": "H",
+   "ucret": "E",
+   "staj_gun_sayisi": "20",
+   "yetkili_ad_soyad": "Hüseyin Güneş",
+   "yetkili_unvan": "Genel Müdür",
+   "yetkili_eposta": "huseyin@ornekyazilim.com",
+   "yetkili_telefon": "0216 234 34 10",
+   "yetkili_kase_metni": "ÖRNEK YAZILIM A.Ş.",
+   "ogrenci_onay_tarihi": "01.07.2026"
+  },
+  "kural_0_belge_turu": {
+   "karar": "doğru",
+   "gerekce": "Sağ üstte EK-1, başlıkta Zorunlu Staj Kabul Formu (Yaz stajı)."
+  },
+  "kural_9_calisan_sayisi": {
+   "karar": "doğru",
+   "gerekce": "Çalışan sayısı 50."
+  },
+  "kural_10_muhendis_sayisi": {
+   "karar": "doğru",
+   "gerekce": "Mühendis: 10 Bilgisayar."
+  },
+  "kural_25_baslik_kutusu": {
+   "karar": "doğru",
+   "gerekce": "Başlık kutusu sürümle aynı."
+  },
+  "baslik_kutusu": {
+   "dokuman_no": "KDYS.FR.0296",
+   "ilk_yayin_tarihi": "19.03.2025",
+   "revizyon_tarihi": null,
+   "revizyon_no": "00",
+   "sayfa_no": "1/1"
+  },
+  "yetkili_kase": {
+   "var": true,
+   "islak": "evet",
+   "resim_gibi_yapistirilmis": "hayır",
+   "gerekce": "Kaşe mürekkep izi gibi, çizgi kalınlığı değişiyor.",
+   "konum": {
+    "sayfa": 1,
+    "x0": 458,
+    "y0": 1605,
+    "x1": 639,
+    "y1": 1786
+   }
+  },
+  "yetkili_imza": {
+   "var": true,
+   "islak": "evet",
+   "resim_gibi_yapistirilmis": "hayır",
+   "gerekce": "Yetkili imzası mürekkep izi gibi, çizgi kalınlığı değişiyor.",
+   "konum": {
+    "sayfa": 1,
+    "x0": 120,
+    "y0": 1650,
+    "x1": 546,
+    "y1": 1765
+   }
+  },
+  "ogrenci_imza": {
+   "var": false,
+   "islak": "belirsiz",
+   "resim_gibi_yapistirilmis": "belirsiz",
+   "gerekce": "Öğrenci imzası kutuda yok.",
+   "konum": null
+  },
+  "imza_kase_kutusu": {
+   "sayfa": 1,
+   "x0": 109,
+   "y0": 1592,
+   "x1": 819,
+   "y1": 1798
+  },
+  "ogrenci_onay_kutusu": {
+   "sayfa": 1,
+   "x0": 872,
+   "y0": 1592,
+   "x1": 1514,
+   "y1": 1798
+  }
+ }
+}

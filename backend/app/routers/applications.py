@@ -3,17 +3,19 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from pathlib import Path
 from dataclasses import asdict
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
 from .. import config
-from ..audit import AuditContext, EK1Fields, Verdict, evaluate_all
+from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
+from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
-from ..db import get_session
+from ..db import engine, get_session
 from ..models import (
     AppStatus,
     Application,
@@ -95,6 +97,46 @@ def detail(session: Session, app: Application) -> ApplicationDetail:
     )
 
 
+def save_run(session: Session, app: Application, doc: Document, source: str, fields: dict,
+             results: list[RuleResult], actor: User) -> AuditRun:
+    """Denetim sonucunu kaydeder ve başvuru durumunu günceller (commit çağırana kalır)."""
+    run = AuditRun(application_id=app.id, document_id=doc.id, source=source,
+                   fields_json=json.dumps(fields, ensure_ascii=False), created_by=actor.id)
+    session.add(run)
+    session.flush()
+    for r in results:
+        session.add(AuditResultRecord(run_id=run.id, rule_no=r.rule_no, title=r.title,
+                                      verdict=r.verdict.value, reason=r.reason))
+    failed = [r.rule_no for r in results if r.verdict == Verdict.YANLIS]
+    unsure = [r.rule_no for r in results if r.verdict == Verdict.BELIRSIZ]
+    who = "YZ" if source == "yz" else "Manuel"
+    parts = [f"{who} ön denetimi: " + (f"hatalı maddeler {failed}" if failed else "hatalı madde yok")]
+    if unsure:
+        parts.append(f"komisyon bakmalı {unsure}")
+    new_status = AppStatus.ON_DENETIM_HATALI if failed else AppStatus.ON_DENETIM_UYGUN
+    transition(session, app, new_status, actor, "; ".join(parts) + ".")
+    return run
+
+
+def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: Extractor) -> None:
+    """Yükleme sonrası YZ denetimi; istekten bağımsız kendi oturumunu açar."""
+    with Session(engine) as session:
+        app = session.get(Application, app_id)
+        doc = session.get(Document, doc_id)
+        actor = session.get(User, actor_id)
+        if latest_documents(session, app_id).get(DocType.EK1) != doc:
+            return  # bu arada yeni sürüm yüklendi; onun görevi çalışacak
+        try:
+            res = run_ai_audit(Path(doc.stored_path).read_bytes(), doc.uploaded_at.date(), extractor)
+        except Exception as e:  # noqa: BLE001 - YZ hatası yüklemeyi bozmamalı
+            msg = str(e) if isinstance(e, ExtractionError) else f"{type(e).__name__}: {e}"
+            transition(session, app, AppStatus.YUKLENDI, actor, f"YZ ön denetimi yapılamadı: {msg}")
+            session.commit()
+            return
+        save_run(session, app, doc, "yz", res.to_json_dict(), res.results, actor)
+        session.commit()
+
+
 # --- Uçlar -------------------------------------------------------------------
 
 @router.post("", response_model=ApplicationDetail, status_code=201)
@@ -138,10 +180,12 @@ def get_application(app_id: int, user: User = Depends(current_user), session: Se
 @router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
 async def upload_document(
     app_id: int,
+    background: BackgroundTasks,
     doc_type: DocType = Form(...),
     file: UploadFile = File(...),
     user: User = Depends(require_role(Role.OGRENCI)),
     session: Session = Depends(get_session),
+    extractor: Extractor = Depends(get_extractor),
 ):
     app = get_app_for(session, app_id, user)
     if doc_type in (DocType.EK2, DocType.EXCEL) and not app.ucretli:
@@ -170,6 +214,8 @@ async def upload_document(
     if doc_type == DocType.EK1:
         transition(session, app, AppStatus.YUKLENDI, user, f"EK-1 yüklendi (sürüm {doc.version}).")
     session.commit()
+    if doc_type == DocType.EK1 and config.ai_auto():
+        background.add_task(ai_audit_in_background, app.id, doc.id, user.id, extractor)
     session.refresh(app)
     return detail(session, app)
 
@@ -212,16 +258,28 @@ def manual_audit(
     ctx = AuditContext(upload_date=yukleme_tarihi or ek1.uploaded_at.date())
     results = evaluate_all(ek1_fields, ctx)
 
-    run = AuditRun(application_id=app.id, document_id=ek1.id, source="manuel",
-                   fields_json=json.dumps(asdict(ek1_fields), ensure_ascii=False), created_by=user.id)
-    session.add(run)
-    session.flush()
-    for r in results:
-        session.add(AuditResultRecord(run_id=run.id, rule_no=r.rule_no, title=r.title,
-                                      verdict=r.verdict.value, reason=r.reason))
-    failed = [r.rule_no for r in results if r.verdict == Verdict.YANLIS]
-    new_status = AppStatus.ON_DENETIM_HATALI if failed else AppStatus.ON_DENETIM_UYGUN
-    note = f"Hatalı maddeler: {failed}" if failed else "Kod kurallarının tamamı uygun."
-    transition(session, app, new_status, user, note)
+    run = save_run(session, app, ek1, "manuel", asdict(ek1_fields), results, user)
+    session.commit()
+    return run_out(session, run)
+
+
+@router.post("/{app_id}/audit/ai", response_model=AuditRunOut)
+def ai_audit(
+    app_id: int,
+    yukleme_tarihi: date | None = None,
+    user: User = Depends(require_role(Role.KOMISYON)),
+    session: Session = Depends(get_session),
+    extractor: Extractor = Depends(get_extractor),
+):
+    """Son EK-1 üzerinde YZ ön denetimini (yeniden) çalıştırır: 25 maddenin tamamı."""
+    app = get_app_for(session, app_id, user)
+    ek1 = latest_documents(session, app.id).get(DocType.EK1)
+    if ek1 is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Önce EK-1 yüklenmeli.")
+    try:
+        res = run_ai_audit(Path(ek1.stored_path).read_bytes(), yukleme_tarihi or ek1.uploaded_at.date(), extractor)
+    except ExtractionError as e:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"YZ ön denetimi yapılamadı: {e}") from e
+    run = save_run(session, app, ek1, "yz", res.to_json_dict(), res.results, user)
     session.commit()
     return run_out(session, run)
