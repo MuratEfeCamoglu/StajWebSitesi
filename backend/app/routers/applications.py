@@ -31,15 +31,18 @@ from ..models import (
 from ..schemas import (
     ApplicationDetail,
     ApplicationIn,
+    ApplicationListItem,
     ApplicationOut,
+    DecisionIn,
     AuditRunOut,
     DocumentOut,
     HistoryOut,
     ObjectionIn,
     ObjectionOut,
     RuleResultOut,
+    StudentInfo,
 )
-from ..workflow import transition
+from ..workflow import REVIEWABLE, STUDENT_EDITABLE, transition
 
 router = APIRouter(prefix="/applications", tags=["başvurular"])
 
@@ -47,6 +50,7 @@ ALLOWED_FILES = {
     DocType.EK1: (".pdf", b"%PDF"),
     DocType.EK2: (".pdf", b"%PDF"),
     DocType.EXCEL: (".xlsx", b"PK"),
+    DocType.ONAY_BELGESI: (".pdf", b"%PDF"),
 }
 
 
@@ -68,6 +72,25 @@ def latest_documents(session: Session, app_id: int) -> dict[DocType, Document]:
     return {d.doc_type: d for d in docs}  # aynı türde son sürüm kalır
 
 
+def student_info(session: Session, app: Application) -> StudentInfo:
+    u = session.get(User, app.student_id)
+    return StudentInfo(ad_soyad=u.ad_soyad, ogrenci_no=u.ogrenci_no, email=u.email)
+
+
+def last_run(session: Session, app_id: int) -> AuditRun | None:
+    return session.exec(
+        select(AuditRun).where(AuditRun.application_id == app_id).order_by(AuditRun.id.desc())
+    ).first()
+
+
+def run_fields(run: AuditRun | None) -> dict:
+    """Denetimde okunan EK-1 alanları (YZ çıktısı {"alanlar": ...}, manuel düz sözlük)."""
+    if run is None:
+        return {}
+    data = json.loads(run.fields_json)
+    return data.get("alanlar", data)
+
+
 def run_out(session: Session, run: AuditRun) -> AuditRunOut:
     rows = session.exec(
         select(AuditResultRecord).where(AuditResultRecord.run_id == run.id).order_by(AuditResultRecord.rule_no)
@@ -87,19 +110,18 @@ def detail(session: Session, app: Application) -> ApplicationDetail:
     history = session.exec(
         select(StatusHistory).where(StatusHistory.application_id == app.id).order_by(StatusHistory.id)
     ).all()
-    last_run = session.exec(
-        select(AuditRun).where(AuditRun.application_id == app.id).order_by(AuditRun.id.desc())
-    ).first()
+    run = last_run(session, app.id)
     present = latest_documents(session, app.id)
     objections = session.exec(
         select(Objection).where(Objection.application_id == app.id).order_by(Objection.id)
     ).all()
     return ApplicationDetail(
         **ApplicationOut.model_validate(app, from_attributes=True).model_dump(),
+        ogrenci=student_info(session, app),
         eksik_belgeler=[t for t in required_docs(app) if t not in present],
         documents=[DocumentOut.model_validate(d, from_attributes=True) for d in docs],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in history],
-        son_denetim=run_out(session, last_run) if last_run else None,
+        son_denetim=run_out(session, run) if run else None,
         itirazlar=[ObjectionOut.model_validate(o, from_attributes=True) for o in objections],
     )
 
@@ -133,6 +155,8 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         actor = session.get(User, actor_id)
         if latest_documents(session, app_id).get(DocType.EK1) != doc:
             return  # bu arada yeni sürüm yüklendi; onun görevi çalışacak
+        if app.status not in REVIEWABLE:
+            return  # komisyon bu arada karar verdi
         try:
             res = run_ai_audit(Path(doc.stored_path).read_bytes(), doc.uploaded_at.date(), extractor)
         except Exception as e:  # noqa: BLE001 - YZ hatası yüklemeyi bozmamalı
@@ -144,60 +168,8 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         session.commit()
 
 
-# --- Uçlar -------------------------------------------------------------------
-
-@router.post("", response_model=ApplicationDetail, status_code=201)
-def create_application(
-    body: ApplicationIn,
-    user: User = Depends(require_role(Role.OGRENCI)),
-    session: Session = Depends(get_session),
-):
-    app = Application(student_id=user.id, donem=body.donem, ucretli=body.ucretli)
-    session.add(app)
-    session.flush()
-    session.add(StatusHistory(application_id=app.id, old_status=None, new_status=AppStatus.TASLAK,
-                              actor_id=user.id, note="Başvuru oluşturuldu."))
-    session.commit()
-    session.refresh(app)
-    return detail(session, app)
-
-
-@router.get("", response_model=list[ApplicationOut])
-def list_applications(
-    status_filter: AppStatus | None = None,
-    user: User = Depends(current_user),
-    session: Session = Depends(get_session),
-):
-    """Öğrenci yalnız kendi başvurularını, komisyon hepsini görür."""
-    if user.role == Role.DANISMAN:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışman listesi sonraki adımda.")
-    q = select(Application).order_by(Application.id.desc())
-    if user.role == Role.OGRENCI:
-        q = q.where(Application.student_id == user.id)
-    if status_filter:
-        q = q.where(Application.status == status_filter)
-    return session.exec(q).all()
-
-
-@router.get("/{app_id}", response_model=ApplicationDetail)
-def get_application(app_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
-    return detail(session, get_app_for(session, app_id, user))
-
-
-@router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
-async def upload_document(
-    app_id: int,
-    background: BackgroundTasks,
-    doc_type: DocType = Form(...),
-    file: UploadFile = File(...),
-    user: User = Depends(require_role(Role.OGRENCI)),
-    session: Session = Depends(get_session),
-    extractor: Extractor = Depends(get_extractor),
-):
-    app = get_app_for(session, app_id, user)
-    if doc_type in (DocType.EK2, DocType.EXCEL) and not app.ucretli:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "EK-2 ve Excel yalnız ücretli stajda istenir.")
-
+async def store_document(session: Session, app: Application, doc_type: DocType, file: UploadFile) -> Document:
+    """Dosyayı doğrular, diske yazar, yeni sürüm olarak ekler (commit çağırana kalır)."""
     ext, magic = ALLOWED_FILES[doc_type]
     data = await file.read(config.MAX_UPLOAD_BYTES + 1)
     if len(data) > config.MAX_UPLOAD_BYTES:
@@ -218,6 +190,80 @@ async def upload_document(
         size=len(data), sha256=hashlib.sha256(data).hexdigest(),
     )
     session.add(doc)
+    return doc
+
+
+# --- Uçlar -------------------------------------------------------------------
+
+@router.post("", response_model=ApplicationDetail, status_code=201)
+def create_application(
+    body: ApplicationIn,
+    user: User = Depends(require_role(Role.OGRENCI)),
+    session: Session = Depends(get_session),
+):
+    app = Application(student_id=user.id, donem=body.donem, ucretli=body.ucretli)
+    session.add(app)
+    session.flush()
+    session.add(StatusHistory(application_id=app.id, old_status=None, new_status=AppStatus.TASLAK,
+                              actor_id=user.id, note="Başvuru oluşturuldu."))
+    session.commit()
+    session.refresh(app)
+    return detail(session, app)
+
+
+@router.get("", response_model=list[ApplicationListItem])
+def list_applications(
+    status_filter: AppStatus | None = None,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    """Öğrenci yalnız kendi başvurularını, komisyon hepsini görür."""
+    if user.role == Role.DANISMAN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışman listesi sonraki adımda.")
+    q = select(Application).order_by(Application.id.desc())
+    if user.role == Role.OGRENCI:
+        q = q.where(Application.student_id == user.id)
+    if status_filter:
+        q = q.where(Application.status == status_filter)
+    out = []
+    for app in session.exec(q).all():
+        run = last_run(session, app.id)
+        rows = session.exec(select(AuditResultRecord).where(AuditResultRecord.run_id == run.id)).all() if run else []
+        n_obj = len(session.exec(select(Objection.id).where(Objection.application_id == app.id)).all())
+        out.append(ApplicationListItem(
+            **ApplicationOut.model_validate(app, from_attributes=True).model_dump(),
+            ogrenci=student_info(session, app),
+            hatali_maddeler=[r.rule_no for r in rows if r.verdict == Verdict.YANLIS.value],
+            belirsiz_maddeler=[r.rule_no for r in rows if r.verdict == Verdict.BELIRSIZ.value],
+            itiraz_sayisi=n_obj,
+        ))
+    return out
+
+
+@router.get("/{app_id}", response_model=ApplicationDetail)
+def get_application(app_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return detail(session, get_app_for(session, app_id, user))
+
+
+@router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
+async def upload_document(
+    app_id: int,
+    background: BackgroundTasks,
+    doc_type: DocType = Form(...),
+    file: UploadFile = File(...),
+    user: User = Depends(require_role(Role.OGRENCI)),
+    session: Session = Depends(get_session),
+    extractor: Extractor = Depends(get_extractor),
+):
+    app = get_app_for(session, app_id, user)
+    if doc_type == DocType.ONAY_BELGESI:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Onay belgesini komisyon yükler.")
+    if app.status not in STUDENT_EDITABLE:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Başvuru komisyon tarafından onaylandı; belgeler değiştirilemez.")
+    if doc_type in (DocType.EK2, DocType.EXCEL) and not app.ucretli:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "EK-2 ve Excel yalnız ücretli stajda istenir.")
+
+    doc = await store_document(session, app, doc_type, file)
     if doc_type == DocType.EK1:
         transition(session, app, AppStatus.YUKLENDI, user, f"EK-1 yüklendi (sürüm {doc.version}).")
     session.commit()
@@ -321,5 +367,52 @@ def object_to_rule(
                           aciklama=body.aciklama.strip(), created_by=user.id))
     session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status, actor_id=user.id,
                               note=f"Öğrenci {body.rule_no}. maddeye itiraz etti (imza/kaşe ıslak)."))
+    session.commit()
+    return detail(session, app)
+
+
+# --- Komisyon kararı + okul onay belgesi (Adım 5) ------------------------------
+
+@router.post("/{app_id}/decision", response_model=ApplicationDetail)
+def decide(
+    app_id: int,
+    body: DecisionIn,
+    user: User = Depends(require_role(Role.KOMISYON)),
+    session: Session = Depends(get_session),
+):
+    """Komisyon kararı: `onay` (büroya gönderilmeyi bekler) ya da `duzeltme` (öğrenciye not)."""
+    app = get_app_for(session, app_id, user)
+    note = body.aciklama.strip()
+    if body.karar == "duzeltme":
+        if not note:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Düzeltme isteğinde öğrenciye açıklama yazın.")
+        transition(session, app, AppStatus.DUZELTME_ISTENDI, user, f"Komisyon düzeltme istedi: {note}")
+    else:
+        missing = [t.value for t in required_docs(app) if t not in latest_documents(session, app.id)]
+        if missing:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Eksik belge var: {', '.join(missing)}.")
+        if app.status not in REVIEWABLE:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"{app.status.value} durumundaki başvuru onaylanamaz.")
+        transition(session, app, AppStatus.ONAYLANDI, user,
+                   "Komisyon onayladı." + (f" Not: {note}" if note else ""))
+    session.commit()
+    return detail(session, app)
+
+
+@router.post("/{app_id}/approval-document", response_model=ApplicationDetail, status_code=201)
+async def upload_approval_document(
+    app_id: int,
+    file: UploadFile = File(...),
+    user: User = Depends(require_role(Role.KOMISYON)),
+    session: Session = Depends(get_session),
+):
+    """Büronun imzaladığı okul onay belgesini öğrenciye iletir (PDF)."""
+    app = get_app_for(session, app_id, user)
+    if app.status not in (AppStatus.BUROYA_GONDERILDI, AppStatus.OKUL_ONAYI_VERILDI):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Onay belgesi yalnız büroya gönderilmiş başvuruya yüklenir.")
+    doc = await store_document(session, app, DocType.ONAY_BELGESI, file)
+    transition(session, app, AppStatus.OKUL_ONAYI_VERILDI, user,
+               f"Okul onay belgesi yüklendi (sürüm {doc.version}). Belgeyi firmaya gösterin; "
+               "işe başlamadan e-Devlet'ten sigorta girişinizi kontrol edin.")
     session.commit()
     return detail(session, app)

@@ -1,16 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, token, type User } from "@/lib/api";
+import { api, homeFor, token, type Role, type User } from "@/lib/api";
 
 const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
 
-/** Giriş gerektiren sayfaların çerçevesi: token yoksa /giris'e yollar. */
-export function Shell({ children }: { children: React.ReactNode }) {
+const NAV: Partial<Record<Role, { href: string; label: string }[]>> = {
+  komisyon: [
+    { href: "/komisyon", label: "Başvurular" },
+    { href: "/komisyon/gonderimler", label: "Büro gönderimleri" },
+    { href: "/komisyon/ayarlar", label: "Ayarlar" },
+  ],
+};
+
+/** Giriş gerektiren sayfaların çerçevesi: token yoksa /giris'e, rol uymuyorsa kendi ana sayfasına yollar. */
+export function Shell({ role, children }: { role: Role; children: React.ReactNode }) {
   const router = useRouter();
+  const path = usePathname();
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -18,8 +27,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       router.replace("/giris");
       return;
     }
-    api.me().then(setUser).catch(() => router.replace("/giris"));
-  }, [router]);
+    api.me()
+      .then((u) => (u.role === role ? setUser(u) : router.replace(homeFor(u.role))))
+      .catch(() => router.replace("/giris"));
+  }, [router, role]);
 
   function logout() {
     token.clear();
@@ -31,10 +42,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <UserContext.Provider value={user}>
       <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-3">
-          <Link href="/basvurular" className="font-semibold tracking-tight text-stone-900">
-            Staj Otomasyonu
-          </Link>
+        <div className={`mx-auto flex items-center justify-between px-5 py-3 ${role === "komisyon" ? "max-w-7xl" : "max-w-4xl"}`}>
+          <div className="flex items-center gap-6">
+            <Link href={homeFor(role)} className="font-semibold tracking-tight text-stone-900">
+              Staj Otomasyonu
+            </Link>
+            <nav className="flex gap-4 text-sm">
+              {NAV[role]?.map((n) => {
+                const active = n.href === homeFor(role) ? path === n.href || /^\/komisyon\/\d/.test(path) : path.startsWith(n.href);
+                return (
+                  <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
+                        className={active ? "font-medium text-stone-900" : "text-stone-500 hover:text-stone-900"}>
+                    {n.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
           <div className="flex items-center gap-4 text-sm">
             <span className="text-stone-600">
               {user.ad_soyad}
@@ -46,17 +70,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8">
-        {user.role === "ogrenci" ? (
-          children
-        ) : (
-          <p className="rounded-lg border border-stone-200 bg-white p-6 text-stone-700">
-            Komisyon ve danışman paneli sonraki adımda. Şimdilik API belgeleri:{" "}
-            <a className="underline" href={`${process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"}/docs`}>
-              /docs
-            </a>
-          </p>
-        )}
+      <main className={`mx-auto w-full flex-1 px-5 py-8 ${role === "komisyon" ? "max-w-7xl" : "max-w-4xl"}`}>
+        {children}
       </main>
     </UserContext.Provider>
   );

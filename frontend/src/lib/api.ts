@@ -4,8 +4,10 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000
 const TOKEN_KEY = "staj_token";
 
 export type Role = "ogrenci" | "komisyon" | "danisman";
-export type AppStatus = "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI";
-export type DocType = "EK1" | "EK2" | "EXCEL";
+export type AppStatus =
+  | "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI"
+  | "DUZELTME_ISTENDI" | "ONAYLANDI" | "BUROYA_GONDERILDI" | "OKUL_ONAYI_VERILDI";
+export type DocType = "EK1" | "EK2" | "EXCEL" | "ONAY_BELGESI";
 export type Verdict = "doğru" | "yanlış" | "belirsiz";
 
 export interface User { id: number; email: string; ad_soyad: string; role: Role; ogrenci_no: string | null }
@@ -23,8 +25,13 @@ export interface AuditRun {
   id: number; document_id: number; source: string; created_at: string; overall: string; results: RuleResult[];
 }
 export interface Objection { id: number; run_id: number; rule_no: number; aciklama: string; created_at: string }
+export interface StudentInfo { ad_soyad: string; ogrenci_no: string | null; email: string }
+export interface ApplicationListItem extends Application {
+  ogrenci: StudentInfo; hatali_maddeler: number[]; belirsiz_maddeler: number[]; itiraz_sayisi: number;
+}
+export interface Batch { id: number; recipient: string; delivery: "smtp" | "dosya"; created_at: string; application_ids: number[] }
 export interface ApplicationDetail extends Application {
-  eksik_belgeler: DocType[]; documents: DocumentInfo[]; history: History[];
+  ogrenci: StudentInfo; eksik_belgeler: DocType[]; documents: DocumentInfo[]; history: History[];
   son_denetim: AuditRun | null; itirazlar: Objection[];
 }
 
@@ -76,7 +83,7 @@ export const api = {
   register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
     json<{ token: string; role: Role }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
   me: () => json<User>("/auth/me"),
-  list: () => json<Application[]>("/applications"),
+  list: () => json<ApplicationListItem[]>("/applications"),
   create: (donem: string, ucretli: boolean) =>
     json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify({ donem, ucretli }) }),
   get: (id: number) => json<ApplicationDetail>(`/applications/${id}`),
@@ -91,10 +98,42 @@ export const api = {
       method: "POST", body: JSON.stringify({ rule_no, aciklama }),
     }),
   /** Belgeyi yetkili istekle indirip yeni sekmede açar. */
-  openDocument: async (appId: number, docId: number) => {
-    const blob = await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob();
+  openDocument: async (appId: number, docId: number) => openBlob(`/applications/${appId}/documents/${docId}/file`),
+  /** Belgeyi gömülü göstermek için nesne URL'si (çağıran revokeObjectURL ile bırakır). */
+  documentUrl: async (appId: number, docId: number) =>
+    URL.createObjectURL(await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob()),
+
+  // --- Komisyon (Adım 5) ---
+  decide: (id: number, karar: "onay" | "duzeltme", aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/decision`, { method: "POST", body: JSON.stringify({ karar, aciklama }) }),
+  rerunAi: (id: number) => json<AuditRun>(`/applications/${id}/audit/ai`, { method: "POST" }),
+  uploadApproval: (id: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return json<ApplicationDetail>(`/applications/${id}/approval-document`, { method: "POST", body: fd });
+  },
+  settings: () => json<{ buro_eposta: string | null }>("/settings"),
+  saveSettings: (buro_eposta: string) =>
+    json<{ buro_eposta: string }>("/settings", { method: "PUT", body: JSON.stringify({ buro_eposta }) }),
+  batches: () => json<Batch[]>("/batches"),
+  createBatch: (application_ids: number[]) =>
+    json<Batch>("/batches", { method: "POST", body: JSON.stringify({ application_ids }) }),
+  downloadBatch: async (id: number) => {
+    const blob = await (await raw(`/batches/${id}/file`)).blob();
     const url = URL.createObjectURL(blob);
-    window.open(url, "_blank", "noopener");
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `gonderim-${id}.xlsx` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
 };
+
+async function openBlob(path: string) {
+  const blob = await (await raw(path)).blob();
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export function homeFor(role: Role): string {
+  return role === "komisyon" ? "/komisyon" : role === "danisman" ? "/danisman" : "/basvurular";
+}

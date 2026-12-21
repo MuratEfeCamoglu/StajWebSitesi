@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorNote, btn, input } from "@/components/Shell";
-import { api, token } from "@/lib/api";
+import { api, homeFor, token } from "@/lib/api";
 
 export default function GirisPage() {
   const router = useRouter();
@@ -26,7 +26,7 @@ export default function GirisPage() {
               ogrenci_no: get("ogrenci_no"), kvkk_onay: f.get("kvkk") === "on",
             });
       token.set(res.token);
-      router.replace("/basvurular");
+      router.replace(homeFor(res.role));
     } catch (err) {
       setError((err as Error).message);
     } finally {

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
-import { DOC, OBJECTABLE, STATUS, VERDICT, trDate } from "@/lib/labels";
+import { DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate } from "@/lib/labels";
 
 const POLL_MS = 3000;
 const POLL_MAX = 40;
@@ -32,6 +32,7 @@ export default function BasvuruDetay() {
   if (!app) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
 
   const required: DocType[] = app.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
+  const editable = STUDENT_EDITABLE.has(app.status);
 
   return (
     <div className="space-y-8">
@@ -46,17 +47,18 @@ export default function BasvuruDetay() {
       </div>
 
       <ErrorNote message={error} />
+      <StageNote app={app} />
 
       <section aria-labelledby="belgeler">
         <h2 id="belgeler" className="font-semibold">Belgeler</h2>
         <ul className="mt-3 space-y-3">
           {required.map((t) => (
-            <DocSlot key={t} app={app} type={t} onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
+            <DocSlot key={t} app={app} type={t} editable={editable} onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
           ))}
         </ul>
       </section>
 
-      <AuditSection app={app} waiting={waiting} onChange={setApp} />
+      <AuditSection app={app} waiting={waiting} editable={editable} onChange={setApp} />
 
       <section aria-labelledby="gecmis">
         <h2 id="gecmis" className="font-semibold">Süreç geçmişi</h2>
@@ -90,8 +92,42 @@ function latest(app: ApplicationDetail, type: DocType) {
   return app.documents.filter((d) => d.doc_type === type).sort((a, b) => b.version - a.version)[0];
 }
 
-function DocSlot({ app, type, onDone, onError }: {
-  app: ApplicationDetail; type: DocType;
+function StageNote({ app }: { app: ApplicationDetail }) {
+  const last = [...app.history].reverse().find((h) => h.new_status === app.status)?.note ?? "";
+  const approval = latest(app, "ONAY_BELGESI");
+  const box = "rounded-lg border p-4 text-sm";
+  switch (app.status) {
+    case "DUZELTME_ISTENDI":
+      return (
+        <div role="alert" className={`${box} border-amber-300 bg-amber-50 text-amber-950`}>
+          <p className="font-medium">Komisyon düzeltme istedi</p>
+          <p className="mt-1">{last.replace(/^Komisyon düzeltme istedi:\s*/, "")}</p>
+          <p className="mt-2 text-amber-800">Belgeyi düzeltip yeni sürümünü yükleyin.</p>
+        </div>
+      );
+    case "ONAYLANDI":
+      return <p className={`${box} border-emerald-200 bg-emerald-50 text-emerald-900`}>Başvurunuz komisyonca onaylandı; staj bürosuna gönderilmeyi bekliyor. Belgeler artık değiştirilemez.</p>;
+    case "BUROYA_GONDERILDI":
+      return <p className={`${box} border-violet-200 bg-violet-50 text-violet-900`}>Başvurunuz staj bürosuna iletildi. Okul onay belgesi hazırlanınca burada görünecek.</p>;
+    case "OKUL_ONAYI_VERILDI":
+      return (
+        <div className={`${box} border-emerald-300 bg-emerald-50 text-emerald-950`}>
+          <p className="font-medium">Okul onay belgeniz hazır</p>
+          <p className="mt-1">Belgeyi firmanıza gösterin. İşe başlamadan e-Devlet&apos;ten sigorta (SGK) girişinizin yapıldığını kontrol edin.</p>
+          {approval && (
+            <button className={`${btn} mt-3`} onClick={() => api.openDocument(app.id, approval.id)}>
+              Onay belgesini aç (sürüm {approval.version})
+            </button>
+          )}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+function DocSlot({ app, type, editable, onDone, onError }: {
+  app: ApplicationDetail; type: DocType; editable: boolean;
   onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -130,18 +166,20 @@ function DocSlot({ app, type, onDone, onError }: {
             Aç
           </button>
         )}
-        <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
-          {busy ? "Yükleniyor…" : doc ? "Yeni sürüm yükle" : "Yükle"}
-          <input type="file" accept={meta.accept} className="sr-only" onChange={upload} disabled={busy}
-                 aria-label={`${meta.label} yükle`} />
-        </label>
+        {editable && (
+          <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {busy ? "Yükleniyor…" : doc ? "Yeni sürüm yükle" : "Yükle"}
+            <input type="file" accept={meta.accept} className="sr-only" onChange={upload} disabled={busy}
+                   aria-label={`${meta.label} yükle`} />
+          </label>
+        )}
       </div>
     </li>
   );
 }
 
-function AuditSection({ app, waiting, onChange }: {
-  app: ApplicationDetail; waiting: boolean; onChange: (a: ApplicationDetail) => void;
+function AuditSection({ app, waiting, editable, onChange }: {
+  app: ApplicationDetail; waiting: boolean; editable: boolean; onChange: (a: ApplicationDetail) => void;
 }) {
   const run = app.son_denetim;
   if (waiting) {
@@ -171,11 +209,13 @@ function AuditSection({ app, waiting, onChange }: {
       ) : (
         <div className="rounded-lg border border-rose-200 bg-white">
           <p className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-900">
-            Düzeltmeniz gereken {hatali.length} madde — düzeltip EK-1&apos;in yeni sürümünü yükleyin.
+            {editable
+              ? <>Düzeltmeniz gereken {hatali.length} madde — düzeltip EK-1&apos;in yeni sürümünü yükleyin.</>
+              : <>Ön denetimde {hatali.length} madde hatalı bulundu; kararı komisyon verdi.</>}
           </p>
           <ul className="divide-y divide-stone-100">
             {hatali.map((r) => (
-              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} onChange={onChange} />
+              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
           </ul>
         </div>
@@ -188,7 +228,7 @@ function AuditSection({ app, waiting, onChange }: {
           </p>
           <ul className="divide-y divide-stone-100">
             {belirsiz.map((r) => (
-              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} onChange={onChange} />
+              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
           </ul>
         </div>
@@ -214,14 +254,14 @@ function AuditSection({ app, waiting, onChange }: {
   );
 }
 
-function RuleRow({ appId, r, objected, onChange }: {
-  appId: number; r: RuleResult; objected: boolean; onChange: (a: ApplicationDetail) => void;
+function RuleRow({ appId, r, objected, editable, onChange }: {
+  appId: number; r: RuleResult; objected: boolean; editable: boolean; onChange: (a: ApplicationDetail) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canObject = OBJECTABLE.has(r.rule_no) && !objected;
+  const canObject = editable && OBJECTABLE.has(r.rule_no) && !objected;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

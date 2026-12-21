@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from .models import AppStatus, DocType, Role
@@ -97,9 +99,50 @@ class ObjectionOut(BaseModel):
     created_at: datetime
 
 
+class StudentInfo(BaseModel):
+    ad_soyad: str
+    ogrenci_no: str | None
+    email: str
+
+
+class ApplicationListItem(ApplicationOut):
+    """Liste satırı: komisyonun tarayabilmesi için öğrenci + son denetim özeti."""
+
+    ogrenci: StudentInfo
+    hatali_maddeler: list[int]
+    belirsiz_maddeler: list[int]
+    itiraz_sayisi: int
+
+
 class ApplicationDetail(ApplicationOut):
+    ogrenci: StudentInfo
     eksik_belgeler: list[DocType]
     documents: list[DocumentOut]
     history: list[HistoryOut]
     son_denetim: AuditRunOut | None
     itirazlar: list[ObjectionOut]
+
+
+class DecisionIn(BaseModel):
+    karar: Literal["onay", "duzeltme"]
+    aciklama: str = Field(default="", max_length=1000, description="Düzeltme isteğinde zorunlu: öğrenciye gidecek not")
+
+
+class SettingsOut(BaseModel):
+    buro_eposta: str | None
+
+
+class SettingsIn(BaseModel):
+    buro_eposta: str = Field(examples=["staj-burosu@ornek.edu.tr"])
+
+
+class BatchIn(BaseModel):
+    application_ids: list[int] = Field(min_length=1, max_length=50)
+
+
+class BatchOut(BaseModel):
+    id: int
+    recipient: str
+    delivery: str
+    created_at: datetime
+    application_ids: list[int]

@@ -8,6 +8,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_URL = os.getenv("STAJ_DATABASE_URL", f"sqlite:///{BASE_DIR / 'staj.db'}")
 STORAGE_DIR = Path(os.getenv("STAJ_STORAGE_DIR", BASE_DIR / "storage"))
 CORS_ORIGINS = os.getenv("STAJ_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+# E-posta: STAJ_SMTP_HOST yoksa iletiler STORAGE_DIR/outbox altına .eml olarak yazılır.
+SMTP_HOST = os.getenv("STAJ_SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("STAJ_SMTP_PORT", "587"))
+SMTP_USER = os.getenv("STAJ_SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("STAJ_SMTP_PASSWORD", "")
+SMTP_STARTTLS = os.getenv("STAJ_SMTP_STARTTLS", "1") != "0"
+MAIL_FROM = os.getenv("STAJ_MAIL_FROM", "staj-otomasyonu@localhost")
 MAX_UPLOAD_BYTES = int(os.getenv("STAJ_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 
 

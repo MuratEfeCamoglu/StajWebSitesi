@@ -4,8 +4,19 @@ export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   TASLAK: { label: "Taslak", tone: "bg-stone-100 text-stone-700 ring-stone-300" },
   YUKLENDI: { label: "Belge yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   ON_DENETIM_UYGUN: { label: "Ön denetim uygun", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
-  ON_DENETIM_HATALI: { label: "Düzeltme gerekli", tone: "bg-rose-50 text-rose-800 ring-rose-300" },
+  ON_DENETIM_HATALI: { label: "Ön denetimde hata", tone: "bg-rose-50 text-rose-800 ring-rose-300" },
+  DUZELTME_ISTENDI: { label: "Düzeltme istendi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
+  ONAYLANDI: { label: "Komisyon onayladı", tone: "bg-emerald-100 text-emerald-900 ring-emerald-400" },
+  BUROYA_GONDERILDI: { label: "Staj bürosunda", tone: "bg-violet-50 text-violet-800 ring-violet-300" },
+  OKUL_ONAYI_VERILDI: { label: "Okul onayı verildi", tone: "bg-emerald-700 text-white ring-emerald-700" },
 };
+
+/** Öğrencinin belge yükleyebildiği durumlar (backend STUDENT_EDITABLE ile aynı). */
+export const STUDENT_EDITABLE = new Set<AppStatus>([
+  "TASLAK", "YUKLENDI", "ON_DENETIM_UYGUN", "ON_DENETIM_HATALI", "DUZELTME_ISTENDI",
+]);
+/** Komisyon kararı bekleyen durumlar. */
+export const REVIEWABLE = new Set<AppStatus>(["YUKLENDI", "ON_DENETIM_UYGUN", "ON_DENETIM_HATALI", "DUZELTME_ISTENDI"]);
 
 export const DOC: Record<DocType, { label: string; hint: string; accept: string }> = {
   EK1: { label: "EK-1 Zorunlu Staj Kabul Formu", hint: "Firmaya imzalatılmış, ıslak imzalı PDF", accept: ".pdf,application/pdf" },
@@ -14,6 +25,7 @@ export const DOC: Record<DocType, { label: string; hint: string; accept: string 
     label: "Ücret Excel tablosu", hint: "Ücretli staj için .xlsx",
     accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   },
+  ONAY_BELGESI: { label: "Okul onay belgesi", hint: "Staj bürosunun imzaladığı PDF", accept: ".pdf,application/pdf" },
 };
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {

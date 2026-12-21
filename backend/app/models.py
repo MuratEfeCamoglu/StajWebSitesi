@@ -25,12 +25,17 @@ class AppStatus(str, Enum):
     YUKLENDI = "YUKLENDI"
     ON_DENETIM_UYGUN = "ON_DENETIM_UYGUN"
     ON_DENETIM_HATALI = "ON_DENETIM_HATALI"
+    DUZELTME_ISTENDI = "DUZELTME_ISTENDI"      # komisyon öğrenciden düzeltme istedi
+    ONAYLANDI = "ONAYLANDI"                    # komisyon onayladı, büroya gönderilmeyi bekliyor
+    BUROYA_GONDERILDI = "BUROYA_GONDERILDI"    # toplu Excel staj bürosuna e-postalandı
+    OKUL_ONAYI_VERILDI = "OKUL_ONAYI_VERILDI"  # imzalı okul onay belgesi öğrenciye iletildi
 
 
 class DocType(str, Enum):
     EK1 = "EK1"
     EK2 = "EK2"
     EXCEL = "EXCEL"
+    ONAY_BELGESI = "ONAY_BELGESI"  # okulun imzalı onay belgesi (komisyon yükler)
 
 
 class User(SQLModel, table=True):
@@ -112,3 +117,27 @@ class Objection(SQLModel, table=True):
     aciklama: str
     created_by: int = Field(foreign_key="user.id")
     created_at: datetime = Field(default_factory=now)
+
+
+class Setting(SQLModel, table=True):
+    """Basit anahtar/değer ayarları (ör. staj bürosu e-posta adresi)."""
+
+    key: str = Field(primary_key=True)
+    value: str
+    updated_at: datetime = Field(default_factory=now)
+
+
+class Batch(SQLModel, table=True):
+    """Staj bürosuna toplu gönderim: onaylı başvurular tek Excel'de, e-posta ekinde."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    recipient: str
+    file_path: str
+    delivery: str                   # "smtp" ya da "dosya" (geliştirmede .eml olarak kaydedilir)
+    created_by: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=now)
+
+
+class BatchItem(SQLModel, table=True):
+    batch_id: int = Field(foreign_key="batch.id", primary_key=True)
+    application_id: int = Field(foreign_key="application.id", primary_key=True)

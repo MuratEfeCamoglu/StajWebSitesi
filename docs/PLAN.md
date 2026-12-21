@@ -115,7 +115,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 | 2 Backend iskeleti | ✅ |
 | 3 YZ denetimi | ✅ (canlı model doğruluğu henüz ölçülmedi) |
 | 4 Öğrenci arayüzü | ✅ |
-| 5 Komisyon + büro | ⬜ |
+| 5 Komisyon + büro | ✅ |
 | 6 Bildirimler | ⬜ |
 | 7 Defter + final | ⬜ |
 | 8 Chatbot | ⬜ |

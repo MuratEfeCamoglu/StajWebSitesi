@@ -8,6 +8,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 - [x] Adım 2 — Backend iskeleti (FastAPI + SQLite)
 - [x] Adım 3 — YZ ön denetimi (VLM + PDF incelemesi, 25 madde)
 - [x] Adım 4 — Öğrenci arayüzü (Next.js)
+- [x] Adım 5 — Komisyon paneli + staj bürosu
 
 ## Çalıştırma
 ```bash
@@ -77,6 +78,29 @@ Backend izinli kökenler: `STAJ_CORS_ORIGINS` (varsayılan `http://localhost:300
 
 Not: sahte EK-1'ler 2026 yaz stajı için hazırlandı; bugünün tarihiyle yüklenince 21. madde (zamanında teslim) hatalı çıkabilir.
 
+## Komisyon paneli + staj bürosu (Adım 5)
+Demo kullanıcısı: `cd backend && uv run python -m app.seed` → `komisyon@ornek.edu.tr` / `demo1234`.
+
+- **Başvurular** (`/komisyon`): sekmeler (karar bekleyen / büroya gönderilecek / büroda / okul onayı verildi), öğrenci, hatalı-belirsiz madde ve itiraz sayısı.
+- **Detay** (`/komisyon/{id}`): solda PDF, sağda kural sonuçları + itirazlar + YZ'yi yeniden çalıştır.
+  Karar: **Onayla** (zorunlu belgeler tamsa) ya da **Düzeltme iste** (not zorunlu, öğrenci görür).
+  Onaydan sonra öğrenci belge değiştiremez; komisyon onayı geri alıp düzeltme isteyebilir.
+- **Ayarlar**: staj bürosu e-posta adresi.
+- **Toplu gönderim**: "Büroya gönderilecek" sekmesinde seç → tek Excel (öğrenci no, ad, TC, firma, tarihler, gün sayısı)
+  → büroya e-posta → durum `Staj bürosunda`. Geçmiş + Excel indirme: **Büro gönderimleri**.
+- **Onay belgesi**: büro imzalı belgeyi komisyon yükler → `Okul onayı verildi`; öğrenci belgeyi açar,
+  e-Devlet'ten sigorta girişini kontrol etmesi hatırlatılır.
+
+E-posta: `STAJ_SMTP_HOST` yoksa ileti gönderilmez, `storage/outbox/*.eml` olarak kaydedilir (demo için yeterli).
+Gerçek gönderim için (kimlik bilgileri yalnız ortam değişkeninden):
+
+| Değişken | Varsayılan | |
+|---|---|---|
+| `STAJ_SMTP_HOST` / `STAJ_SMTP_PORT` | — / `587` | SMTP sunucusu |
+| `STAJ_SMTP_USER` / `STAJ_SMTP_PASSWORD` | — | SMTP girişi |
+| `STAJ_SMTP_STARTTLS` | `1` | `0`: STARTTLS kapalı |
+| `STAJ_MAIL_FROM` | `staj-otomasyonu@localhost` | gönderen adresi |
+
 ## Testler
 ```bash
 cd backend && uv run pytest -q
@@ -104,14 +128,16 @@ backend/app/
   main.py         FastAPI uygulaması
   models.py       SQLite tabloları (kullanıcı, başvuru, belge, durum geçmişi, denetim)
   auth.py         parola + bearer token, rol kontrolü
+  office.py       büro Excel'i + e-posta (SMTP ya da outbox)
   workflow.py     başvuru durum makinesi
-  routers/        /auth, /applications uçları
+  routers/        /auth, /applications (+ karar, onay belgesi), /settings, /batches
   seed.py         demo kullanıcıları
 backend/tests/    dokümandaki örneklerle testler
 frontend/src/
   lib/api.ts          backend istemcisi (token localStorage'da)
   lib/labels.ts       durum / belge / karar etiketleri
-  components/Shell.tsx  oturum kontrolü, üst çubuk
+  components/Shell.tsx  oturum + rol kontrolü, üst çubuk
   app/giris/          giriş + öğrenci kaydı (KVKK)
   app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, denetim, itiraz, geçmiş)
+  app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar), ayarlar, gönderimler
 ```

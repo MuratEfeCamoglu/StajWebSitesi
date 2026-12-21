@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { token } from "@/lib/api";
+import { api, homeFor, token } from "@/lib/api";
 
 export default function Home() {
   const router = useRouter();
   useEffect(() => {
-    router.replace(token.get() ? "/basvurular" : "/giris");
+    if (!token.get()) {
+      router.replace("/giris");
+      return;
+    }
+    api.me().then((u) => router.replace(homeFor(u.role))).catch(() => router.replace("/giris"));
   }, [router]);
   return null;
 }

@@ -8,12 +8,20 @@ from sqlmodel import Session
 from .models import AppStatus as S
 from .models import Application, StatusHistory, User, now
 
+# Komisyon kararı öncesi: öğrenci belge yükleyebilir, denetim tekrar çalışabilir.
+REVIEWABLE = {S.YUKLENDI, S.ON_DENETIM_UYGUN, S.ON_DENETIM_HATALI, S.DUZELTME_ISTENDI}
+_OPEN = {S.YUKLENDI, S.ON_DENETIM_UYGUN, S.ON_DENETIM_HATALI, S.DUZELTME_ISTENDI, S.ONAYLANDI}
+
 TRANSITIONS: dict[S, set[S]] = {
     S.TASLAK: {S.YUKLENDI},
-    S.YUKLENDI: {S.YUKLENDI, S.ON_DENETIM_UYGUN, S.ON_DENETIM_HATALI},
-    S.ON_DENETIM_UYGUN: {S.YUKLENDI, S.ON_DENETIM_UYGUN, S.ON_DENETIM_HATALI},
-    S.ON_DENETIM_HATALI: {S.YUKLENDI, S.ON_DENETIM_UYGUN, S.ON_DENETIM_HATALI},
+    **{s: _OPEN for s in REVIEWABLE},
+    S.ONAYLANDI: {S.DUZELTME_ISTENDI, S.BUROYA_GONDERILDI},
+    S.BUROYA_GONDERILDI: {S.OKUL_ONAYI_VERILDI},
+    S.OKUL_ONAYI_VERILDI: {S.OKUL_ONAYI_VERILDI},  # onay belgesinin yeni sürümü
 }
+
+# Öğrencinin belge yükleyebildiği durumlar (onaydan sonra kilitli).
+STUDENT_EDITABLE = {S.TASLAK} | REVIEWABLE
 
 
 def can_transition(old: S, new: S) -> bool:
