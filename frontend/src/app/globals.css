@@ -43,4 +43,105 @@
   tbody tr:hover {
     background-color: color-mix(in oklab, var(--color-brand-50) 60%, transparent);
   }
+
+  /* Açılır bölümler (kurallar, SSS) yüksekliği yumuşakça açılır. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 260ms ease, content-visibility 260ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Staj yolculuğu: altı aşamanın renkleri soldan sağa (yer → form → başvuru → onay → defter → teslim). */
+.serit {
+  background: linear-gradient(90deg, var(--color-sky-400), var(--color-brand-400), var(--color-violet-400),
+    var(--color-teal-400), var(--color-amber-400), var(--color-emerald-400));
+}
+
+/* Hero arka planı: aşama renklerinden yavaşça kayan ışık bulutları. */
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+}
+.aurora::before {
+  background:
+    radial-gradient(38% 45% at 18% 30%, color-mix(in oklab, var(--color-sky-500) 45%, transparent), transparent 70%),
+    radial-gradient(32% 40% at 82% 22%, color-mix(in oklab, var(--color-violet-500) 50%, transparent), transparent 70%);
+  animation: aurora-a 22s ease-in-out infinite alternate;
+}
+.aurora::after {
+  background:
+    radial-gradient(30% 38% at 70% 85%, color-mix(in oklab, var(--color-teal-400) 35%, transparent), transparent 70%),
+    radial-gradient(26% 32% at 30% 90%, color-mix(in oklab, var(--color-amber-400) 22%, transparent), transparent 70%);
+  animation: aurora-b 28s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  to { transform: translate3d(6%, 4%, 0) rotate(6deg) scale(1.08); }
+}
+@keyframes aurora-b {
+  to { transform: translate3d(-5%, -6%, 0) rotate(-8deg) scale(1.1); }
+}
+
+/* Açılış sırası: öğeler --d gecikmesiyle sırayla yükselir. */
+.yuksel {
+  animation: yuksel 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes yuksel {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+/* Şerit soldan sağa çizilir, aşama noktaları sırayla yanar. */
+.ciz {
+  transform-origin: left;
+  animation: ciz 1400ms cubic-bezier(0.65, 0, 0.35, 1) 500ms both;
+}
+@keyframes ciz {
+  from { transform: scaleX(0); }
+}
+.yan {
+  animation: yan 500ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes yan {
+  from { opacity: 0; transform: scale(0.2); }
+}
+
+/* Süreç kartları bölüme kaydırıldıkça sırayla belirir (desteklenmeyen tarayıcıda doğrudan görünür). */
+@supports (animation-timeline: view()) {
+  .gorununce {
+    animation: yuksel linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+
+/* Asistan penceresi köşeden açılır. */
+.belir {
+  transform-origin: bottom right;
+  animation: belir 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes belir {
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .gorununce, .aurora::before, .aurora::after {
+    animation: none !important;
+  }
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorNote, Logo, btn, input } from "@/components/Shell";
 import { api, homeFor, token, type Role } from "@/lib/api";
+import { ASAMA } from "@/lib/labels";
 
 /** ?next=/basvurular gibi bir iç adres verildiyse oraya, yoksa rolün ana sayfasına. */
 function afterLogin(role: Role) {
@@ -65,9 +66,7 @@ export default function GirisPage() {
 
   return (
     <div className="grid flex-1 lg:grid-cols-[1fr_1.1fr]">
-    <aside className="relative hidden overflow-hidden bg-brand-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-      <div aria-hidden className="absolute inset-0 opacity-70
-        [background:radial-gradient(500px_300px_at_100%_0%,var(--color-brand-600),transparent),radial-gradient(400px_300px_at_0%_100%,var(--color-brand-700),transparent)]" />
+    <aside className="aurora relative isolate hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
       <div aria-hidden className="absolute inset-0 opacity-[0.07]
         [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
       <Link href="/" className="relative flex items-center gap-2.5 font-bold">
@@ -75,12 +74,12 @@ export default function GirisPage() {
       </Link>
       <div className="relative space-y-5">
         <h2 className="text-4xl font-extrabold leading-tight tracking-tight">
-          Staj başvurusundan defter teslimine, <span className="text-accent-400">tek yerden.</span>
+          Staj başvurusundan defter teslimine, tek yerden.
         </h2>
         <ul className="space-y-3 text-brand-100">
-          {["Formlar yapay zekâ ile ön denetimden geçer", "Komisyon kararları ve bildirimler anında", "Staj defteri ve sicil fişi çevrim içi teslim"].map((m) => (
-            <li key={m} className="flex items-center gap-3">
-              <span aria-hidden className="grid size-6 place-items-center rounded-full bg-accent-400 text-xs font-bold text-brand-950">✓</span>
+          {([["Formlar yapay zekâ ile ön denetimden geçer", 2], ["Komisyon kararları ve bildirimler anında", 3], ["Staj defteri ve sicil fişi çevrim içi teslim", 5]] as const).map(([m, a], i) => (
+            <li key={m} className="yuksel flex items-center gap-3" style={{ "--d": `${150 + i * 120}ms` } as React.CSSProperties}>
+              <span aria-hidden className={`grid size-6 place-items-center rounded-full text-xs font-bold text-white ${ASAMA[a].dot}`}>✓</span>
               {m}
             </li>
           ))}

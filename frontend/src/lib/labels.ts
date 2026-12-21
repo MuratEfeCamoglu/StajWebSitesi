@@ -72,3 +72,14 @@ export const SUREC: { ad: string; durumlar: AppStatus[] }[] = [
   { ad: "Defter incelemesi", durumlar: ["DEFTER_YUKLENDI", "DEFTER_DUZELTME_ISTENDI", "DEFTER_KABUL_EDILDI"] },
   { ad: "Tamamlandı · danışman notu", durumlar: ["TAMAMLANDI"] },
 ];
+
+/** Staj yolculuğunun altı aşamasının rengi; dot kartların üst şeridinde de kullanılır (soldan sağa .serit ile aynı sıra).
+ *  Sınıflar Tailwind'in görebilmesi için tam yazılır. */
+export const ASAMA = [
+  { dot: "bg-sky-500", rozet: "bg-sky-600 ring-sky-100", metin: "text-sky-700" },
+  { dot: "bg-brand-500", rozet: "bg-brand-600 ring-brand-100", metin: "text-brand-700" },
+  { dot: "bg-violet-500", rozet: "bg-violet-600 ring-violet-100", metin: "text-violet-700" },
+  { dot: "bg-teal-500", rozet: "bg-teal-600 ring-teal-100", metin: "text-teal-700" },
+  { dot: "bg-amber-400", rozet: "bg-amber-600 ring-amber-100", metin: "text-amber-700" },
+  { dot: "bg-emerald-500", rozet: "bg-emerald-600 ring-emerald-100", metin: "text-emerald-700" },
+] as const;
