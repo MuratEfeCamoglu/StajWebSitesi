@@ -1,0 +1,211 @@
+// Backend (FastAPI) istemcisi. Token tarayıcıda localStorage'da tutulur (ders projesi; httpOnly çerez sonraya).
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const TOKEN_KEY = "staj_token";
+
+export type Role = "ogrenci" | "komisyon" | "danisman";
+export type AppStatus =
+  | "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI"
+  | "DUZELTME_ISTENDI" | "ONAYLANDI" | "BUROYA_GONDERILDI" | "OKUL_ONAYI_VERILDI"
+  | "DEFTER_YUKLENDI" | "DEFTER_DUZELTME_ISTENDI" | "TAMAMLANDI";
+export type DocType = "EK1" | "EK2" | "EXCEL" | "ONAY_BELGESI" | "DEFTER" | "SICIL_FISI";
+export type Verdict = "doğru" | "yanlış" | "belirsiz";
+
+export interface User { id: number; email: string; ad_soyad: string; role: Role; ogrenci_no: string | null }
+export interface Application {
+  id: number; student_id: number; donem: string; ucretli: boolean; status: AppStatus;
+  created_at: string; updated_at: string;
+}
+export interface DocumentInfo {
+  id: number; doc_type: DocType; version: number; original_name: string; size: number; sha256: string;
+  uploaded_at: string;
+}
+export interface History { old_status: AppStatus | null; new_status: AppStatus; actor_id: number; note: string; created_at: string }
+export interface RuleResult { rule_no: number; title: string; verdict: Verdict; reason: string }
+export interface AuditRun {
+  id: number; document_id: number; source: string; created_at: string; overall: string; results: RuleResult[];
+}
+export interface Objection { id: number; run_id: number; rule_no: number; aciklama: string; created_at: string }
+export interface StudentInfo { ad_soyad: string; ogrenci_no: string | null; email: string }
+export interface ApplicationListItem extends Application {
+  ogrenci: StudentInfo; hatali_maddeler: number[]; belirsiz_maddeler: number[]; itiraz_sayisi: number;
+}
+export interface Batch { id: number; recipient: string; delivery: "smtp" | "dosya"; created_at: string; application_ids: number[] }
+export interface ApplicationDetail extends Application {
+  ogrenci: StudentInfo; eksik_belgeler: DocType[]; documents: DocumentInfo[]; history: History[];
+  son_denetim: AuditRun | null; itirazlar: Objection[]; defter: DefterInfo | null;
+}
+
+export interface PageNote { sayfa: number; ozet: string; dikkat: string | null }
+export interface DefterSummary { source: string; created_at: string; genel_ozet: string | null; sayfalar: PageNote[]; error: string | null }
+export interface DefterRevision {
+  id: number; document_id: number; sayfalar: number[]; aciklama: string; created_at: string; resolved_document_id: number | null;
+}
+export interface DefterInfo {
+  document_id: number; version: number; sayfa_sayisi: number; ozet: DefterSummary | null;
+  acik_talep: DefterRevision | null; talepler: DefterRevision[];
+}
+export interface Transfer {
+  application_id: number; ogrenci_no: string; ad_soyad: string; donem: string; firma: string;
+  baslama: string; bitis: string; created_at: string;
+}
+
+export type Channel = "eposta" | "telegram";
+export interface NotifySettings { channel: Channel; telegram_chat_id: string | null; email: string; telegram_bot_ready: boolean }
+export interface NotificationItem {
+  id: number; application_id: number | null; event: string; channel: Channel; subject: string; body: string;
+  delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata"; error: string | null; created_at: string; sent_at: string | null;
+}
+
+export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
+export interface ChatQuestion {
+  id: number; soru: string; yanit: string | null; sss: boolean; created_at: string; answered_at: string | null;
+  ogrenci: StudentInfo | null;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export const token = {
+  get: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+function errorText(body: unknown, status: number): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d) => d?.msg ?? String(d)).join("; ");
+  return `İstek başarısız (${status}).`;
+}
+
+async function raw(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const t = token.get();
+  if (t) headers.set("Authorization", `Bearer ${t}`);
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    if (res.status === 401) token.clear();
+    throw new ApiError(res.status, errorText(body, res.status));
+  }
+  return res;
+}
+
+async function json<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await raw(path, init)).json() as Promise<T>;
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    json<{ token: string; role: Role }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
+    json<{ token: string; role: Role }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+  me: () => json<User>("/auth/me"),
+  list: () => json<ApplicationListItem[]>("/applications"),
+  create: (donem: string, ucretli: boolean) =>
+    json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify({ donem, ucretli }) }),
+  get: (id: number) => json<ApplicationDetail>(`/applications/${id}`),
+  upload: (id: number, docType: DocType, file: File) => {
+    const fd = new FormData();
+    fd.append("doc_type", docType);
+    fd.append("file", file);
+    return json<ApplicationDetail>(`/applications/${id}/documents`, { method: "POST", body: fd });
+  },
+  object: (id: number, rule_no: number, aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/objections`, {
+      method: "POST", body: JSON.stringify({ rule_no, aciklama }),
+    }),
+  /** Belgeyi yetkili istekle indirip yeni sekmede açar. */
+  openDocument: async (appId: number, docId: number) => openBlob(`/applications/${appId}/documents/${docId}/file`),
+  /** Belgeyi gömülü göstermek için nesne URL'si (çağıran revokeObjectURL ile bırakır). */
+  documentUrl: async (appId: number, docId: number) =>
+    URL.createObjectURL(await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob()),
+
+  // --- Komisyon (Adım 5) ---
+  decide: (id: number, karar: "onay" | "duzeltme", aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/decision`, { method: "POST", body: JSON.stringify({ karar, aciklama }) }),
+  rerunAi: (id: number) => json<AuditRun>(`/applications/${id}/audit/ai`, { method: "POST" }),
+  uploadApproval: (id: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return json<ApplicationDetail>(`/applications/${id}/approval-document`, { method: "POST", body: fd });
+  },
+  settings: () => json<{ buro_eposta: string | null }>("/settings"),
+  saveSettings: (buro_eposta: string) =>
+    json<{ buro_eposta: string }>("/settings", { method: "PUT", body: JSON.stringify({ buro_eposta }) }),
+  batches: () => json<Batch[]>("/batches"),
+  createBatch: (application_ids: number[]) =>
+    json<Batch>("/batches", { method: "POST", body: JSON.stringify({ application_ids }) }),
+  downloadBatch: async (id: number) => {
+    const blob = await (await raw(`/batches/${id}/file`)).blob();
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `gonderim-${id}.xlsx` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  },
+
+  // --- Bildirimler (Adım 6) ---
+  notifySettings: () => json<NotifySettings>("/notifications/settings"),
+  saveNotifySettings: (channel: Channel, telegram_chat_id: string) =>
+    json<NotifySettings>("/notifications/settings", {
+      method: "PUT", body: JSON.stringify({ channel, telegram_chat_id: telegram_chat_id || null }),
+    }),
+  testNotification: () => json<NotificationItem>("/notifications/test", { method: "POST" }),
+  notifications: () => json<NotificationItem[]>("/notifications"),
+
+  // --- Defter + final (Adım 7) ---
+  uploadDefter: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/defter`, { method: "POST", body: fileForm(file) }),
+  uploadDefterPages: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/defter/pages`, { method: "POST", body: fileForm(file) }),
+  requestDefterRevision: (id: number, sayfalar: number[], aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/defter/revision`, {
+      method: "POST", body: JSON.stringify({ sayfalar, aciklama }),
+    }),
+  rerunDefterSummary: (id: number) => json<DefterInfo>(`/applications/${id}/defter/summary`, { method: "POST" }),
+  uploadSicilFisi: (id: number, file: File) =>
+    json<ApplicationDetail>(`/applications/${id}/sicil-fisi`, { method: "POST", body: fileForm(file) }),
+  complete: (id: number) => json<ApplicationDetail>(`/applications/${id}/complete`, { method: "POST" }),
+  transfers: (donem?: string) => json<Transfer[]>(`/transfers${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`),
+  downloadTransfers: async (donem?: string) => {
+    const blob = await (await raw(`/transfers.xlsx${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`)).blob();
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `tamamlanan-stajlar${donem ? `-${donem}` : ""}.xlsx` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  },
+
+  // --- Chatbot (Adım 8) ---
+  ask: (soru: string) => json<ChatReply>("/chat", { method: "POST", body: JSON.stringify({ soru }) }),
+  myQuestions: () => json<ChatQuestion[]>("/chat/sorularim"),
+  chatQuestions: (acik: boolean) => json<ChatQuestion[]>(`/chat/sorular?acik=${acik}`),
+  answerQuestion: (id: number, yanit: string, sss_ekle: boolean) =>
+    json<ChatQuestion>(`/chat/sorular/${id}/yanit`, { method: "POST", body: JSON.stringify({ yanit, sss_ekle }) }),
+};
+
+function fileForm(file: File): FormData {
+  const fd = new FormData();
+  fd.append("file", file);
+  return fd;
+}
+
+async function openBlob(path: string) {
+  const blob = await (await raw(path)).blob();
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export function homeFor(role: Role): string {
+  return role === "komisyon" ? "/komisyon" : role === "danisman" ? "/danisman" : "/basvurular";
+}

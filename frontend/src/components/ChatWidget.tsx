@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { api, type ChatQuestion, type ChatReply } from "@/lib/api";
+
+type Msg = { from: "ben" | "bot"; text: string; tur?: ChatReply["tur"] };
+
+const TONE: Record<ChatReply["tur"], string> = {
+  cevap: "bg-stone-100 text-stone-900",
+  konu_disi: "bg-stone-100 text-stone-500 italic",
+  bilinmiyor: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
+};
+
+/** Sağ alt köşe staj asistanı (Adım 8). Bilinmeyen soru komisyona iletilir; yanıtı "Komisyona sorduklarım"da görünür. */
+export function ChatWidget() {
+  const [open, setOpen] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([
+    { from: "bot", text: "Merhaba! Staj süreciyle ilgili sorularınızı yanıtlarım (ör. “Staj kaç iş günü?”).", tur: "cevap" },
+  ]);
+  const [soru, setSoru] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState<ChatQuestion[]>([]);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) api.myQuestions().then(setAsked).catch(() => {});
+  }, [open]);
+  // Yeni Chromium'da scrollIntoView Promise döner; effect'ten dönerse React çöker.
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    const q = soru.trim();
+    if (!q || busy) return;
+    setSoru("");
+    setMsgs((m) => [...m, { from: "ben", text: q }]);
+    setBusy(true);
+    try {
+      const r = await api.ask(q);
+      setMsgs((m) => [...m, { from: "bot", text: r.yanit, tur: r.tur }]);
+      if (r.soru_id) setAsked(await api.myQuestions());
+    } catch (err) {
+      setMsgs((m) => [...m, { from: "bot", text: (err as Error).message, tur: "bilinmiyor" }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open)
+    return (
+      <button onClick={() => setOpen(true)} aria-label="Staj asistanını aç"
+              className="fixed bottom-5 right-5 rounded-full bg-stone-900 px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-stone-700">
+        Soru sor
+      </button>
+    );
+
+  return (
+    <section aria-label="Staj asistanı"
+             className="fixed bottom-5 right-5 flex h-[32rem] max-h-[80vh] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl">
+      <header className="flex items-center justify-between border-b border-stone-200 px-4 py-2.5">
+        <h2 className="text-sm font-semibold">Staj asistanı</h2>
+        <button onClick={() => setOpen(false)} aria-label="Kapat" className="text-stone-500 hover:text-stone-900">✕</button>
+      </header>
+
+      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3 text-sm" aria-live="polite">
+        {msgs.map((m, i) => (
+          <p key={i} className={`max-w-[85%] whitespace-pre-line rounded-lg px-3 py-2 ${
+            m.from === "ben" ? "ml-auto bg-stone-900 text-white" : TONE[m.tur ?? "cevap"]}`}>
+            {m.text}
+          </p>
+        ))}
+        {busy && <p className="text-xs text-stone-400">Yanıt hazırlanıyor…</p>}
+        {asked.length > 0 && (
+          <details className="rounded-lg border border-stone-200 px-3 py-2 text-xs">
+            <summary className="cursor-pointer font-medium text-stone-700">
+              Komisyona sorduklarım ({asked.filter((q) => q.yanit).length}/{asked.length} yanıtlandı)
+            </summary>
+            <ul className="mt-2 space-y-2">
+              {asked.map((q) => (
+                <li key={q.id}>
+                  <p className="text-stone-500">{q.soru}</p>
+                  <p className={q.yanit ? "text-stone-900" : "italic text-stone-400"}>{q.yanit ?? "Yanıt bekleniyor"}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <div ref={end} />
+      </div>
+
+      <form onSubmit={send} className="flex gap-2 border-t border-stone-200 p-2">
+        <label htmlFor="chat-soru" className="sr-only">Sorunuz</label>
+        <input id="chat-soru" value={soru} onChange={(e) => setSoru(e.target.value)} maxLength={500}
+               placeholder="Sorunuzu yazın…" autoComplete="off"
+               className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900" />
+        <button disabled={busy || !soru.trim()}
+                className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50">
+          Gönder
+        </button>
+      </form>
+    </section>
+  );
+}

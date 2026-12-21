@@ -1,0 +1,213 @@
+"""Staj chatbot'u (Adım 8): yönerge + geçmiş S-C + takvim, prompt'a düz metin olarak (vektör DB yok).
+
+- `ClaudeChatBot`: tarih sorularında `is_gunu_say` aracını çağırır (kural motorundaki iş günü fonksiyonu).
+- `FakeChatBot`: anahtar kelime eşleşmesi (testler, API yok).
+Yanıt türü: cevap | konu_disi | bilinmiyor. "bilinmiyor" komisyona düşer (router).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import date
+from pathlib import Path
+from typing import Literal, Protocol
+
+from ..audit.calendar import FIXED_HOLIDAYS, HALF_DAY_HOLIDAYS, RELIGIOUS_HOLIDAYS, SUMMER_WINDOWS
+from ..audit.workdays import count_workdays
+from .extractor import MODEL, ExtractionError
+from .schema import Strict
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "chat"
+
+
+class ChatCevap(Strict):
+    tur: Literal["cevap", "konu_disi", "bilinmiyor"]
+    yanit: str
+
+
+class ChatBot(Protocol):
+    name: str
+
+    def answer(self, soru: str, extra_sss: list[tuple[str, str]]) -> ChatCevap: ...
+
+
+def calendar_text() -> str:
+    lines = ["Yaz stajı dönemleri (staj bütünleme bitişinden sonra başlar, güz başlangıcından önce biter):"]
+    for w in SUMMER_WINDOWS:
+        end = w.latest_end.isoformat() if w.latest_end else "takvim henüz yayımlanmadı"
+        lines.append(f"- {w.egitim_yili}: en erken başlama {w.earliest_start.isoformat()}, en geç bitiş {end}")
+    lines.append("Sabit tatiller (gün.ay): " + ", ".join(f"{d}.{m}" for m, d in FIXED_HOLIDAYS)
+                 + "; yarım gün: " + ", ".join(f"{d}.{m}" for m, d in HALF_DAY_HOLIDAYS))
+    lines.append("Dinî bayramlar: " + ", ".join(f"{a.isoformat()}–{b.isoformat()}" for a, b in RELIGIOUS_HOLIDAYS))
+    return "\n".join(lines)
+
+
+def parse_sss(text: str) -> list[tuple[str, str]]:
+    return re.findall(r"^S:\s*(.+?)\nC:\s*(.+?)$", text, flags=re.M)
+
+
+def knowledge(extra_sss: list[tuple[str, str]]) -> tuple[str, list[tuple[str, str]]]:
+    """(prompt metni, tüm S-C listesi). extra_sss: komisyonun onaylayıp eklediği yanıtlar."""
+    yonerge = (DATA_DIR / "yonerge.md").read_text(encoding="utf-8")
+    sss = parse_sss((DATA_DIR / "sss.md").read_text(encoding="utf-8")) + extra_sss
+    sss_text = "\n\n".join(f"S: {s}\nC: {c}" for s, c in sss)
+    return f"{yonerge}\n\n# Geçmiş soru-cevaplar\n\n{sss_text}\n\n# Akademik takvim\n\n{calendar_text()}", sss
+
+
+def workdays_tool(baslangic: str, bitis: str, cumartesi: bool) -> str:
+    try:
+        a, b = date.fromisoformat(baslangic), date.fromisoformat(bitis)
+    except ValueError:
+        return "Hata: tarihler YYYY-AA-GG biçiminde olmalı."
+    n = count_workdays(a, b, saturday=cumartesi)
+    return f"{baslangic} – {bitis} arası (iki gün dahil{', cumartesiler dahil' if cumartesi else ''}): {n:g} iş günü."
+
+
+TOOLS = [{
+    "name": "is_gunu_say",
+    "description": ("İki tarih arasındaki iş günü sayısını resmî takvime göre hesaplar (iki uç dahil; bayramlar "
+                    "düşülür, 28 Ekim yarım gün). Staj süresi / iş günü sorularında kendin sayma, bunu çağır."),
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "baslangic": {"type": "string", "format": "date"},
+            "bitis": {"type": "string", "format": "date"},
+            "cumartesi": {"type": "boolean", "description": "Firma cumartesi çalışıyorsa true."},
+        },
+        "required": ["baslangic", "bitis", "cumartesi"],
+        "additionalProperties": False,
+    },
+}]
+
+SYSTEM_PROMPT = """\
+Bir üniversitenin zorunlu staj sürecinde öğrencilerin sorularını yanıtlayan asistansın. Türkçe, kısa yanıt ver.
+Yalnız aşağıdaki BİLGİ bölümüne ve is_gunu_say aracının sonucuna dayan.
+
+Yanıt türü (tur):
+- cevap: Soru staj süreciyle ilgili ve yanıt BİLGİ'de ya da araç sonucunda var.
+- konu_disi: Soru staj süreciyle ilgisiz (ör. hava durumu, ödev, genel sohbet). yanit: kısa bir ret cümlesi.
+- bilinmiyor: Soru stajla ilgili ama yanıt BİLGİ'de yok ya da emin değilsin. Tahmin etme; soru komisyona iletilecek.
+  yanit: komisyona ne sorulduğunu bir cümleyle özetle.
+Tarih ya da iş günü hesabı gerekiyorsa is_gunu_say aracını çağır; kendin sayma.
+
+# BİLGİ
+
+"""
+
+OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "tur": {"type": "string", "enum": ["cevap", "konu_disi", "bilinmiyor"]},
+        "yanit": {"type": "string"},
+    },
+    "required": ["tur", "yanit"],
+    "additionalProperties": False,
+}
+
+MAX_TOOL_ROUNDS = 4
+
+
+class ClaudeChatBot:
+    name = "claude"
+
+    def __init__(self, model: str = MODEL, effort: str = os.getenv("STAJ_CHAT_EFFORT", "low")):
+        self.model = model
+        self.effort = effort  # sohbet: düşük efor yeterli, hızlı yanıt
+
+    def answer(self, soru: str, extra_sss: list[tuple[str, str]]) -> ChatCevap:
+        import anthropic as a
+
+        client = a.Anthropic()  # kimlik bilgisi ortamdan: ANTHROPIC_API_KEY ya da `ant auth login`
+        system = SYSTEM_PROMPT + knowledge(extra_sss)[0]
+        messages: list[dict] = [{"role": "user", "content": soru}]
+        try:
+            for _ in range(MAX_TOOL_ROUNDS + 1):
+                r = client.beta.messages.create(
+                    model=self.model,
+                    max_tokens=16000,
+                    system=system,
+                    thinking={"type": "adaptive"},
+                    output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
+                    tools=TOOLS,
+                    betas=["server-side-fallback-2026-07-01"],
+                    fallbacks="default",
+                    messages=messages,
+                )
+                if r.stop_reason == "refusal":
+                    raise ExtractionError("Model isteği reddetti.")
+                if r.stop_reason == "max_tokens":
+                    raise ExtractionError("Model çıktısı yarıda kesildi (max_tokens).")
+                if r.stop_reason != "tool_use":
+                    break
+                messages.append({"role": "assistant", "content": r.content})
+                messages.append({"role": "user", "content": [
+                    {"type": "tool_result", "tool_use_id": b.id, "content": workdays_tool(**b.input)}
+                    if b.name == "is_gunu_say" else
+                    {"type": "tool_result", "tool_use_id": b.id, "content": "Bilinmeyen araç.", "is_error": True}
+                    for b in r.content if b.type == "tool_use"
+                ]})
+            else:
+                raise ExtractionError("Araç çağrısı sınırı aşıldı.")
+        except a.AuthenticationError as e:
+            raise ExtractionError("API kimlik bilgisi yok/geçersiz (ANTHROPIC_API_KEY ya da `ant auth login`).") from e
+        except a.RateLimitError as e:
+            raise ExtractionError("API hız sınırı aşıldı; sonra tekrar deneyin.") from e
+        except a.APIStatusError as e:
+            raise ExtractionError(f"API hatası ({e.status_code}): {e.message}") from e
+        except a.APIConnectionError as e:
+            raise ExtractionError("API'ye bağlanılamadı.") from e
+        except a.AnthropicError as e:
+            raise ExtractionError(f"API istemcisi hatası: {e}") from e
+
+        text = next((b.text for b in r.content if b.type == "text"), None)
+        if text is None:
+            raise ExtractionError("Modelden metin yanıtı gelmedi.")
+        try:
+            return ChatCevap.model_validate(json.loads(text))
+        except ValueError as e:
+            raise ExtractionError(f"Model çıktısı şemaya uymuyor: {e}") from e
+
+
+# --- sahte sağlayıcı -------------------------------------------------------------------------------------
+
+TOPIC_WORDS = ("staj", "defter", "ek-1", "ek1", "ek-2", "komisyon", "sigorta", "firma", "başvur", "basvur",
+               "onay", "iş gün", "is gun", "sicil", "danışman", "takvim", "bayram", "kaşe", "imza", "ücret")
+STOP = {"staj", "stajı", "stajın", "nasıl", "nedir", "kadar", "mıyım", "miyim", "olmalı", "gerekir", "ederim",
+        "yapar", "kim", "ne", "zaman", "için", "veya", "ile", "bir", "mi", "mı"}
+DATE_RE = re.compile(r"(\d{1,2})[./](\d{1,2})[./](\d{4})")
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"\w+", text.lower().replace("İ", "i")) if len(w) >= 4 and w not in STOP}
+
+
+class FakeChatBot:
+    """Deterministik: iki tarih → iş günü; S-C sorusunun kelimelerinin ≥%60'ı soruda → o yanıt; stajla ilgisiz → konu dışı."""
+
+    name = "fake"
+
+    def answer(self, soru: str, extra_sss: list[tuple[str, str]]) -> ChatCevap:
+        low = soru.lower()
+        dates = DATE_RE.findall(soru)
+        if len(dates) >= 2:
+            (d1, m1, y1), (d2, m2, y2) = dates[:2]
+            text = workdays_tool(f"{y1}-{int(m1):02}-{int(d1):02}", f"{y2}-{int(m2):02}-{int(d2):02}",
+                                 "cumartesi" in low)
+            return ChatCevap(tur="cevap", yanit=text)
+        q = _words(soru)
+        score = lambda sc: len(q & (w := _words(sc[0]))) / (len(w) or 1)  # noqa: E731
+        best = max(knowledge(extra_sss)[1], key=score, default=None)
+        if best and score(best) >= 0.6:
+            return ChatCevap(tur="cevap", yanit=best[1])
+        if not any(t in low for t in TOPIC_WORDS):
+            return ChatCevap(tur="konu_disi", yanit="Bu konu dışı.")
+        return ChatCevap(tur="bilinmiyor", yanit=soru)
+
+
+def get_chatbot() -> ChatBot:
+    if os.getenv("STAJ_LLM_PROVIDER", "claude") == "fake":
+        return FakeChatBot()
+    return ClaudeChatBot()
