@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from typing import Literal
 
@@ -37,9 +37,24 @@ class UserOut(BaseModel):
     ogrenci_no: str | None
 
 
+class KimlikIn(BaseModel):
+    """Başvuru formundan önce kimlik doğrulaması: parola + TC kimlik no."""
+    password: str
+    tc_kimlik_no: str = Field(examples=["10000000146"])
+
+
+class KimlikOut(BaseModel):
+    dogrulama: str = Field(description="POST /applications gövdesinde gönderilir; tek kullanımlık")
+    gecerlilik_dk: int
+
+
 class ApplicationIn(BaseModel):
     donem: str = Field(examples=["2025-26"])
     ucretli: bool
+    firma_adi: str = Field(min_length=2, max_length=200, examples=["Örnek Yazılım A.Ş."])
+    baslama_tarihi: date
+    bitis_tarihi: date
+    dogrulama: str = Field(description="POST /auth/kimlik-dogrula yanıtındaki kod")
 
 
 class DocumentOut(BaseModel):
@@ -81,6 +96,9 @@ class ApplicationOut(BaseModel):
     student_id: int
     donem: str
     ucretli: bool
+    firma_adi: str = ""
+    baslama_tarihi: date | None = None
+    bitis_tarihi: date | None = None
     status: AppStatus
     created_at: datetime
     updated_at: datetime
@@ -206,6 +224,7 @@ class NotificationOut(BaseModel):
     error: str | None
     created_at: datetime
     sent_at: datetime | None
+    read_at: datetime | None = None
 
 
 class RevisionIn(BaseModel):
@@ -249,3 +268,102 @@ class ChatQuestionOut(BaseModel):
 class ChatAnswerIn(BaseModel):
     yanit: str = Field(min_length=1, max_length=2000)
     sss_ekle: bool = Field(default=False, description="Yanıt chatbot'un bilgi kaynağına eklensin mi?")
+
+
+class TopluAktarIn(BaseModel):
+    application_ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class TopluHata(BaseModel):
+    application_id: int
+    neden: str
+
+
+class TopluAktarOut(BaseModel):
+    tamamlanan: list[int]
+    hatali: list[TopluHata]
+
+
+class OkunduIn(BaseModel):
+    ids: list[int] | None = Field(default=None, description="Boş: tüm bildirimler okundu")
+
+
+class SayiOut(BaseModel):
+    sayi: int
+
+
+# --- Panolar -------------------------------------------------------------------
+
+class TarihOut(BaseModel):
+    ad: str
+    tarih: date
+
+
+class OgrenciPanel(BaseModel):
+    """Öğrenci ana sayfası (gereksinim §3.2): staj sürecinin tek ekranda özeti."""
+
+    basvuru: ApplicationDetail | None
+    basvuru_sayisi: int
+    sicil_fisi_alindi: bool
+    yapilacaklar: list[str]
+    onemli_tarihler: list[TarihOut]
+    son_bildirimler: list[NotificationOut]
+    okunmamis: int
+
+
+class KomisyonPanel(BaseModel):
+    """Yetkili paneli (gereksinim §3.5)."""
+
+    toplam: int
+    durumlar: dict[str, int]
+    bekleyen_inceleme: int
+    eksik_evrak: int
+    buroya_gonderilecek: int
+    okul_onayi_bekleyen: int
+    defter_bekleyen: int
+    tamamlanmaya_hazir: int
+    chat_bekleyen: int
+    chat_inceleme: int
+    okunmamis: int
+
+
+# --- Ayarlar -------------------------------------------------------------------
+
+class KaynakOut(BaseModel):
+    ad: Literal["yonerge", "sss"]
+    metin: str
+    ozel: bool = Field(description="True: komisyon düzenledi; False: varsayılan dosya")
+
+
+class KaynakIn(BaseModel):
+    metin: str | None = Field(default=None, max_length=200_000, description="None: varsayılana dön")
+
+
+class DonemOut(BaseModel):
+    egitim_yili: str
+    butunleme_bitis: date
+    guz_baslangic: date | None
+    en_erken_baslama: date
+    en_gec_bitis: date | None
+    ozel: bool
+
+
+class DonemIn(BaseModel):
+    egitim_yili: str = Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-27"])
+    butunleme_bitis: date
+    guz_baslangic: date | None = None
+
+
+class KullaniciOut(UserOut):
+    created_at: datetime
+
+
+class KullaniciIn(BaseModel):
+    email: str
+    ad_soyad: str = Field(min_length=3, max_length=120)
+    role: Literal["komisyon", "danisman"]
+    password: str = Field(min_length=8)
+
+
+class RolIn(BaseModel):
+    role: Literal["komisyon", "danisman"]

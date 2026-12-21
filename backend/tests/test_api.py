@@ -7,8 +7,20 @@ PDF = b"%PDF-1.4\n% sahte\n"
 XLSX = b"PK\x03\x04sahte"
 
 
-def create_app(client, h, ucretli=False):
-    r = client.post("/applications", json={"donem": "2025-26", "ucretli": ucretli}, headers=h)
+TC = "10000000146"  # algoritmaya uygun örnek TC kimlik no
+
+
+def kimlik(client, h, password="parola123", tc=TC):
+    r = client.post("/auth/kimlik-dogrula", json={"password": password, "tc_kimlik_no": tc}, headers=h)
+    assert r.status_code == 200, r.text
+    return r.json()["dogrulama"]
+
+
+def create_app(client, h, ucretli=False, password="parola123"):
+    body = {"donem": "2025-26", "ucretli": ucretli, "firma_adi": "Örnek Yazılım A.Ş.",
+            "baslama_tarihi": "2026-07-06", "bitis_tarihi": "2026-07-31",
+            "dogrulama": kimlik(client, h, password)}
+    r = client.post("/applications", json=body, headers=h)
     assert r.status_code == 201, r.text
     return r.json()
 

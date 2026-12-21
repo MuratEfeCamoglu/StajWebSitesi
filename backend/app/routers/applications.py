@@ -16,6 +16,8 @@ from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
 from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
 from ..db import engine, get_session
+from .auth import use_kimlik
+from ..notify import in_app
 from ..defter import defter_info
 from ..models import (
     AppStatus,
@@ -229,7 +231,11 @@ def create_application(
     user: User = Depends(require_role(Role.OGRENCI)),
     session: Session = Depends(get_session),
 ):
-    app = Application(student_id=user.id, donem=body.donem, ucretli=body.ucretli)
+    use_kimlik(session, user, body.dogrulama)
+    if body.bitis_tarihi <= body.baslama_tarihi:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bitiş tarihi başlama tarihinden sonra olmalı.")
+    app = Application(student_id=user.id, donem=body.donem, ucretli=body.ucretli, firma_adi=body.firma_adi.strip(),
+                      baslama_tarihi=body.baslama_tarihi, bitis_tarihi=body.bitis_tarihi)
     session.add(app)
     session.flush()
     session.add(StatusHistory(application_id=app.id, old_status=None, new_status=AppStatus.TASLAK,
@@ -242,19 +248,26 @@ def create_application(
 @router.get("", response_model=list[ApplicationListItem])
 def list_applications(
     status_filter: AppStatus | None = None,
+    q: str | None = None,
     user: User = Depends(current_user),
     session: Session = Depends(get_session),
 ):
-    """Öğrenci yalnız kendi başvurularını, komisyon hepsini görür."""
+    """Öğrenci yalnız kendi başvurularını, komisyon hepsini görür. q: ad, öğrenci no, e-posta ya da firma."""
     if user.role == Role.DANISMAN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Danışmanlar /transfers listesini kullanır.")
-    q = select(Application).order_by(Application.id.desc())
+    query = select(Application).order_by(Application.id.desc())
     if user.role == Role.OGRENCI:
-        q = q.where(Application.student_id == user.id)
+        query = query.where(Application.student_id == user.id)
     if status_filter:
-        q = q.where(Application.status == status_filter)
+        query = query.where(Application.status == status_filter)
+    needle = (q or "").strip().casefold()
     out = []
-    for app in session.exec(q).all():
+    for app in session.exec(query).all():
+        if needle:
+            s = session.get(User, app.student_id)
+            hay = f"{s.ad_soyad} {s.ogrenci_no or ''} {s.email} {app.firma_adi}".casefold()
+            if needle not in hay:
+                continue
         run = last_run(session, app.id)
         rows = session.exec(select(AuditResultRecord).where(AuditResultRecord.run_id == run.id)).all() if run else []
         n_obj = len(session.exec(select(Objection.id).where(Objection.application_id == app.id)).all())
@@ -293,7 +306,12 @@ async def upload_document(
 
     doc = await store_document(session, app, doc_type, file)
     if doc_type == DocType.EK1:
+        first = app.status == AppStatus.TASLAK
         transition(session, app, AppStatus.YUKLENDI, user, f"EK-1 yüklendi (sürüm {doc.version}).")
+        if first:
+            in_app(session, user.id, "BASVURU_GONDERILDI", "Başvurunuz gönderildi",
+                   f"{app.donem} zorunlu staj başvurunuz alındı; ön denetim ve komisyon incelemesi bekleniyor.",
+                   application_id=app.id)
     session.commit()
     if doc_type == DocType.EK1 and config.ai_auto():
         background.add_task(ai_audit_in_background, app.id, doc.id, user.id, extractor)

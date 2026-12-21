@@ -130,8 +130,30 @@ final aktarım + danışman listesi, e-posta/Telegram bildirimi, sağ altta chat
 | 2 | ~~"Yanıt doğrudur" onayı + bildirimi yok~~ | §7 | **Yapıldı:** `POST /chat/sorular/{id}/onayla` → öğrenciye "Size verilen yanıt doğrudur"; yanlışsa düzelt (+bilgi kaynağına ekle) → "Sorunuzun yanıtı düzeltildi" | — |
 | 3 | ~~Yeni soru gelince komisyona bildirim yok~~ | §7 | **Yapıldı:** yanıtlanamayan soru tüm komisyon üyelerine `CHAT_SORU` bildirimi | — |
 | 4 | Benzer soruları gruplama yok | §7: aynı dönem 5 benzer soruyu tek tek cevaplamak zor | kuyruk düz liste | Orta |
-| 5 | Akademik takvim kodda sabit | §7: "akademik takvimi takip etsin", kurallar değişince | `audit/calendar.py` sabit tarihler; 2026-27 bitişi `None`; panelden güncellenemiyor | Orta |
-| 6 | Sistem içi bildirim çubuğu / PWA yok | §6: bildirim çubuğu, mobil/PWA | yalnız "Bildirimler" sayfası; okunmamış sayacı, manifest/service worker yok | Düşük |
+| 5 | ~~Akademik takvim kodda sabit~~ | §7: "akademik takvimi takip etsin", kurallar değişince | **Yapıldı:** Ayarlar → Yaz stajı dönemleri (`/ayarlar/donemler`); varsayılan `audit/calendar.py`, komisyonun girdiği tarihler üstüne yazar | — |
+| 6 | Sistem içi bildirim çubuğu kısmen / PWA yok | §6: bildirim çubuğu, mobil/PWA | **Kısmen:** bildirim merkezi + menüde okunmamış sayacı (öğrenci ve komisyon); manifest/service worker yok | Düşük |
 | 7 | Sicil fişi YZ ile değerlendirilmiyor | §5.3: başvuru + fiş + defter birlikte değerlendirme | fiş yalnız arşive ekleniyor | Düşük |
 | 8 | Yerel / on-prem model sağlayıcısı yok | §5.4: ticari kullanımda bulut LLM KVKK'ya aykırı | `STAJ_LLM_PROVIDER` yalnız `claude` / `fake` | Düşük (ders için bulut serbest), sunumda alternatif olarak anlatılmalı |
 | 9 | Hocanın gerçek kaynakları yok | §9: 24 maddelik liste, geçmiş S-C, gerçek yönerge | Kısmen giderildi: `yonerge.md`/`sss.md` ceng.balikesir.edu.tr/staj belgelerinden yazıldı, asıllar `backend/data/kaynak/`. Hocanın 24 maddelik listesi hâlâ yok | Hoca paylaşınca |
+
+## 12. Gereksinim belgesine uyum (`docs/GEREKSINIMLER.md`)
+Belge ders ses kayıtlarından çıkarıldı. Bölüm → karşılayan ekran / uç nokta:
+
+| Bölüm | Karşılık |
+|---|---|
+| 3.1 Giriş | `/giris` tek sayfa, rol bazlı yönlendirme |
+| 3.2 Öğrenci ana sayfası | `/basvurular` "Staj bilgileri": yapılacaklar, 7 adımlı süreç, firma/tarih/evrak/sigorta/defter/sicil/tamamlama durumu, önemli tarihler, son bildirimler (`GET /panel/ogrenci`) |
+| 3.3 Başvuru + kimlik doğrulama | `/basvurular/yeni`: önce parola + TC (`POST /auth/kimlik-dogrula`, TC yalnız hash), sonra form (dönem, ücretli, firma, başlama, bitiş) |
+| 3.4 Durum ve geri bildirim | başvuru detayı: durum, eksik belge, komisyon notu, madde madde denetim, yeni sürüm yükleme |
+| 3.5 Yetkili paneli | `/komisyon`: bekleyen inceleme, eksik evrak, büroya gönderilecek, okul onayı bekleyen, defter, tamamlanmaya hazır, chatbot kuyruğu (`GET /panel/komisyon`) |
+| 3.6 İnceleme + YZ kontrol | `/komisyon/[id]`: PDF yanında 25 madde, itirazlar, onay/düzeltme; listede arama (`?q=`) |
+| 3.7 Toplu büro gönderimi | *Büroya gönderilecek* sekmesi → Excel + e-posta, **Büro gönderimleri** arşivi |
+| 3.8 Defter | yükleme, YZ özeti, sayfa reddi + kısmi yeniden yükleme, **Defteri kabul et** (`DEFTER_KABUL_EDILDI`) |
+| 3.9 Sicil fişi arşivi | öğrenci kaydına bağlı sürümlü belge, öğrenci göremez |
+| 3.10 Tamamlama + aktarım | tekli **Final onay ve aktar** ya da *Tamamlanmaya hazır* sekmesinde toplu (`POST /transfers/batch`); danışman listesi + Excel |
+| 3.11–3.12 Chatbot + moderasyon | sağ alt widget; **Öğrenci soruları**: yanıtla, bot yanıtını onayla/düzelt, bilgi kaynağına ekle, arama |
+| 3.13 Bildirimler | bildirim merkezi (sistem içi + e-posta/Telegram kaydı), okunmamış sayacı, okundu işareti |
+| 3.14 Ayarlar | büro e-postası, chatbot kaynakları (yönerge/SSS), staj dönemleri, kullanıcı/rol yönetimi |
+| 9. Kabul kriterleri | `backend/tests/` (179 test; `test_gereksinimler.py` yeni ekranları kapsar) |
+
+Kalan: benzer soruları gruplama (#4), sicil fişi YZ değerlendirmesi (#7), yerel model (#8), PWA (#6).

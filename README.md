@@ -129,6 +129,14 @@ Bot token'ı yoksa Telegram mesajı `storage/outbox/telegram/*.txt` olarak yazı
 | `STAJ_TELEGRAM_API_URL` | `https://api.telegram.org` | testte yerel sahte sunucu |
 | `STAJ_NOTIFY_SYNC` | `0` | `1`: gönderimi istek içinde yap (testler) |
 
+## Gereksinim belgesine uyum (Aralık 2026)
+- **Kimlik doğrulama**: başvuru formundan önce `POST /auth/kimlik-dogrula` (parola + TC; TC algoritma denetimi, yalnız hash saklanır)
+  → 15 dk geçerli tek kullanımlık `dogrulama` jetonu; `POST /applications` bu jetonu ve firma adı + başlama/bitiş tarihini ister.
+- **Paneller**: `GET /panel/ogrenci` (yapılacaklar, önemli tarihler, son bildirimler), `GET /panel/komisyon` (bekleyen iş sayıları).
+- **Bildirim merkezi**: sistem içi bildirimler (`delivery="sistem"`), `GET /notifications/okunmamis`, `POST /notifications/okundu`.
+- **Arama**: `GET /applications?q=` (ad, numara, e-posta, firma), `GET /chat/sorular?q=`.
+- **Ayarlar** (komisyon): `/ayarlar/kaynaklar` (yönerge/SSS), `/ayarlar/donemler` (staj takvimi), `/ayarlar/kullanicilar` (personel ve rol).
+
 ## Defter + final aktarım (Adım 7)
 Okul onayından sonra akış:
 
@@ -138,8 +146,9 @@ Okul onayından sonra akış:
    not yazar → **Seçili sayfaları reddet** (`POST …/defter/revision`). Öğrenciye "3, 5. sayfaları kabul edilmedi…" bildirimi gider.
 3. **Öğrenci** yalnız o sayfaları (aynı sayıda, aynı sırayla tek PDF) yükler (`POST …/defter/pages`);
    sistem bunları defterdeki yerlerine koyup yeni sürüm üretir ve özeti yeniler.
-4. **Komisyon** mühürlü zarftan çıkan sicil fişinin taramasını arşive ekler (`POST …/sicil-fisi`; öğrenci bu belgeyi görmez)
-   → **Final onay ve aktar** (`POST …/complete`). Öğrenciye "Staj süreciniz staj komisyonu tarafından tamamlanmıştır,
+4. **Komisyon** defteri kabul eder (`POST …/defter/accept`, durum `DEFTER_KABUL_EDILDI`; öğrenci artık defteri değiştiremez),
+   mühürlü zarftan çıkan sicil fişinin taramasını arşive ekler (`POST …/sicil-fisi`; öğrenci bu belgeyi görmez)
+   → **Final onay ve aktar** (`POST …/complete`; toplu: `POST /transfers/batch`, her başvuru ayrı değerlendirilir). Öğrenciye "Staj süreciniz staj komisyonu tarafından tamamlanmıştır,
    danışmanınızın not girişi beklenmektedir" bildirimi gider.
 5. **Danışman** (`/danisman`) ortak listede öğrenci no, ad soyad, dönem, firma, başlama/bitiş tarihini görür,
    dönem seçip Excel indirir (`GET /transfers`, `GET /transfers.xlsx`). Danışman başvuru ayrıntısına erişemez.

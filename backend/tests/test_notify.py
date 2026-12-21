@@ -67,7 +67,9 @@ def test_student_own_upload_not_notified(client):
     h = register(client)
     a = create_app(client, h)
     upload(client, h, a["id"])
-    assert notes(client, h) == []
+    upload(client, h, a["id"])
+    n = notes(client, h)  # yalnız sistem içi "başvuru gönderildi"; e-posta gitmez, ikinci yükleme bildirilmez
+    assert [x["event"] for x in n] == ["BASVURU_GONDERILDI"] and n[0]["delivery"] == "sistem"
 
 
 def student_mails() -> list[Path]:
@@ -80,7 +82,7 @@ def test_approval_flow_sends_email_notifications(client):
     h = register(client)
     hk = login(client, "komisyon@test.com")
     a = approved_app(client, h, hk)
-    got = notes(client, h)
+    got = [n for n in notes(client, h) if n["delivery"] != "sistem"]  # "başvuru gönderildi" yalnız sistem içi
     assert [n["event"] for n in got] == ["ONAYLANDI", "ON_DENETIM_UYGUN"]
     assert "doğru olarak onaylanmıştır" in got[0]["body"]
     assert all(n["channel"] == "eposta" and n["delivery"] == "dosya" for n in got)

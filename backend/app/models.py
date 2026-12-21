@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import Enum
 
 from sqlmodel import Field, SQLModel
@@ -31,6 +31,7 @@ class AppStatus(str, Enum):
     OKUL_ONAYI_VERILDI = "OKUL_ONAYI_VERILDI"  # imzalı okul onay belgesi öğrenciye iletildi
     DEFTER_YUKLENDI = "DEFTER_YUKLENDI"        # staj sonrası defter yüklendi, komisyon inceliyor
     DEFTER_DUZELTME_ISTENDI = "DEFTER_DUZELTME_ISTENDI"  # komisyon bazı sayfaları kabul etmedi
+    DEFTER_KABUL_EDILDI = "DEFTER_KABUL_EDILDI"  # komisyon defteri kabul etti; sicil fişi + final bekleniyor
     TAMAMLANDI = "TAMAMLANDI"                  # final onay; danışman listesine aktarıldı
 
 
@@ -50,6 +51,7 @@ class User(SQLModel, table=True):
     ad_soyad: str
     role: Role
     ogrenci_no: str | None = None
+    tc_hash: str | None = None      # ilk kimlik doğrulamada kaydedilir (TC'nin kendisi saklanmaz)
     kvkk_onay_at: datetime | None = None
     created_at: datetime = Field(default_factory=now)
 
@@ -65,6 +67,9 @@ class Application(SQLModel, table=True):
     student_id: int = Field(foreign_key="user.id", index=True)
     donem: str                      # ör. "2025-26"
     ucretli: bool
+    firma_adi: str = ""             # başvuru formu (EK-1'den bağımsız, öğrencinin beyanı)
+    baslama_tarihi: date | None = None
+    bitis_tarihi: date | None = None
     status: AppStatus = AppStatus.TASLAK
     created_at: datetime = Field(default_factory=now)
     updated_at: datetime = Field(default_factory=now)
@@ -173,6 +178,7 @@ class Notification(SQLModel, table=True):
     subject: str
     body: str
     delivery: str = "bekliyor"      # bekliyor | smtp | telegram | dosya | hata
+    read_at: datetime | None = None  # sistem içi bildirim merkezi: okundu zamanı
     error: str | None = None
     created_at: datetime = Field(default_factory=now)
     sent_at: datetime | None = None
@@ -230,3 +236,12 @@ class ChatQuestion(SQLModel, table=True):
     answered_by: int | None = Field(default=None, foreign_key="user.id")
     created_at: datetime = Field(default_factory=now)
     answered_at: datetime | None = None
+
+
+class KimlikDogrulama(SQLModel, table=True):
+    """Başvuru formundan önce yapılan kimlik doğrulaması: kısa ömürlü, tek kullanımlık."""
+
+    token: str = Field(primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    expires_at: datetime
+    used: bool = False

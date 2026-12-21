@@ -133,6 +133,13 @@ def test_complete_transfers_to_advisor_list(client, users):
     assert client.post(done, headers=hk).status_code == 409  # defter yok
     client.post(f"/applications/{a['id']}/defter", files=pdf_file(TEMIZ), headers=h)
     r = client.post(done, headers=hk)
+    assert r.status_code == 409 and "kabul" in r.json()["detail"]
+    assert client.post(f"/applications/{a['id']}/defter/accept", headers=h).status_code == 403
+    r = client.post(f"/applications/{a['id']}/defter/accept", headers=hk)
+    assert r.status_code == 200 and r.json()["status"] == "DEFTER_KABUL_EDILDI"
+    # kabulden sonra öğrenci defteri değiştiremez
+    assert client.post(f"/applications/{a['id']}/defter", files=pdf_file(TEMIZ), headers=h).status_code == 409
+    r = client.post(done, headers=hk)
     assert r.status_code == 409 and "sicil" in r.json()["detail"]
     client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=hk)
     assert client.post(done, headers=h).status_code == 403
@@ -167,12 +174,14 @@ def test_defter_and_completion_notifications(client, users):
                 headers=hk)
     client.post(f"/applications/{a['id']}/defter/pages", files=pdf_file(DUZELTME), headers=h)
     client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=hk)
+    client.post(f"/applications/{a['id']}/defter/accept", headers=hk)
     client.post(f"/applications/{a['id']}/complete", headers=hk)
     notes = client.get("/notifications", headers=h).json()
     events = [n["event"] for n in notes]
     assert "DEFTER_YUKLENDI" not in events  # öğrencinin kendi yüklemesi bildirilmez
     rev = next(n for n in notes if n["event"] == "DEFTER_DUZELTME_ISTENDI")
     assert "3, 5. sayfaları kabul edilmedi" in rev["body"] and "Komisyon notu: Boş ve tekrar." in rev["body"]
+    assert any(n["event"] == "DEFTER_KABUL_EDILDI" for n in notes)
     end = next(n for n in notes if n["event"] == "TAMAMLANDI")
     assert ("staj süreciniz staj komisyonu tarafından tamamlanmıştır, danışmanınızın not girişi beklenmektedir"
             in end["body"])

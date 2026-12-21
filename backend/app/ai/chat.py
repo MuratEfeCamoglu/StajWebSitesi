@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, Protocol
 
-from ..audit.calendar import FIXED_HOLIDAYS, HALF_DAY_HOLIDAYS, RELIGIOUS_HOLIDAYS, SUMMER_WINDOWS
+from ..audit.calendar import FIXED_HOLIDAYS, HALF_DAY_HOLIDAYS, RELIGIOUS_HOLIDAYS, windows
 from ..audit.workdays import count_workdays
 from .extractor import MODEL, ExtractionError
 from .schema import Strict
@@ -35,7 +35,7 @@ class ChatBot(Protocol):
 
 def calendar_text() -> str:
     lines = ["Yaz stajı dönemleri (staj bütünleme bitişinden sonra başlar, güz başlangıcından önce biter):"]
-    for w in SUMMER_WINDOWS:
+    for w in windows():
         end = w.latest_end.isoformat() if w.latest_end else "takvim henüz yayımlanmadı"
         lines.append(f"- {w.egitim_yili}: en erken başlama {w.earliest_start.isoformat()}, en geç bitiş {end}")
     lines.append("Sabit tatiller (gün.ay): " + ", ".join(f"{d}.{m}" for m, d in FIXED_HOLIDAYS)
@@ -50,8 +50,10 @@ def parse_sss(text: str) -> list[tuple[str, str]]:
 
 def knowledge(extra_sss: list[tuple[str, str]]) -> tuple[str, list[tuple[str, str]]]:
     """(prompt metni, tüm S-C listesi). extra_sss: komisyonun onaylayıp eklediği yanıtlar."""
-    yonerge = (DATA_DIR / "yonerge.md").read_text(encoding="utf-8")
-    sss = parse_sss((DATA_DIR / "sss.md").read_text(encoding="utf-8")) + extra_sss
+    from ..kaynak import kaynak
+
+    yonerge = kaynak("yonerge")
+    sss = parse_sss(kaynak("sss")) + extra_sss
     sss_text = "\n\n".join(f"S: {s}\nC: {c}" for s, c in sss)
     return f"{yonerge}\n\n# Geçmiş soru-cevaplar\n\n{sss_text}\n\n# Akademik takvim\n\n{calendar_text()}", sss
 

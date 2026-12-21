@@ -81,16 +81,22 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 ### Sahne 1 — Öğrenci kaydı ve temiz başvuru (A)
 1. **Kayıt ol**: Ayşe Yılmaz, `ayse@ornek.com`, öğrenci no `202213709001`, parola `demo1234`, KVKK kutusu.
    - Söyle: KVKK onayı zorunlu; öğrenci no `YYYY13709NNN` biçimi denetleniyor.
-2. **Yeni başvuru**: dönem `2025-26`, ücretsiz → **Başvuru başlat**.
-3. EK-1 yükle: `01_gecerli_ilk_surum.pdf`.
-4. Birkaç saniye → durum **Ön denetim uygun**, 25 maddenin hepsi doğru.
+2. Giriş sonrası **Staj bilgileri** paneli: yapılacaklar, 7 adımlı süreç, önemli tarihler, son bildirimler.
+3. **Staj başvurusu yap** → önce kimlik doğrulama: TC `10000000146` (sahte ama algoritmaya uygun), parola `demo1234`
+   → **Kimliğimi doğrula**.
+   - Söyle: TC yalnız hash olarak saklanır; yanlış TC/parola 403. Doğrulama 15 dk geçerli, tek kullanımlık.
+4. Form: dönem `2025-26`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 03.08.2026 – 28.08.2026 → **Başvuruyu oluştur**.
+5. EK-1 yükle: `01_gecerli_ilk_surum.pdf` → sistem içi bildirim "Başvurunuz gönderildi" (menüde okunmamış sayısı).
+6. Birkaç saniye → durum **Ön denetim uygun**, 25 maddenin hepsi doğru.
    - Söyle: 18 madde kodla (kural motoru), 7 madde YZ ile (imza, kaşe, form sürümü…).
 
 ### Sahne 2 — Hatalı belge, itiraz, düzeltme (A → B → A)
 1. A'da **çıkış** → yeni öğrenci: Mehmet Demir, `mehmet@ornek.com`, `202213709002`.
-2. Başvuru → EK-1: `11_yetkili_imza_yok.pdf` → **Ön denetim hatalı**, 20. madde yanlış + gerekçe.
+2. **Staj başvurusu yap** → TC `10000000214`, parola `demo1234` → form (Sahne 1 ile aynı) → EK-1: `11_yetkili_imza_yok.pdf` → **Ön denetim hatalı**, 20. madde yanlış + gerekçe.
 3. 20. maddede **İmza/kaşe ıslak, itiraz et** → açıklama "İmza ıslak" → **İtirazı gönder**.
-4. B'de **Komisyon olarak gir** → **Başvurular** → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
+4. B'de **Komisyon olarak gir** → **Panel**: inceleme bekleyen / eksik evrak / büroya gönderilecek / defter /
+   tamamlanmaya hazır / bekleyen soru sayıları; kart tıklanınca ilgili listeye gider.
+   **Başvurular** → arama kutusu (ad, numara, e-posta, firma) → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
 5. Detay: solda PDF, sağda kurallar + öğrenci itirazı. Not: "Yetkili imzası eksik" → **Düzeltme iste**.
 6. A'da Mehmet: durum **Düzeltme istendi**, komisyon notu görünür. **Yeni sürüm yükle**: `02_gecerli_guncel_surum.pdf`
    → **Ön denetim uygun**.
@@ -112,9 +118,12 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
    - Söyle: yalnız 2 sayfa yüklendi; sistem defterin yerine yerleştirip yeni sürüm üretti.
 
 ### Sahne 5 — Final ve danışman (B)
-1. Ayşe detayı → **Sicil fişi yükle**: `sicil_fisi.pdf` (öğrenci bu belgeyi görmez).
-2. **Final onay ve aktar** → durum **Tamamlandı**.
-3. Çıkış → **Danışman olarak gir** → **Tamamlanan stajlar**: Ayşe satırı; dönem seç → Excel.
+1. Ayşe detayı → defter temiz → **Defteri kabul et** → durum **Defter kabul edildi** (öğrenci artık defteri değiştiremez).
+2. **Sicil fişi yükle**: `sicil_fisi.pdf` (öğrenci bu belgeyi görmez).
+3. **Final onay ve aktar** → durum **Tamamlandı**.
+   - Alternatif (toplu): **Başvurular** → *Tamamlanmaya hazır* → kutuları seç → **Seçilenleri onayla ve aktar**;
+     sicil fişi eksik olanlar hata nedeniyle listelenir, diğerleri aktarılır.
+4. Çıkış → **Danışman olarak gir** → **Tamamlanan stajlar**: Ayşe satırı; dönem seç → Excel.
    - Söyle: danışman başvuru ayrıntısını göremez (rol kısıtı, API 403 döner).
 
 ### Sahne 6 — Chatbot (A → B → A)
@@ -127,14 +136,20 @@ A'da öğrenci ekranı, sağ alt **Soru sor**:
 | Yarın hava nasıl olacak? | "Bu konu dışı…" |
 | Staj yerim yurt dışında olursa vize masrafını kim karşılar? | "komisyona iletildi" |
 
-B'de komisyon → **Öğrenci soruları** → yanıt yaz, **Chatbot bilgi kaynağına ekle** → **Yanıtla ve bildir**.
+B'de komisyon → **Öğrenci soruları** (arama kutusu var) → yanıt yaz, **Chatbot bilgi kaynağına ekle** → **Yanıtla ve bildir**.
 A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekrar sor → artık chatbot yanıtlar.
 Çıkış yapınca giriş sayfasındaki **Sık sorulan sorular** listesinde yeni soru da görünür.
 
 ### Sahne 7 — Bildirimler (kanıt)
-- A'da **Bildirimler** sayfası: tüm durum mesajları listede.
+- A'da **Bildirimler** (bildirim merkezi): tüm durum mesajları listede; açılınca okundu sayılır, menüdeki sayı sıfırlanır.
+  Komisyonun da kendi **Bildirimler** sayfası var.
 - SMTP / Telegram token'ı yokken iletiler dosyaya yazılır; sunumda klasörü aç:
   `backend/demo_data/storage/outbox/*.eml` ve `backend/demo_data/storage/outbox/telegram/*.txt`.
+
+### Sahne 8 — Sistem ayarları (B)
+**Ayarlar**: büro e-postası; chatbot kaynakları (yönerge ve SSS metni düzenlenir, chatbot ve giriş sayfası hemen kullanır,
+**Varsayılana dön** ile geri alınır); yaz stajı dönemleri (bütünleme bitişi / güz başlangıcı, ön denetim bu tarihleri kullanır);
+kullanıcılar (yeni komisyon üyesi/danışman ekle, rol değiştir).
 
 ## 4. Yedek planlar
 - Ekran takılırsa: Swagger http://127.0.0.1:8000/docs (sağ üstte **Authorize**).

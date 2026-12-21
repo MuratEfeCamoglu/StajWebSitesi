@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type DocumentInfo, type RuleResult } from "@/lib/api";
-import { DEFTER_STAGE, DOC, REVIEWABLE, STATUS, VERDICT, trDate } from "@/lib/labels";
+import { DEFTER_STAGE, DOC, REVIEWABLE, STATUS, VERDICT, trDate, trDay } from "@/lib/labels";
 
 export default function KomisyonDetay() {
   const { id } = useParams<{ id: string }>();
@@ -25,7 +25,7 @@ export default function KomisyonDetay() {
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/komisyon" className="text-sm text-stone-500 hover:text-stone-900">← Başvurular</Link>
+        <Link href="/komisyon/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Başvurular</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">{app.ogrenci.ad_soyad}</h1>
@@ -33,6 +33,12 @@ export default function KomisyonDetay() {
               <span className="tabular-nums">{app.ogrenci.ogrenci_no}</span> · {app.ogrenci.email} · {app.donem} ·{" "}
               {app.ucretli ? "ücretli" : "ücretsiz"}
             </p>
+            {app.firma_adi && (
+              <p className="text-sm text-stone-600">
+                {app.firma_adi}
+                {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
+              </p>
+            )}
           </div>
           <StatusBadge status={app.status} />
         </div>
@@ -42,7 +48,7 @@ export default function KomisyonDetay() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <DocViewer app={app} />
         <div className="space-y-5">
-          {(DEFTER_STAGE.has(app.status) || app.status === "TAMAMLANDI") && (
+          {(DEFTER_STAGE.has(app.status) || app.status === "DEFTER_KABUL_EDILDI" || app.status === "TAMAMLANDI") && (
             <DefterPanel app={app} onDone={update} onReload={load} onError={setError} />
           )}
           <DecisionPanel app={app} onDone={update} onError={setError} />
@@ -122,6 +128,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const reviewing = app.status === "DEFTER_YUKLENDI";
+  const accepted = app.status === "DEFTER_KABUL_EDILDI";
   const done = app.status === "TAMAMLANDI";
 
   async function run(fn: () => Promise<unknown>) {
@@ -245,7 +252,18 @@ function DefterPanel({ app, onDone, onReload, onError }: {
 
       {reviewing && (
         <div className="border-t border-stone-100 pt-3">
-          <button className={btn} disabled={busy || !sicil || !d}
+          <button className={btn} disabled={busy || !d || picked.size > 0}
+                  onClick={() => confirm("Defter kabul edilecek; öğrenci artık defteri değiştiremez. Onaylıyor musunuz?")
+                    && run(() => api.acceptDefter(app.id))}>
+            Defteri kabul et
+          </button>
+          <p className="mt-1 text-xs text-stone-500">Final onay, defter kabul edildikten sonra açılır.</p>
+        </div>
+      )}
+      {accepted && (
+        <div className="border-t border-stone-100 pt-3">
+          <p className="mb-2 text-sm text-emerald-800">Defter kabul edildi.</p>
+          <button className={btn} disabled={busy || !sicil}
                   onClick={() => confirm("Staj tamamlanacak ve öğrenci danışman listesine aktarılacak. Onaylıyor musunuz?")
                     && run(() => api.complete(app.id))}>
             Final onay ve aktar
@@ -302,7 +320,8 @@ function DecisionPanel({ app, onDone, onError }: {
       </section>
     );
   }
-  if (app.status === "DEFTER_YUKLENDI" || app.status === "DEFTER_DUZELTME_ISTENDI" || app.status === "TAMAMLANDI") return null;
+  if (app.status === "DEFTER_YUKLENDI" || app.status === "DEFTER_DUZELTME_ISTENDI" || app.status === "DEFTER_KABUL_EDILDI"
+      || app.status === "TAMAMLANDI") return null;
   if (!canDecide && !canRevoke) {
     return (
       <p className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-600">

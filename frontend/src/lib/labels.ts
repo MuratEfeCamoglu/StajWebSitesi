@@ -11,6 +11,7 @@ export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   OKUL_ONAYI_VERILDI: { label: "Okul onayı verildi", tone: "bg-emerald-700 text-white ring-emerald-700" },
   DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
+  DEFTER_KABUL_EDILDI: { label: "Defter kabul edildi", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
   TAMAMLANDI: { label: "Tamamlandı", tone: "bg-stone-900 text-white ring-stone-900" },
 };
 
@@ -52,5 +53,22 @@ export function trDate(iso: string): string {
 
 export function donemSecenekleri(today = new Date()): string[] {
   const y = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1; // Eylül'de yeni yıl
-  return [`${y}-${String(y + 1).slice(2)}`, `${y + 1}-${String(y + 2).slice(2)}`];
+  const ad = (x: number) => `${x}-${String(x + 1).slice(2)}`;
+  return [ad(y), ad(y + 1), ad(y - 1)]; // ilk seçenek varsayılan; geçen yıl geç başvuru/demo için
 }
+
+export function trDay(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Öğrencinin görebileceği süreç adımları (ana sayfa zaman çizelgesi). */
+export const SUREC: { ad: string; durumlar: AppStatus[] }[] = [
+  { ad: "Başvuru", durumlar: ["TASLAK"] },
+  { ad: "Evrak incelemesi", durumlar: ["YUKLENDI", "ON_DENETIM_UYGUN", "ON_DENETIM_HATALI", "DUZELTME_ISTENDI"] },
+  { ad: "Komisyon onayı", durumlar: ["ONAYLANDI"] },
+  { ad: "Staj bürosu / sigorta", durumlar: ["BUROYA_GONDERILDI"] },
+  { ad: "Okul onayı · staj", durumlar: ["OKUL_ONAYI_VERILDI"] },
+  { ad: "Defter incelemesi", durumlar: ["DEFTER_YUKLENDI", "DEFTER_DUZELTME_ISTENDI", "DEFTER_KABUL_EDILDI"] },
+  { ad: "Tamamlandı · danışman notu", durumlar: ["TAMAMLANDI"] },
+];

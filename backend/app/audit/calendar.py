@@ -35,9 +35,27 @@ SUMMER_WINDOWS: list[SummerWindow] = [
 ]
 
 
+_OVERRIDES: dict[str, SummerWindow] = {}
+
+
+def set_overrides(overrides: dict[str, SummerWindow]) -> None:
+    """Komisyonun Ayarlar'dan girdiği dönemler (eğitim yılına göre varsayılanı ezer ya da yenisini ekler)."""
+    _OVERRIDES.clear()
+    _OVERRIDES.update(overrides)
+
+
+def windows() -> list[SummerWindow]:
+    merged = {w.egitim_yili: w for w in SUMMER_WINDOWS} | _OVERRIDES
+    return sorted(merged.values(), key=lambda w: w.egitim_yili)
+
+
+def is_overridden(egitim_yili: str) -> bool:
+    return egitim_yili in _OVERRIDES
+
+
 def window_for(start: date) -> SummerWindow | None:
     """Başlama tarihinin yılına ait yaz dönemi."""
-    for w in SUMMER_WINDOWS:
+    for w in windows():
         if w.butunleme_bitis.year == start.year:
             return w
     return None
