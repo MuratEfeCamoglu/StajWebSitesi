@@ -84,17 +84,19 @@ def my_questions(user: User = Depends(ogrenci), session: Session = Depends(get_s
 
 
 @router.get("/sorular", response_model=list[ChatQuestionOut])
-def list_questions(durum: Literal["acik", "inceleme", "yanitlanan"] = "acik", _: User = Depends(komisyon),
-                   session: Session = Depends(get_session)):
+def list_questions(durum: Literal["acik", "inceleme", "yanitlanan"] = "acik", q: str | None = None,
+                   _: User = Depends(komisyon), session: Session = Depends(get_session)):
     """Komisyon: acik → yanıt bekleyenler; inceleme → chatbot'un yanıtladığı, henüz incelenmemiş sorular;
-    yanitlanan → komisyonun yanıtladığı / onayladığı / düzelttiği sorular."""
+    yanitlanan → komisyonun yanıtladığı / onayladığı / düzelttiği sorular. q: soru ya da yanıtta geçen metin."""
     cond = {"acik": ChatQuestion.yanit == None,  # noqa: E711
             "inceleme": (ChatQuestion.bot == True) & (ChatQuestion.answered_by == None),  # noqa: E711,E712
             "yanitlanan": ChatQuestion.answered_by != None}[durum]  # noqa: E711
     rows = session.exec(select(ChatQuestion, User).join(User, User.id == ChatQuestion.user_id)
                         .where(cond).order_by(ChatQuestion.id if durum == "acik" else ChatQuestion.id.desc())).all()
-    return [ChatQuestionOut(**q.model_dump(), ogrenci=StudentInfo(ad_soyad=u.ad_soyad, ogrenci_no=u.ogrenci_no,
-                                                                  email=u.email)) for q, u in rows]
+    needle = (q or "").strip().casefold()  # geçmiş soru-cevap araması: benzer soruyu tekrar yanıtlamamak için
+    return [ChatQuestionOut(**x.model_dump(), ogrenci=StudentInfo(ad_soyad=u.ad_soyad, ogrenci_no=u.ogrenci_no,
+                                                                  email=u.email))
+            for x, u in rows if not needle or needle in f"{x.soru} {x.yanit or ''}".casefold()]
 
 
 @router.post("/sorular/{qid}/yanit", response_model=ChatQuestionOut)

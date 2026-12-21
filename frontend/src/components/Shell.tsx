@@ -11,13 +11,16 @@ export const useUser = () => useContext(UserContext);
 
 const NAV: Partial<Record<Role, { href: string; label: string }[]>> = {
   ogrenci: [
-    { href: "/basvurular", label: "Başvurularım" },
+    { href: "/basvurular", label: "Staj bilgileri" },
+    { href: "/basvurular/yeni", label: "Staj başvurusu yap" },
     { href: "/basvurular/bildirimler", label: "Bildirimler" },
   ],
   komisyon: [
-    { href: "/komisyon", label: "Başvurular" },
+    { href: "/komisyon", label: "Panel" },
+    { href: "/komisyon/basvurular", label: "Başvurular" },
     { href: "/komisyon/gonderimler", label: "Büro gönderimleri" },
     { href: "/komisyon/sorular", label: "Öğrenci soruları" },
+    { href: "/komisyon/bildirimler", label: "Bildirimler" },
     { href: "/komisyon/ayarlar", label: "Ayarlar" },
   ],
   danisman: [{ href: "/danisman", label: "Tamamlanan stajlar" }],
@@ -28,6 +31,16 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
   const router = useRouter();
   const path = usePathname();
   const [user, setUser] = useState<User | null>(null);
+  const [unread, setUnread] = useState(0);
+
+  // Bildirim merkezi rozeti: sayfa değişince ve bildirimler okununca yenilenir.
+  useEffect(() => {
+    if (!user || role === "danisman") return;
+    const refresh = () => api.unread().then((r) => setUnread(r.sayi)).catch(() => {});
+    refresh();
+    window.addEventListener("bildirim-okundu", refresh);
+    return () => window.removeEventListener("bildirim-okundu", refresh);
+  }, [user, role, path]);
 
   useEffect(() => {
     if (!token.get()) {
@@ -61,6 +74,10 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
                   <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
                         className={active ? "font-medium text-stone-900" : "text-stone-500 hover:text-stone-900"}>
                     {n.label}
+                    {n.href.endsWith("/bildirimler") && unread > 0 && (
+                      <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs tabular-nums text-white"
+                            aria-label={`${unread} okunmamış`}>{unread}</span>
+                    )}
                   </Link>
                 );
               })}

@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from ..ai.chat import DATA_DIR, calendar_text, parse_sss
 from ..db import get_session
+from ..kaynak import kaynak
 from .chat import approved_sss
 
 router = APIRouter(prefix="/bilgi", tags=["bilgi (herkese açık)"])
@@ -44,8 +45,8 @@ def belgeler() -> list[Belge]:
 
 @router.get("", response_model=BilgiOut)
 def bilgi(session: Session = Depends(get_session)):
-    sss = parse_sss((DATA_DIR / "sss.md").read_text(encoding="utf-8")) + approved_sss(session)
-    return BilgiOut(yonerge=(DATA_DIR / "yonerge.md").read_text(encoding="utf-8"),
+    sss = parse_sss(kaynak("sss")) + approved_sss(session)
+    return BilgiOut(yonerge=kaynak("yonerge"),
                     sss=[SSS(soru=s, yanit=c) for s, c in sss], takvim=calendar_text(), belgeler=belgeler())
 
 

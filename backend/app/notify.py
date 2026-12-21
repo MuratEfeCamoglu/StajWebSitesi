@@ -78,6 +78,10 @@ def render(session: Session, app: Application, new: S, note: str) -> tuple[str, 
                     f"{app.donem} staj defterinizin {pages}. sayfaları kabul edilmedi. "
                     "İlgili sayfaları düzeltip yalnız bu sayfaları yeniden yükleyiniz."
                     + (f"\n\nKomisyon notu: {reason}" if reason else ""))
+        case S.DEFTER_KABUL_EDILDI:
+            return ("Staj defteriniz kabul edildi",
+                    f"{app.donem} staj defteriniz staj komisyonu tarafından kabul edilmiştir. "
+                    "Sicil fişi kontrolünden sonra staj süreciniz tamamlanacak.")
         case S.TAMAMLANDI:
             return ("Staj süreciniz tamamlandı",
                     f"{app.donem} zorunlu stajınız: staj süreciniz staj komisyonu tarafından tamamlanmıştır, "
@@ -95,6 +99,14 @@ def queue(session: Session, app: Application, new: S, actor: User, note: str) ->
     msg = render(session, app, new, note)
     if msg is not None:
         queue_user(session, app.student_id, new.value, *msg, application_id=app.id)
+
+
+def in_app(session: Session, user_id: int, event: str, subject: str, body: str,
+           application_id: int | None = None) -> None:
+    """Yalnız sistem içi bildirim merkezine düşer (e-posta/Telegram gönderilmez): öğrencinin kendi işlemleri."""
+    session.add(Notification(user_id=user_id, application_id=application_id, event=event,
+                             channel=pref_for(session, user_id).channel, subject=subject, body=body,
+                             delivery="sistem", sent_at=now()))
 
 
 def queue_user(session: Session, user_id: int, event: str, subject: str, body: str,

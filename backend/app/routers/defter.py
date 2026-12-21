@@ -17,8 +17,8 @@ from ..auth import require_role
 from ..db import get_session
 from ..defter import latest_defter, open_revision, summarize, summarize_in_background
 from ..models import AppStatus, Application, DefterRevision, Document, DocType, Role, StatusHistory, Transfer, User
-from ..schemas import ApplicationDetail, DefterInfo, RevisionIn, TransferOut
-from ..workflow import DEFTER_STAGE, transition
+from ..schemas import ApplicationDetail, DefterInfo, RevisionIn, TopluAktarIn, TopluAktarOut, TopluHata, TransferOut
+from ..workflow import DEFTER_STAGE, SICIL_STAGE, transition
 from .applications import detail, get_app_for, latest_documents, read_upload, save_document, store_document
 from .office import excel_row
 
@@ -137,7 +137,7 @@ async def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: Use
                             session: Session = Depends(get_session)):
     """Elden gelen mühürlü sicil fişinin taraması (arşiv; öğrenci görmez)."""
     app = get_app_for(session, app_id, user)
-    if app.status not in DEFTER_STAGE:
+    if app.status not in SICIL_STAGE:
         raise HTTPException(status.HTTP_409_CONFLICT, "Sicil fişi okul onayından sonra, final onaydan önce eklenir.")
     doc = await store_document(session, app, DocType.SICIL_FISI, file)
     session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status,
@@ -146,12 +146,23 @@ async def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: Use
     return detail(session, app)
 
 
-@router.post("/applications/{app_id}/complete", response_model=ApplicationDetail)
-def complete(app_id: int, user: User = Depends(komisyon), session: Session = Depends(get_session)):
-    """Final onay + "Aktar": öğrenci danışman listesine geçer, staj tamamlandı bildirimi gider."""
+@router.post("/applications/{app_id}/defter/accept", response_model=ApplicationDetail)
+def accept_defter(app_id: int, user: User = Depends(komisyon), session: Session = Depends(get_session)):
+    """Komisyon defteri inceledi, eksik sayfa yok: "Defteri kabul et"."""
     app = get_app_for(session, app_id, user)
     if app.status != AppStatus.DEFTER_YUKLENDI:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Final onay için defter yüklenmiş ve açık sayfa talebi olmamalı.")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Yalnız incelemedeki (yüklenmiş) defter kabul edilir.")
+    doc = _need_defter(session, app)
+    transition(session, app, AppStatus.DEFTER_KABUL_EDILDI, user, f"Staj defteri kabul edildi (sürüm {doc.version}).")
+    session.commit()
+    return detail(session, app)
+
+
+def _complete_one(session: Session, app: Application, user: User) -> None:
+    if app.status == AppStatus.DEFTER_YUKLENDI:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Final onaydan önce defteri kabul edin.")
+    if app.status != AppStatus.DEFTER_KABUL_EDILDI:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Final onay için defter yüklenmiş ve kabul edilmiş olmalı.")
     _need_defter(session, app)
     if DocType.SICIL_FISI not in latest_documents(session, app.id):
         raise HTTPException(status.HTTP_409_CONFLICT, "Önce sicil fişini arşive ekleyin.")
@@ -159,8 +170,32 @@ def complete(app_id: int, user: User = Depends(komisyon), session: Session = Dep
     session.add(Transfer(application_id=app.id, ogrenci_no=r.ogrenci_no, ad_soyad=r.ad_soyad, donem=r.donem,
                          firma=r.firma, baslama=r.baslama, bitis=r.bitis, created_by=user.id))
     transition(session, app, AppStatus.TAMAMLANDI, user, "Staj komisyonca tamamlandı; danışman listesine aktarıldı.")
+
+
+@router.post("/applications/{app_id}/complete", response_model=ApplicationDetail)
+def complete(app_id: int, user: User = Depends(komisyon), session: Session = Depends(get_session)):
+    """Final onay + "Aktar": öğrenci danışman listesine geçer, staj tamamlandı bildirimi gider."""
+    app = get_app_for(session, app_id, user)
+    _complete_one(session, app, user)
     session.commit()
     return detail(session, app)
+
+
+@router.post("/transfers/batch", response_model=TopluAktarOut)
+def complete_batch(body: TopluAktarIn, user: User = Depends(komisyon), session: Session = Depends(get_session)):
+    """Toplu aktarım: seçilen başvuruların her biri ayrı denenir; hazır olmayanlar nedeniyle döner."""
+    tamam: list[int] = []
+    hatali: list[TopluHata] = []
+    for app_id in dict.fromkeys(body.application_ids):
+        try:
+            app = get_app_for(session, app_id, user)
+            _complete_one(session, app, user)
+            session.commit()
+            tamam.append(app_id)
+        except HTTPException as e:
+            session.rollback()
+            hatali.append(TopluHata(application_id=app_id, neden=str(e.detail)))
+    return TopluAktarOut(tamamlanan=tamam, hatali=hatali)
 
 
 # --- Danışman listesi ----------------------------------------------------------

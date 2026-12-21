@@ -7,13 +7,14 @@ export type Role = "ogrenci" | "komisyon" | "danisman";
 export type AppStatus =
   | "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI"
   | "DUZELTME_ISTENDI" | "ONAYLANDI" | "BUROYA_GONDERILDI" | "OKUL_ONAYI_VERILDI"
-  | "DEFTER_YUKLENDI" | "DEFTER_DUZELTME_ISTENDI" | "TAMAMLANDI";
+  | "DEFTER_YUKLENDI" | "DEFTER_DUZELTME_ISTENDI" | "DEFTER_KABUL_EDILDI" | "TAMAMLANDI";
 export type DocType = "EK1" | "EK2" | "EXCEL" | "ONAY_BELGESI" | "DEFTER" | "SICIL_FISI";
 export type Verdict = "doğru" | "yanlış" | "belirsiz";
 
 export interface User { id: number; email: string; ad_soyad: string; role: Role; ogrenci_no: string | null }
 export interface Application {
   id: number; student_id: number; donem: string; ucretli: boolean; status: AppStatus;
+  firma_adi: string; baslama_tarihi: string | null; bitis_tarihi: string | null;
   created_at: string; updated_at: string;
 }
 export interface DocumentInfo {
@@ -54,8 +55,29 @@ export type Channel = "eposta" | "telegram";
 export interface NotifySettings { channel: Channel; telegram_chat_id: string | null; email: string; telegram_bot_ready: boolean }
 export interface NotificationItem {
   id: number; application_id: number | null; event: string; channel: Channel; subject: string; body: string;
-  delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata"; error: string | null; created_at: string; sent_at: string | null;
+  delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata" | "sistem"; error: string | null; created_at: string;
+  sent_at: string | null; read_at: string | null;
 }
+
+export interface ApplicationForm {
+  donem: string; ucretli: boolean; firma_adi: string; baslama_tarihi: string; bitis_tarihi: string; dogrulama: string;
+}
+export interface OgrenciPanel {
+  basvuru: ApplicationDetail | null; basvuru_sayisi: number; sicil_fisi_alindi: boolean; yapilacaklar: string[];
+  onemli_tarihler: { ad: string; tarih: string }[]; son_bildirimler: NotificationItem[]; okunmamis: number;
+}
+export interface KomisyonPanel {
+  toplam: number; durumlar: Record<AppStatus, number>; bekleyen_inceleme: number; eksik_evrak: number;
+  buroya_gonderilecek: number; okul_onayi_bekleyen: number; defter_bekleyen: number; tamamlanmaya_hazir: number;
+  chat_bekleyen: number; chat_inceleme: number; okunmamis: number;
+}
+export interface TopluAktarSonuc { tamamlanan: number[]; hatali: { application_id: number; neden: string }[] }
+export interface Kaynak { ad: "yonerge" | "sss"; metin: string; ozel: boolean }
+export interface Donem {
+  egitim_yili: string; butunleme_bitis: string; guz_baslangic: string | null; en_erken_baslama: string;
+  en_gec_bitis: string | null; ozel: boolean;
+}
+export interface Kullanici extends User { created_at: string }
 
 export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
 export interface Bilgi {
@@ -117,9 +139,16 @@ export const api = {
   register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
     json<{ token: string; role: Role }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
   me: () => json<User>("/auth/me"),
-  list: () => json<ApplicationListItem[]>("/applications"),
-  create: (donem: string, ucretli: boolean) =>
-    json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify({ donem, ucretli }) }),
+  list: (q?: string) => json<ApplicationListItem[]>(`/applications${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  /** Başvuru formundan önce: parola + TC kimlik no → tek kullanımlık doğrulama kodu (15 dk). */
+  kimlikDogrula: (password: string, tc_kimlik_no: string) =>
+    json<{ dogrulama: string; gecerlilik_dk: number }>("/auth/kimlik-dogrula", {
+      method: "POST", body: JSON.stringify({ password, tc_kimlik_no }),
+    }),
+  create: (body: ApplicationForm) =>
+    json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify(body) }),
+  panelOgrenci: () => json<OgrenciPanel>("/panel/ogrenci"),
+  panelKomisyon: () => json<KomisyonPanel>("/panel/komisyon"),
   get: (id: number) => json<ApplicationDetail>(`/applications/${id}`),
   upload: (id: number, docType: DocType, file: File) => {
     const fd = new FormData();
@@ -168,6 +197,9 @@ export const api = {
     }),
   testNotification: () => json<NotificationItem>("/notifications/test", { method: "POST" }),
   notifications: () => json<NotificationItem[]>("/notifications"),
+  unread: () => json<{ sayi: number }>("/notifications/okunmamis"),
+  markRead: (ids?: number[]) =>
+    json<{ sayi: number }>("/notifications/okundu", { method: "POST", body: JSON.stringify({ ids: ids ?? null }) }),
 
   // --- Defter + final (Adım 7) ---
   uploadDefter: (id: number, file: File) =>
@@ -181,7 +213,10 @@ export const api = {
   rerunDefterSummary: (id: number) => json<DefterInfo>(`/applications/${id}/defter/summary`, { method: "POST" }),
   uploadSicilFisi: (id: number, file: File) =>
     json<ApplicationDetail>(`/applications/${id}/sicil-fisi`, { method: "POST", body: fileForm(file) }),
+  acceptDefter: (id: number) => json<ApplicationDetail>(`/applications/${id}/defter/accept`, { method: "POST" }),
   complete: (id: number) => json<ApplicationDetail>(`/applications/${id}/complete`, { method: "POST" }),
+  completeBatch: (application_ids: number[]) =>
+    json<TopluAktarSonuc>("/transfers/batch", { method: "POST", body: JSON.stringify({ application_ids }) }),
   transfers: (donem?: string) => json<Transfer[]>(`/transfers${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`),
   downloadTransfers: async (donem?: string) => {
     const blob = await (await raw(`/transfers.xlsx${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`)).blob();
@@ -198,10 +233,26 @@ export const api = {
   bilgi: () => json<Bilgi>("/bilgi"),
   belgeUrl: (dosya: string) => `${API_URL}/bilgi/belge/${encodeURIComponent(dosya)}`,
   myQuestions: () => json<ChatQuestion[]>("/chat/sorularim"),
-  chatQuestions: (durum: QuestionFilter) => json<ChatQuestion[]>(`/chat/sorular?durum=${durum}`),
+  chatQuestions: (durum: QuestionFilter, q?: string) =>
+    json<ChatQuestion[]>(`/chat/sorular?durum=${durum}${q ? `&q=${encodeURIComponent(q)}` : ""}`),
   approveBotAnswer: (id: number) => json<ChatQuestion>(`/chat/sorular/${id}/onayla`, { method: "POST" }),
   answerQuestion: (id: number, yanit: string, sss_ekle: boolean) =>
     json<ChatQuestion>(`/chat/sorular/${id}/yanit`, { method: "POST", body: JSON.stringify({ yanit, sss_ekle }) }),
+
+  // --- Ayarlar (komisyon) ---
+  kaynaklar: () => json<Kaynak[]>("/ayarlar/kaynaklar"),
+  saveKaynak: (ad: Kaynak["ad"], metin: string | null) =>
+    json<Kaynak>(`/ayarlar/kaynaklar/${ad}`, { method: "PUT", body: JSON.stringify({ metin }) }),
+  donemler: () => json<Donem[]>("/ayarlar/donemler"),
+  saveDonem: (body: { egitim_yili: string; butunleme_bitis: string; guz_baslangic: string | null }) =>
+    json<Donem[]>("/ayarlar/donemler", { method: "PUT", body: JSON.stringify(body) }),
+  resetDonem: (egitim_yili: string) =>
+    json<Donem[]>(`/ayarlar/donemler/${encodeURIComponent(egitim_yili)}`, { method: "DELETE" }),
+  kullanicilar: () => json<Kullanici[]>("/ayarlar/kullanicilar"),
+  createKullanici: (body: { email: string; ad_soyad: string; role: "komisyon" | "danisman"; password: string }) =>
+    json<Kullanici>("/ayarlar/kullanicilar", { method: "POST", body: JSON.stringify(body) }),
+  setRol: (id: number, role: "komisyon" | "danisman") =>
+    json<Kullanici>(`/ayarlar/kullanicilar/${id}`, { method: "PUT", body: JSON.stringify({ role }) }),
 };
 
 function fileForm(file: File): FormData {

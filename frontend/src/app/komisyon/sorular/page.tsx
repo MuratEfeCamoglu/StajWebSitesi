@@ -17,11 +17,16 @@ export default function Sorular() {
   const [durum, setDurum] = useState<QuestionFilter>("acik");
   const [items, setItems] = useState<ChatQuestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
 
   const load = useCallback(() => {
-    api.chatQuestions(durum).then((r) => { setItems(r); setError(null); }).catch((e) => setError(e.message));
-  }, [durum]);
-  useEffect(load, [load]);
+    api.chatQuestions(durum, q.trim() || undefined)
+      .then((r) => { setItems(r); setError(null); }).catch((e) => setError(e.message));
+  }, [durum, q]);
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
   return (
     <div className="max-w-3xl space-y-5">
@@ -40,8 +45,10 @@ export default function Sorular() {
         {INFO[durum]} &ldquo;Bilgi kaynağına ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra bu yanıtla
         verir.
       </p>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soru ya da yanıtta ara"
+             aria-label="Sorularda ara" className={input} />
       <ErrorNote message={error} />
-      {items?.length === 0 && <p className="text-sm text-stone-500">Soru yok.</p>}
+      {items?.length === 0 && <p className="text-sm text-stone-500">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
       <ul className="space-y-4">
         {items?.map((q) => <QuestionCard key={q.id} q={q} review={durum === "inceleme"} onDone={load} />)}
       </ul>

@@ -1,160 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ErrorNote, btn } from "@/components/Shell";
-import { StatusBadge } from "@/components/StatusBadge";
-import { api, type AppStatus, type ApplicationListItem, type Batch } from "@/lib/api";
-import { REVIEWABLE, trDate } from "@/lib/labels";
+import { useEffect, useState } from "react";
+import { ErrorNote } from "@/components/Shell";
+import { api, type AppStatus, type KomisyonPanel } from "@/lib/api";
+import { STATUS } from "@/lib/labels";
 
-const TABS: { key: string; label: string; match: (s: AppStatus) => boolean }[] = [
-  { key: "karar", label: "Karar bekleyen", match: (s) => REVIEWABLE.has(s) },
-  { key: "onayli", label: "Büroya gönderilecek", match: (s) => s === "ONAYLANDI" },
-  { key: "buro", label: "Büroda", match: (s) => s === "BUROYA_GONDERILDI" },
-  { key: "okul", label: "Okul onayı verildi", match: (s) => s === "OKUL_ONAYI_VERILDI" },
-  { key: "defter", label: "Defter", match: (s) => s === "DEFTER_YUKLENDI" || s === "DEFTER_DUZELTME_ISTENDI" },
-  { key: "tamam", label: "Tamamlandı", match: (s) => s === "TAMAMLANDI" },
-  { key: "hepsi", label: "Tümü", match: () => true },
-];
-
-export default function KomisyonListe() {
-  const [apps, setApps] = useState<ApplicationListItem[] | null>(null);
-  const [tab, setTab] = useState("karar");
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+/** Komisyon ana paneli (§3.5): bekleyen işler tek bakışta, her kart ilgili listeye götürür. */
+export default function KomisyonAna() {
+  const [p, setP] = useState<KomisyonPanel | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<Batch | null>(null);
-  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.panelKomisyon().then(setP).catch((e) => setError(e.message)); }, []);
 
-  const load = useCallback(() => api.list().then(setApps).catch((e) => setError(e.message)), []);
-  useEffect(() => { load(); }, [load]);
+  if (error) return <ErrorNote message={error} />;
+  if (!p) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
 
-  const current = TABS.find((t) => t.key === tab)!;
-  const rows = useMemo(() => (apps ?? []).filter((a) => current.match(a.status)), [apps, current]);
-  const selectable = rows.filter((a) => a.status === "ONAYLANDI");
-  const allSelected = selectable.length > 0 && selectable.every((a) => selected.has(a.id));
-
-  function toggle(id: number) {
-    setSelected((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-  }
-
-  async function send() {
-    const ids = [...selected];
-    if (!confirm(`${ids.length} başvuru tek Excel dosyasında staj bürosuna e-postalanacak. Gönderilsin mi?`)) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setSent(await api.createBatch(ids));
-      setSelected(new Set());
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const cards: { label: string; n: number; href: string; hint: string }[] = [
+    { label: "İnceleme bekleyen", n: p.bekleyen_inceleme, href: "/komisyon/basvurular?sekme=karar", hint: "EK-1 yüklendi, karar verilmedi" },
+    { label: "Eksik evrak", n: p.eksik_evrak, href: "/komisyon/basvurular?sekme=hepsi", hint: "Taslak, hatalı ya da düzeltmede" },
+    { label: "Büroya gönderilecek", n: p.buroya_gonderilecek, href: "/komisyon/basvurular?sekme=onayli", hint: "Onaylandı, Excel bekliyor" },
+    { label: "Okul onayı bekleyen", n: p.okul_onayi_bekleyen, href: "/komisyon/basvurular?sekme=buro", hint: "Büroya gönderildi" },
+    { label: "Defter incelemesi", n: p.defter_bekleyen, href: "/komisyon/basvurular?sekme=defter", hint: "Öğrenci defter yükledi" },
+    { label: "Tamamlanmaya hazır", n: p.tamamlanmaya_hazir, href: "/komisyon/basvurular?sekme=hazir", hint: "Defter kabul, sicil fişi var" },
+    { label: "Yanıt bekleyen soru", n: p.chat_bekleyen, href: "/komisyon/sorular", hint: "Chatbot yanıtlayamadı" },
+    { label: "İncelenecek bot yanıtı", n: p.chat_inceleme, href: "/komisyon/sorular", hint: "Chatbot yanıtı onay bekliyor" },
+  ];
+  const durumlar = (Object.entries(p.durumlar) as [AppStatus, number][]).filter(([, n]) => n > 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Staj başvuruları</h1>
-        {tab === "onayli" && (
-          <button className={btn} disabled={busy || selected.size === 0} onClick={send}>
-            {busy ? "Gönderiliyor…" : `Seçilenleri büroya gönder (${selected.size})`}
-          </button>
-        )}
-      </div>
-
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-stone-200 text-sm">
-        {TABS.map((t) => {
-          const n = (apps ?? []).filter((a) => t.match(a.status)).length;
-          return (
-            <button key={t.key} role="tab" aria-selected={tab === t.key}
-                    onClick={() => { setTab(t.key); setSelected(new Set()); }}
-                    className={`-mb-px border-b-2 px-3 py-2 ${tab === t.key
-                      ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900"}`}>
-              {t.label} <span className="ml-1 tabular-nums text-stone-400">{n}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {sent && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Gönderim #{sent.id}: {sent.application_ids.length} başvuru {sent.recipient} adresine
-          {sent.delivery === "smtp" ? " e-postalandı." : " hazırlandı (SMTP ayarı yok; ileti storage/outbox altına kaydedildi)."}
+        <h1 className="text-xl font-semibold tracking-tight">Komisyon paneli</h1>
+        <p className="text-sm text-stone-500">
+          {p.toplam} başvuru{p.okunmamis > 0 && <> · <Link href="/komisyon/bildirimler" className="underline">{p.okunmamis} okunmamış bildirim</Link></>}
         </p>
-      )}
-      <ErrorNote message={error} />
-      {error?.includes("ayarlardan") && (
-        <Link href="/komisyon/ayarlar" className="text-sm underline">Ayarlara git</Link>
-      )}
+      </div>
 
-      {apps === null ? (
-        <p className="text-sm text-stone-500">Yükleniyor…</p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-stone-600">Bu sekmede başvuru yok.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-              <tr>
-                <th className="w-10 px-3 py-2">
-                  {selectable.length > 0 && (
-                    <input type="checkbox" aria-label="Tümünü seç" checked={allSelected}
-                           onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))} />
-                  )}
-                </th>
-                <th className="px-3 py-2">Öğrenci</th>
-                <th className="px-3 py-2">Dönem</th>
-                <th className="px-3 py-2">Durum</th>
-                <th className="px-3 py-2">Ön denetim</th>
-                <th className="px-3 py-2">Güncelleme</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {rows.map((a) => (
-                <tr key={a.id} className="hover:bg-stone-50">
-                  <td className="px-3 py-2">
-                    {a.status === "ONAYLANDI" && (
-                      <input type="checkbox" aria-label={`${a.ogrenci.ad_soyad} seç`}
-                             checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Link href={`/komisyon/${a.id}`} className="font-medium text-stone-900 hover:underline">
-                      {a.ogrenci.ad_soyad}
-                    </Link>
-                    <span className="block text-xs tabular-nums text-stone-500">{a.ogrenci.ogrenci_no}</span>
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {a.donem} <span className="text-stone-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
-                  </td>
-                  <td className="px-3 py-2"><StatusBadge status={a.status} /></td>
-                  <td className="px-3 py-2"><Summary a={a} /></td>
-                  <td className="px-3 py-2 whitespace-nowrap text-stone-500">{trDate(a.updated_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => (
+          <li key={c.label}>
+            <Link href={c.href}
+                  className={`block rounded-lg border bg-white p-4 hover:border-stone-400 ${c.n > 0 ? "border-stone-300" : "border-stone-200"}`}>
+              <span className={`block text-2xl font-semibold tabular-nums ${c.n > 0 ? "text-stone-900" : "text-stone-300"}`}>{c.n}</span>
+              <span className="block text-sm font-medium text-stone-800">{c.label}</span>
+              <span className="block text-xs text-stone-500">{c.hint}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <section aria-labelledby="durumlar" className="rounded-lg border border-stone-200 bg-white p-4">
+        <h2 id="durumlar" className="font-semibold">Durumlara göre başvurular</h2>
+        {durumlar.length === 0 ? (
+          <p className="mt-2 text-sm text-stone-500">Henüz başvuru yok.</p>
+        ) : (
+          <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {durumlar.map(([s, n]) => (
+              <div key={s} className="flex justify-between border-b border-stone-100 py-1">
+                <dt className="text-stone-600">{STATUS[s].label}</dt>
+                <dd className="tabular-nums font-medium">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <Link href="/komisyon/basvurular" className="mt-3 inline-block text-sm underline">Tüm başvurular →</Link>
+      </section>
     </div>
   );
-}
-
-function Summary({ a }: { a: ApplicationListItem }) {
-  if (a.status === "TASLAK") return <span className="text-stone-400">EK-1 yok</span>;
-  const parts = [];
-  if (a.hatali_maddeler.length) parts.push(<span key="h" className="text-rose-700">{a.hatali_maddeler.length} hatalı</span>);
-  if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-700">{a.belirsiz_maddeler.length} bakılacak</span>);
-  if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-800">{a.itiraz_sayisi} itiraz</span>);
-  if (!parts.length) {
-    return a.status === "YUKLENDI" ? <span className="text-stone-400">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
-  }
-  return <span className="flex flex-wrap gap-x-2">{parts}</span>;
 }

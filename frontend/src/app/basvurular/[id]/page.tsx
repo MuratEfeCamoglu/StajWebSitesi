@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
-import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate } from "@/lib/labels";
+import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate, trDay } from "@/lib/labels";
 
 const POLL_MS = 3000;
 const POLL_MAX = 40;
@@ -37,13 +37,19 @@ export default function BasvuruDetay() {
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Başvurularım</Link>
+        <Link href="/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Staj bilgileri</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold tracking-tight">
             {app.donem} yaz stajı <span className="font-normal text-stone-500">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
           </h1>
           <StatusBadge status={app.status} />
         </div>
+        {app.firma_adi && (
+          <p className="mt-1 text-sm text-stone-600">
+            {app.firma_adi}
+            {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
+          </p>
+        )}
       </div>
 
       <ErrorNote message={error} />
@@ -58,7 +64,7 @@ export default function BasvuruDetay() {
         </ul>
       </section>
 
-      {(DEFTER_STAGE.has(app.status) || app.status === "TAMAMLANDI") && (
+      {(DEFTER_STAGE.has(app.status) || app.status === "DEFTER_KABUL_EDILDI" || app.status === "TAMAMLANDI") && (
         <DefterSection app={app} onDone={(d) => { setError(null); setApp(d); }} onError={setError} />
       )}
 
@@ -134,6 +140,8 @@ function StageNote({ app }: { app: ApplicationDetail }) {
           <p className="mt-1">Aşağıda belirtilen sayfaları düzeltip yalnız bu sayfaları, aynı sırayla tek PDF olarak yükleyin.</p>
         </div>
       );
+    case "DEFTER_KABUL_EDILDI":
+      return <p className={`${box} border-emerald-200 bg-emerald-50 text-emerald-900`}>Staj defteriniz komisyonca kabul edildi. Sicil fişi kontrolünden sonra staj süreciniz tamamlanacak.</p>;
     case "TAMAMLANDI":
       return (
         <div role="status" className={`${box} border-stone-800 bg-stone-900 text-white`}>

@@ -10,7 +10,7 @@ from ..auth import current_user
 from ..db import get_session
 from ..models import Channel, Notification, User, now
 from ..notify import CHAT_ID_RE, deliver, pref_for
-from ..schemas import NotificationOut, NotifySettingsIn, NotifySettingsOut
+from ..schemas import NotificationOut, NotifySettingsIn, NotifySettingsOut, OkunduIn, SayiOut
 
 router = APIRouter(prefix="/notifications", tags=["bildirimler"])
 
@@ -55,3 +55,28 @@ def send_test(user: User = Depends(current_user), session: Session = Depends(get
 def list_notifications(user: User = Depends(current_user), session: Session = Depends(get_session)):
     return session.exec(select(Notification).where(Notification.user_id == user.id)
                         .order_by(Notification.id.desc()).limit(50)).all()
+
+
+def unread_count(session: Session, user_id: int) -> int:
+    return len(session.exec(select(Notification.id).where(Notification.user_id == user_id,
+                                                          Notification.read_at == None)).all())  # noqa: E711
+
+
+@router.get("/okunmamis", response_model=SayiOut)
+def unread(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """Bildirim merkezi rozeti."""
+    return SayiOut(sayi=unread_count(session, user.id))
+
+
+@router.post("/okundu", response_model=SayiOut)
+def mark_read(body: OkunduIn, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """Seçilen (ya da tüm) bildirimleri okundu işaretler; kalan okunmamış sayısını döner."""
+    q = select(Notification).where(Notification.user_id == user.id, Notification.read_at == None)  # noqa: E711
+    if body.ids is not None:
+        q = q.where(Notification.id.in_(body.ids))
+    t = now()
+    for n in session.exec(q).all():
+        n.read_at = t
+        session.add(n)
+    session.commit()
+    return SayiOut(sayi=unread_count(session, user.id))
