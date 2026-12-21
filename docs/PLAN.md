@@ -112,7 +112,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 | Adım | Durum |
 |---|---|
 | 1 Kural motoru | ✅ |
-| 2 Backend iskeleti | ⬜ |
+| 2 Backend iskeleti | ✅ |
 | 3 YZ denetimi | ⬜ |
 | 4 Öğrenci arayüzü | ⬜ |
 | 5 Komisyon + büro | ⬜ |

@@ -3,10 +3,18 @@ name = "staj-backend"
 version = "0.1.0"
 description = "Dijital staj otomasyonu - ders projesi backend"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.168.3",
+    "python-multipart>=0.0.37",
+    "sqlmodel>=0.0.51",
+    "uvicorn>=0.58.0",
+]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=8",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
