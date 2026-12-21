@@ -17,28 +17,28 @@ export default function StajBilgileri() {
   }, []);
 
   if (error) return <ErrorNote message={error} />;
-  if (!p) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+  if (!p) return <p className="text-sm text-slate-500">Yükleniyor…</p>;
   const a = p.basvuru;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Staj bilgileri</h1>
-          <p className="mt-1 text-sm text-stone-600">Staj sürecinizin güncel durumu, yapmanız gerekenler ve bildirimleriniz.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Staj bilgileri</h1>
+          <p className="mt-1 text-sm text-slate-600">Staj sürecinizin güncel durumu, yapmanız gerekenler ve bildirimleriniz.</p>
         </div>
         <Link href="/basvurular/yeni" className={btn}>Staj başvurusu yap</Link>
       </div>
 
-      <section aria-labelledby="yapilacak" className="rounded-lg border border-stone-300 bg-white p-5">
-        <h2 id="yapilacak" className="text-sm font-semibold uppercase tracking-wide text-stone-500">Şimdi yapılacak</h2>
+      <section aria-labelledby="yapilacak" className="rounded-lg border border-slate-300 bg-white p-5">
+        <h2 id="yapilacak" className="text-sm font-semibold uppercase tracking-wide text-slate-500">Şimdi yapılacak</h2>
         <ul className="mt-2 space-y-1.5">
-          {p.yapilacaklar.map((t) => <li key={t} className="text-stone-900">{t}</li>)}
+          {p.yapilacaklar.map((t) => <li key={t} className="text-slate-900">{t}</li>)}
         </ul>
       </section>
 
       {a ? <Durum a={a} sicil={p.sicil_fisi_alindi} /> : (
-        <p className="rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600">
+        <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
           Henüz staj başvurunuz yok. Başvuru öncesi soruların için sağ alttaki staj asistanına yazabilirsiniz.
         </p>
       )}
@@ -46,10 +46,10 @@ export default function StajBilgileri() {
       <div className="grid gap-6 md:grid-cols-2">
         <section aria-labelledby="tarihler">
           <h2 id="tarihler" className="font-semibold">Önemli tarihler</h2>
-          <ul className="mt-3 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
             {p.onemli_tarihler.map((t) => (
               <li key={t.ad} className="flex justify-between gap-3 px-4 py-2 text-sm">
-                <span className="text-stone-600">{t.ad}</span>
+                <span className="text-slate-600">{t.ad}</span>
                 <span className="whitespace-nowrap font-medium tabular-nums">{trDay(t.tarih)}</span>
               </li>
             ))}
@@ -61,16 +61,16 @@ export default function StajBilgileri() {
               Son bildirimler
               {p.okunmamis > 0 && <span className="ml-2 rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{p.okunmamis} yeni</span>}
             </h2>
-            <Link href="/basvurular/bildirimler" className="text-sm text-stone-500 hover:text-stone-900">Tümü →</Link>
+            <Link href="/basvurular/bildirimler" className="text-sm text-slate-500 hover:text-slate-900">Tümü →</Link>
           </div>
           {p.son_bildirimler.length === 0 ? (
-            <p className="mt-3 text-sm text-stone-500">Henüz bildirim yok.</p>
+            <p className="mt-3 text-sm text-slate-500">Henüz bildirim yok.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+            <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
               {p.son_bildirimler.map((n) => (
                 <li key={n.id} className="px-4 py-2 text-sm">
-                  <p className={n.read_at ? "text-stone-700" : "font-medium text-stone-900"}>{n.subject}</p>
-                  <p className="text-xs text-stone-500">{trDate(n.created_at)}</p>
+                  <p className={n.read_at ? "text-slate-700" : "font-medium text-slate-900"}>{n.subject}</p>
+                  <p className="text-xs text-slate-500">{trDate(n.created_at)}</p>
                 </li>
               ))}
             </ul>
@@ -93,7 +93,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
     <section aria-labelledby="durum" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="durum" className="font-semibold">
-          {a.donem} yaz stajı <span className="font-normal text-stone-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
+          {a.donem} yaz stajı <span className="font-normal text-slate-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
         </h2>
         <div className="flex items-center gap-3">
           <StatusBadge status={a.status} />
@@ -106,13 +106,13 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
           <li key={s.ad} aria-current={i === step ? "step" : undefined}
               className={`rounded-md border px-2 py-2 text-xs leading-snug ${i < step || a.status === "TAMAMLANDI"
                 ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                : i === step ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white text-stone-400"}`}>
+                : i === step ? "border-brand-700 bg-brand-700 text-white" : "border-slate-200 bg-white text-slate-400"}`}>
             <span className="tabular-nums">{i + 1}.</span> {s.ad}
           </li>
         ))}
       </ol>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-stone-200 bg-white p-5 text-sm sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-white shadow-sm p-5 text-sm sm:grid-cols-2">
         <Satir ad="Firma">{a.firma_adi || "—"}</Satir>
         <Satir ad="Staj tarihleri">
           {a.baslama_tarihi && a.bitis_tarihi ? `${trDay(a.baslama_tarihi)} – ${trDay(a.bitis_tarihi)}` : "—"}
@@ -157,8 +157,8 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
 function Satir({ ad, children }: { ad: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{ad}</dt>
-      <dd className="mt-0.5 text-stone-900">{children}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{ad}</dt>
+      <dd className="mt-0.5 text-slate-900">{children}</dd>
     </div>
   );
 }
@@ -170,13 +170,13 @@ function Gecmis() {
   return (
     <section aria-labelledby="tumu">
       <h2 id="tumu" className="font-semibold">Tüm başvurularım</h2>
-      <ul className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white">
+      <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {apps.map((x) => (
           <li key={x.id}>
-            <Link href={`/basvurular/${x.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-stone-50">
+            <Link href={`/basvurular/${x.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
               <span>
                 {x.donem} · {x.firma_adi || "firma girilmedi"}
-                <span className="block text-xs text-stone-500">Son güncelleme {trDate(x.updated_at)}</span>
+                <span className="block text-xs text-slate-500">Son güncelleme {trDate(x.updated_at)}</span>
               </span>
               <StatusBadge status={x.status} />
             </Link>

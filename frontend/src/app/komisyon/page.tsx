@@ -13,7 +13,7 @@ export default function KomisyonAna() {
   useEffect(() => { api.panelKomisyon().then(setP).catch((e) => setError(e.message)); }, []);
 
   if (error) return <ErrorNote message={error} />;
-  if (!p) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+  if (!p) return <p className="text-sm text-slate-500">Yükleniyor…</p>;
 
   const cards: { label: string; n: number; href: string; hint: string }[] = [
     { label: "İnceleme bekleyen", n: p.bekleyen_inceleme, href: "/komisyon/basvurular?sekme=karar", hint: "EK-1 yüklendi, karar verilmedi" },
@@ -30,8 +30,8 @@ export default function KomisyonAna() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Komisyon paneli</h1>
-        <p className="text-sm text-stone-500">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Komisyon paneli</h1>
+        <p className="text-sm text-slate-500">
           {p.toplam} başvuru{p.okunmamis > 0 && <> · <Link href="/komisyon/bildirimler" className="underline">{p.okunmamis} okunmamış bildirim</Link></>}
         </p>
       </div>
@@ -40,30 +40,30 @@ export default function KomisyonAna() {
         {cards.map((c) => (
           <li key={c.label}>
             <Link href={c.href}
-                  className={`block rounded-lg border bg-white p-4 hover:border-stone-400 ${c.n > 0 ? "border-stone-300" : "border-stone-200"}`}>
-              <span className={`block text-2xl font-semibold tabular-nums ${c.n > 0 ? "text-stone-900" : "text-stone-300"}`}>{c.n}</span>
-              <span className="block text-sm font-medium text-stone-800">{c.label}</span>
-              <span className="block text-xs text-stone-500">{c.hint}</span>
+                  className={`group block h-full rounded-xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md ${c.n > 0 ? "border-l-4 border-slate-200 border-l-brand-600" : "border-slate-200"}`}>
+              <span className={`block text-3xl font-bold tabular-nums ${c.n > 0 ? "text-brand-800" : "text-slate-300"}`}>{c.n}</span>
+              <span className="block text-sm font-medium text-slate-800">{c.label}</span>
+              <span className="block text-xs text-slate-500">{c.hint}</span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <section aria-labelledby="durumlar" className="rounded-lg border border-stone-200 bg-white p-4">
+      <section aria-labelledby="durumlar" className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
         <h2 id="durumlar" className="font-semibold">Durumlara göre başvurular</h2>
         {durumlar.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">Henüz başvuru yok.</p>
+          <p className="mt-2 text-sm text-slate-500">Henüz başvuru yok.</p>
         ) : (
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {durumlar.map(([s, n]) => (
-              <div key={s} className="flex justify-between border-b border-stone-100 py-1">
-                <dt className="text-stone-600">{STATUS[s].label}</dt>
+              <div key={s} className="flex justify-between border-b border-slate-100 py-1">
+                <dt className="text-slate-600">{STATUS[s].label}</dt>
                 <dd className="tabular-nums font-medium">{n}</dd>
               </div>
             ))}
           </dl>
         )}
-        <Link href="/komisyon/basvurular" className="mt-3 inline-block text-sm underline">Tüm başvurular →</Link>
+        <Link href="/komisyon/basvurular" className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:text-brand-900">Tüm başvurular →</Link>
       </section>
     </div>
   );

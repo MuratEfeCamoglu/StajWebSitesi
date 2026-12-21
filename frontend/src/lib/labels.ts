@@ -1,7 +1,7 @@
 import type { AppStatus, DocType, Verdict } from "./api";
 
 export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
-  TASLAK: { label: "Taslak", tone: "bg-stone-100 text-stone-700 ring-stone-300" },
+  TASLAK: { label: "Taslak", tone: "bg-slate-100 text-slate-700 ring-slate-300" },
   YUKLENDI: { label: "Belge yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   ON_DENETIM_UYGUN: { label: "Ön denetim uygun", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
   ON_DENETIM_HATALI: { label: "Ön denetimde hata", tone: "bg-rose-50 text-rose-800 ring-rose-300" },
@@ -12,7 +12,7 @@ export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
   DEFTER_KABUL_EDILDI: { label: "Defter kabul edildi", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
-  TAMAMLANDI: { label: "Tamamlandı", tone: "bg-stone-900 text-white ring-stone-900" },
+  TAMAMLANDI: { label: "Tamamlandı", tone: "bg-slate-900 text-white ring-slate-900" },
 };
 
 /** Defter yüklenebilen aşama (backend DEFTER_STAGE ile aynı). */

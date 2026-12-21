@@ -29,7 +29,7 @@ export default function BasvuruDetay() {
   }, [waiting, app, load]);
 
   if (error && !app) return <ErrorNote message={error} />;
-  if (!app) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+  if (!app) return <p className="text-sm text-slate-500">Yükleniyor…</p>;
 
   const required: DocType[] = app.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
   const editable = STUDENT_EDITABLE.has(app.status);
@@ -37,15 +37,15 @@ export default function BasvuruDetay() {
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Staj bilgileri</Link>
+        <Link href="/basvurular" className="text-sm text-slate-500 hover:text-slate-900">← Staj bilgileri</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {app.donem} yaz stajı <span className="font-normal text-stone-500">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {app.donem} yaz stajı <span className="font-normal text-slate-500">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
           </h1>
           <StatusBadge status={app.status} />
         </div>
         {app.firma_adi && (
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-slate-600">
             {app.firma_adi}
             {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
           </p>
@@ -72,15 +72,15 @@ export default function BasvuruDetay() {
 
       <section aria-labelledby="gecmis">
         <h2 id="gecmis" className="font-semibold">Süreç geçmişi</h2>
-        <ol className="mt-3 space-y-3 border-l border-stone-300 pl-5">
+        <ol className="mt-3 space-y-3 border-l border-slate-300 pl-5">
           {[...app.history].reverse().map((h, i) => (
             <li key={i} className="relative">
-              <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-stone-400" aria-hidden />
+              <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-slate-400" aria-hidden />
               <p className="text-sm">
                 <span className="font-medium">{STATUS[h.new_status].label}</span>
-                <span className="ml-2 text-xs text-stone-500">{trDate(h.created_at)}</span>
+                <span className="ml-2 text-xs text-slate-500">{trDate(h.created_at)}</span>
               </p>
-              {h.note && <p className="text-sm text-stone-600">{h.note}</p>}
+              {h.note && <p className="text-sm text-slate-600">{h.note}</p>}
             </li>
           ))}
         </ol>
@@ -144,9 +144,9 @@ function StageNote({ app }: { app: ApplicationDetail }) {
       return <p className={`${box} border-emerald-200 bg-emerald-50 text-emerald-900`}>Staj defteriniz komisyonca kabul edildi. Sicil fişi kontrolünden sonra staj süreciniz tamamlanacak.</p>;
     case "TAMAMLANDI":
       return (
-        <div role="status" className={`${box} border-stone-800 bg-stone-900 text-white`}>
+        <div role="status" className={`${box} border-slate-800 bg-brand-700 text-white`}>
           <p className="font-medium">Staj süreciniz tamamlandı</p>
-          <p className="mt-1 text-stone-200">
+          <p className="mt-1 text-slate-200">
             Staj süreciniz staj komisyonu tarafından tamamlanmıştır, danışmanınızın not girişi beklenmektedir.
           </p>
         </div>
@@ -182,11 +182,11 @@ function DefterSection({ app, onDone, onError }: {
   return (
     <section aria-labelledby="defter" className="space-y-3">
       <h2 id="defter" className="font-semibold">Staj defteri</h2>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white shadow-sm px-4 py-3">
         <div className="min-w-0">
           <p className="font-medium">{DOC.DEFTER.label}</p>
           {d ? (
-            <p className="text-xs text-stone-500">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
+            <p className="text-xs text-slate-500">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
           ) : (
             <p className="text-xs text-amber-700">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
           )}
@@ -212,8 +212,8 @@ function DefterSection({ app, onDone, onError }: {
           <p className="font-medium text-amber-950">
             Kabul edilmeyen sayfalar: <span className="tabular-nums">{talep.sayfalar.join(", ")}</span>
           </p>
-          <p className="mt-1 text-stone-700">Komisyon notu: {talep.aciklama}</p>
-          <p className="mt-2 text-stone-600">
+          <p className="mt-1 text-slate-700">Komisyon notu: {talep.aciklama}</p>
+          <p className="mt-2 text-slate-600">
             Yükleyeceğiniz PDF tam {talep.sayfalar.length} sayfa olmalı; sistem bunları defterdeki yerlerine koyar.
           </p>
           <label className={`${btn} mt-3 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
@@ -250,11 +250,11 @@ function DocSlot({ app, type, editable, onDone, onError }: {
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white shadow-sm px-4 py-3">
       <div className="min-w-0">
         <p className="font-medium">{meta.label}</p>
         {doc ? (
-          <p className="truncate text-xs text-stone-500">
+          <p className="truncate text-xs text-slate-500">
             {doc.original_name} · sürüm {doc.version} · {trDate(doc.uploaded_at)}
           </p>
         ) : (
@@ -300,7 +300,7 @@ function AuditSection({ app, waiting, editable, onChange }: {
     <section aria-labelledby="denetim" className="space-y-4">
       <div className="flex items-baseline justify-between">
         <h2 id="denetim" className="font-semibold">Ön denetim sonucu</h2>
-        <span className="text-xs text-stone-500">{trDate(run.created_at)}</span>
+        <span className="text-xs text-slate-500">{trDate(run.created_at)}</span>
       </div>
 
       {hatali.length === 0 ? (
@@ -314,7 +314,7 @@ function AuditSection({ app, waiting, editable, onChange }: {
               ? <>Düzeltmeniz gereken {hatali.length} madde — düzeltip EK-1&apos;in yeni sürümünü yükleyin.</>
               : <>Ön denetimde {hatali.length} madde hatalı bulundu; kararı komisyon verdi.</>}
           </p>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-slate-100">
             {hatali.map((r) => (
               <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
@@ -327,7 +327,7 @@ function AuditSection({ app, waiting, editable, onChange }: {
           <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900">
             Komisyonun elle bakacağı maddeler (sizden işlem beklenmiyor)
           </p>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-slate-100">
             {belirsiz.map((r) => (
               <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
@@ -335,13 +335,13 @@ function AuditSection({ app, waiting, editable, onChange }: {
         </div>
       )}
 
-      <details className="rounded-lg border border-stone-200 bg-white">
-        <summary className="cursor-pointer px-4 py-2 text-sm text-stone-700">Tüm maddeler ({run.results.length})</summary>
+      <details className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <summary className="cursor-pointer px-4 py-2 text-sm text-slate-700">Tüm maddeler ({run.results.length})</summary>
         <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-slate-100">
             {run.results.map((r) => (
               <tr key={r.rule_no}>
-                <td className="w-10 px-4 py-2 align-top tabular-nums text-stone-500">{r.rule_no}</td>
+                <td className="w-10 px-4 py-2 align-top tabular-nums text-slate-500">{r.rule_no}</td>
                 <td className="py-2 pr-4 align-top">{r.title}</td>
                 <td className={`whitespace-nowrap py-2 pr-4 align-top font-medium ${VERDICT[r.verdict].tone}`}>
                   {VERDICT[r.verdict].label}
@@ -379,12 +379,12 @@ function RuleRow({ appId, r, objected, editable, onChange }: {
   return (
     <li className="px-4 py-3 text-sm">
       <p className="font-medium">
-        <span className="mr-2 tabular-nums text-stone-400">{r.rule_no}.</span>{r.title}
+        <span className="mr-2 tabular-nums text-slate-400">{r.rule_no}.</span>{r.title}
       </p>
-      {r.reason && <p className="mt-0.5 text-stone-600">{r.reason}</p>}
+      {r.reason && <p className="mt-0.5 text-slate-600">{r.reason}</p>}
       {objected && <p className="mt-1 text-xs font-medium text-sky-800">İtiraz edildi — komisyon belgeyi inceleyecek.</p>}
       {canObject && !open && (
-        <button className="mt-2 text-xs font-medium text-stone-700 underline underline-offset-4" onClick={() => setOpen(true)}>
+        <button className="mt-2 text-xs font-medium text-slate-700 underline underline-offset-4" onClick={() => setOpen(true)}>
           İmza/kaşe ıslak, itiraz et
         </button>
       )}
