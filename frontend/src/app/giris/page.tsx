@@ -1,9 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorNote, btn, input } from "@/components/Shell";
-import { api, homeFor, token } from "@/lib/api";
+import { api, homeFor, token, type Role } from "@/lib/api";
+
+/** ?next=/basvurular gibi bir iç adres verildiyse oraya, yoksa rolün ana sayfasına. */
+function afterLogin(role: Role) {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next?.startsWith("/") && !next.startsWith("//") ? next : homeFor(role);
+}
 
 // Ders demosu: backend `python -m app.seed` ile oluşturulan hesaplar.
 const DEMO = [
@@ -25,7 +32,7 @@ export default function GirisPage() {
     try {
       const res = await api.login(email, DEMO_PASSWORD);
       token.set(res.token);
-      router.replace(homeFor(res.role));
+      router.replace(afterLogin(res.role));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -48,7 +55,7 @@ export default function GirisPage() {
               ogrenci_no: get("ogrenci_no"), kvkk_onay: f.get("kvkk") === "on",
             });
       token.set(res.token);
-      router.replace(homeFor(res.role));
+      router.replace(afterLogin(res.role));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -58,6 +65,7 @@ export default function GirisPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-12">
+      <Link href="/" className="mb-6 text-sm text-stone-500 hover:text-stone-900">← Staj bilgi sayfası</Link>
       <h1 className="text-2xl font-semibold tracking-tight">Staj Otomasyonu</h1>
       <p className="mt-1 text-sm text-stone-500">Ders projesi — yalnız sahte verilerle kullanın.</p>
 

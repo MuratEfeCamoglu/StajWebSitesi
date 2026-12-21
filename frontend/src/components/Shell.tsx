@@ -31,17 +31,17 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
 
   useEffect(() => {
     if (!token.get()) {
-      router.replace("/giris");
+      router.replace(`/giris?next=${encodeURIComponent(path)}`);
       return;
     }
     api.me()
       .then((u) => (u.role === role ? setUser(u) : router.replace(homeFor(u.role))))
       .catch(() => router.replace("/giris"));
-  }, [router, role]);
+  }, [router, role, path]);
 
   function logout() {
     token.clear();
-    router.replace("/giris");
+    router.replace("/");
   }
 
   if (!user) return <p className="p-10 text-center text-sm text-stone-500">Yükleniyor…</p>;
@@ -67,6 +67,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
             </nav>
           </div>
           <div className="flex items-center gap-4 text-sm">
+            <Link href="/" className="text-stone-500 hover:text-stone-900">Staj bilgi sayfası</Link>
             <span className="text-stone-600">
               {user.ad_soyad}
               {user.ogrenci_no && <span className="ml-1 text-stone-400">· {user.ogrenci_no}</span>}

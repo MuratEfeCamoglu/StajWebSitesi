@@ -12,7 +12,8 @@ const TONE: Record<ChatReply["tur"], string> = {
 };
 
 /** Sağ alt köşe staj asistanı (Adım 8). Bilinmeyen soru komisyona iletilir; yanıtı "Komisyona sorduklarım"da görünür. */
-export function ChatWidget() {
+/** herkese=true: girişsiz ziyaretçi; hiçbir şey kaydedilmez, bilinmeyen soru için giriş önerilir. */
+export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
     { from: "bot", text: "Merhaba! Staj süreciyle ilgili sorularınızı yanıtlarım (ör. “Staj kaç iş günü?”).", tur: "cevap" },
@@ -23,8 +24,8 @@ export function ChatWidget() {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) api.myQuestions().then(setAsked).catch(() => {});
-  }, [open]);
+    if (open && !herkese) api.myQuestions().then(setAsked).catch(() => {});
+  }, [open, herkese]);
   // Yeni Chromium'da scrollIntoView Promise döner; effect'ten dönerse React çöker.
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
 
@@ -36,9 +37,9 @@ export function ChatWidget() {
     setMsgs((m) => [...m, { from: "ben", text: q }]);
     setBusy(true);
     try {
-      const r = await api.ask(q);
+      const r = await (herkese ? api.askPublic(q) : api.ask(q));
       setMsgs((m) => [...m, { from: "bot", text: r.yanit, tur: r.tur }]);
-      if (r.tur !== "konu_disi") setAsked(await api.myQuestions());
+      if (!herkese && r.tur !== "konu_disi") setAsked(await api.myQuestions());
     } catch (err) {
       setMsgs((m) => [...m, { from: "bot", text: (err as Error).message, tur: "bilinmiyor" }]);
     } finally {

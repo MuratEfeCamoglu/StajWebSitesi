@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .db import init_db
-from .routers import applications, auth, chat, defter, notifications, office
+from .routers import applications, auth, bilgi, chat, defter, notifications, office
 
 
 @asynccontextmanager
@@ -27,6 +27,7 @@ app.include_router(office.router)
 app.include_router(notifications.router)
 app.include_router(defter.router)
 app.include_router(chat.router)
+app.include_router(bilgi.router)
 
 
 @app.get("/health", tags=["sistem"])

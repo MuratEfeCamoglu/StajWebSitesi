@@ -22,6 +22,8 @@ komisyon = require_role(Role.KOMISYON)
 
 KONU_DISI = "Bu konu dışı. Yalnız staj süreciyle ilgili sorulara yanıt verebilirim."
 ILETILDI = "Bu soruyu yanıtlayamadım; sorunuz staj komisyonuna iletildi. Yanıt gelince bildirim alacaksınız."
+GIRIS_YAP = ("Bu soruyu yanıtlayamadım. Giriş yaparsanız sorunuz staj komisyonuna iletilir ve yanıt gelince "
+             "bildirim alırsınız.")
 
 
 def approved_sss(session: Session) -> list[tuple[str, str]]:
@@ -57,6 +59,22 @@ def ask(body: ChatIn, user: User = Depends(ogrenci), session: Session = Depends(
                    "Yanıtlamak için: Komisyon → Öğrenci soruları → Yanıt bekleyen.")
     session.commit()
     return ChatOut(tur=tur, yanit=ILETILDI, soru_id=q.id)
+
+
+@router.post("/genel", response_model=ChatOut)
+def ask_public(body: ChatIn, session: Session = Depends(get_session)):
+    """Giriş yapmadan sor (herkese açık staj sayfası). Hiçbir şey kaydedilmez; bilinmeyen soru için giriş önerilir."""
+    soru = body.soru.strip()
+    if not soru:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Soru boş olamaz.")
+    try:
+        c = get_chatbot().answer(soru, approved_sss(session))
+    except ExtractionError as e:
+        print(f"[chat/genel] model hatası: {e}")
+        return ChatOut(tur="bilinmiyor", yanit=GIRIS_YAP)
+    if c.tur == "cevap":
+        return ChatOut(tur="cevap", yanit=c.yanit)
+    return ChatOut(tur=c.tur, yanit=KONU_DISI if c.tur == "konu_disi" else GIRIS_YAP)
 
 
 @router.get("/sorularim", response_model=list[ChatQuestionOut])

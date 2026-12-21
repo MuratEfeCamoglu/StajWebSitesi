@@ -151,6 +151,11 @@ Gerçek Claude özeti `STAJ_LLM_PROVIDER` ile seçilir (EK-1 ile aynı); sahte s
 |---|---|---|
 | `STAJ_MAX_DEFTER_MB` | `30` | defter PDF'i için boyut sınırı (diğer belgeler `STAJ_MAX_UPLOAD_MB`) |
 
+## Herkese açık staj sayfası
+`/` giriş istemez: süreç adımları, önemli tarihler, resmî belgeler (`GET /bilgi/belge/{dosya}`, `backend/data/kaynak/`),
+kurallar (`yonerge.md`), SSS, takvim, iletişim ve girişsiz chatbot (`POST /chat/genel`, hiçbir şey kaydetmez).
+Giriş yalnız "Staj başvurusu yap" ya da panel için istenir (`/giris?next=...` ile geri döner).
+
 ## Chatbot (Adım 8)
 Öğrenci ekranlarında sağ altta **Soru sor** düğmesi (`POST /chat`). Bilgi kaynağı prompt'a metin olarak girer
 (vektör DB yok): bölümün resmî belgelerinden derlenen yönerge `backend/data/chat/yonerge.md` (asılları `backend/data/kaynak/`), geçmiş soru-cevaplar `backend/data/chat/sss.md`

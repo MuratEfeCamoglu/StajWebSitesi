@@ -58,6 +58,10 @@ export interface NotificationItem {
 }
 
 export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
+export interface Bilgi {
+  yonerge: string; sss: { soru: string; yanit: string }[]; takvim: string;
+  belgeler: { dosya: string; ad: string; kaynak: string }[];
+}
 export type QuestionFilter = "acik" | "inceleme" | "yanitlanan";
 export interface ChatQuestion {
   id: number; soru: string; yanit: string | null; sss: boolean; bot: boolean; onaylandi_at: string | null;
@@ -189,6 +193,10 @@ export const api = {
 
   // --- Chatbot (Adım 8) ---
   ask: (soru: string) => json<ChatReply>("/chat", { method: "POST", body: JSON.stringify({ soru }) }),
+  askPublic: (soru: string) => json<ChatReply>("/chat/genel", { method: "POST", body: JSON.stringify({ soru }) }),
+  // --- Herkese açık staj sayfası ---
+  bilgi: () => json<Bilgi>("/bilgi"),
+  belgeUrl: (dosya: string) => `${API_URL}/bilgi/belge/${encodeURIComponent(dosya)}`,
   myQuestions: () => json<ChatQuestion[]>("/chat/sorularim"),
   chatQuestions: (durum: QuestionFilter) => json<ChatQuestion[]>(`/chat/sorular?durum=${durum}`),
   approveBotAnswer: (id: number) => json<ChatQuestion>(`/chat/sorular/${id}/onayla`, { method: "POST" }),
