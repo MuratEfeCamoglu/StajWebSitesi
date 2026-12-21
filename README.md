@@ -23,6 +23,15 @@ cd backend && uv run python -m app.seed
 ```bash
 cd backend && uv run uvicorn app.main:app --reload
 ```
+uv yoksa pip ile (Python 3.12+; `backend/requirements.txt`, `uv export --no-dev --no-hashes --no-emit-project` ile üretildi):
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.seed
+python -m uvicorn app.main:app --reload
+```
 Swagger: http://127.0.0.1:8000/docs — demo kullanıcıları: `komisyon@ornek.edu.tr` / `danisman@ornek.edu.tr`, parola `demo1234`.
 
 Demo akışı (Swagger'da sağ üstten **Authorize** ile token girilir):
