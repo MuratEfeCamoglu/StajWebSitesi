@@ -214,3 +214,24 @@ def test_ai_endpoint_extraction_error(ai_client, monkeypatch):
     upload(ai_client, h, a["id"])
     r = ai_client.post(f"/applications/{a['id']}/audit/ai", headers=hk)
     assert r.status_code == 502 and "YZ ön denetimi yapılamadı" in r.json()["detail"]
+
+
+def test_objection_flow(ai_client, dataset):
+    h = register(ai_client)
+    a = create_app(ai_client, h)
+    upload(ai_client, h, a["id"], data=(dataset / "11_yetkili_imza_yok.pdf").read_bytes())
+    url = f"/applications/{a['id']}/objections"
+    assert ai_client.post(url, json={"rule_no": 4}, headers=h).status_code == 422
+    assert ai_client.post(url, json={"rule_no": 22}, headers=h).status_code == 409  # 22 doğru
+    r = ai_client.post(url, json={"rule_no": 20, "aciklama": "Islak imzalı aslı bende."}, headers=h)
+    assert r.status_code == 201, r.text
+    assert r.json()["itirazlar"][0]["rule_no"] == 20
+    assert "itiraz" in r.json()["history"][-1]["note"]
+    assert ai_client.post(url, json={"rule_no": 20}, headers=h).status_code == 409
+    hk = login(ai_client, "komisyon@test.com")
+    assert ai_client.post(url, json={"rule_no": 20}, headers=hk).status_code == 403
+
+
+def test_cors_allows_frontend(client):
+    r = client.options("/health", headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET"})
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"

@@ -1,0 +1,100 @@
+// Backend (FastAPI) istemcisi. Token tarayıcıda localStorage'da tutulur (ders projesi; httpOnly çerez sonraya).
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const TOKEN_KEY = "staj_token";
+
+export type Role = "ogrenci" | "komisyon" | "danisman";
+export type AppStatus = "TASLAK" | "YUKLENDI" | "ON_DENETIM_UYGUN" | "ON_DENETIM_HATALI";
+export type DocType = "EK1" | "EK2" | "EXCEL";
+export type Verdict = "doğru" | "yanlış" | "belirsiz";
+
+export interface User { id: number; email: string; ad_soyad: string; role: Role; ogrenci_no: string | null }
+export interface Application {
+  id: number; student_id: number; donem: string; ucretli: boolean; status: AppStatus;
+  created_at: string; updated_at: string;
+}
+export interface DocumentInfo {
+  id: number; doc_type: DocType; version: number; original_name: string; size: number; sha256: string;
+  uploaded_at: string;
+}
+export interface History { old_status: AppStatus | null; new_status: AppStatus; actor_id: number; note: string; created_at: string }
+export interface RuleResult { rule_no: number; title: string; verdict: Verdict; reason: string }
+export interface AuditRun {
+  id: number; document_id: number; source: string; created_at: string; overall: string; results: RuleResult[];
+}
+export interface Objection { id: number; run_id: number; rule_no: number; aciklama: string; created_at: string }
+export interface ApplicationDetail extends Application {
+  eksik_belgeler: DocType[]; documents: DocumentInfo[]; history: History[];
+  son_denetim: AuditRun | null; itirazlar: Objection[];
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export const token = {
+  get: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+function errorText(body: unknown, status: number): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d) => d?.msg ?? String(d)).join("; ");
+  return `İstek başarısız (${status}).`;
+}
+
+async function raw(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const t = token.get();
+  if (t) headers.set("Authorization", `Bearer ${t}`);
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    if (res.status === 401) token.clear();
+    throw new ApiError(res.status, errorText(body, res.status));
+  }
+  return res;
+}
+
+async function json<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await raw(path, init)).json() as Promise<T>;
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    json<{ token: string; role: Role }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
+    json<{ token: string; role: Role }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+  me: () => json<User>("/auth/me"),
+  list: () => json<Application[]>("/applications"),
+  create: (donem: string, ucretli: boolean) =>
+    json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify({ donem, ucretli }) }),
+  get: (id: number) => json<ApplicationDetail>(`/applications/${id}`),
+  upload: (id: number, docType: DocType, file: File) => {
+    const fd = new FormData();
+    fd.append("doc_type", docType);
+    fd.append("file", file);
+    return json<ApplicationDetail>(`/applications/${id}/documents`, { method: "POST", body: fd });
+  },
+  object: (id: number, rule_no: number, aciklama: string) =>
+    json<ApplicationDetail>(`/applications/${id}/objections`, {
+      method: "POST", body: JSON.stringify({ rule_no, aciklama }),
+    }),
+  /** Belgeyi yetkili istekle indirip yeni sekmede açar. */
+  openDocument: async (appId: number, docId: number) => {
+    const blob = await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  },
+};

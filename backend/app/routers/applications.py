@@ -23,6 +23,7 @@ from ..models import (
     AuditRun,
     Document,
     DocType,
+    Objection,
     Role,
     StatusHistory,
     User,
@@ -34,6 +35,8 @@ from ..schemas import (
     AuditRunOut,
     DocumentOut,
     HistoryOut,
+    ObjectionIn,
+    ObjectionOut,
     RuleResultOut,
 )
 from ..workflow import transition
@@ -88,12 +91,16 @@ def detail(session: Session, app: Application) -> ApplicationDetail:
         select(AuditRun).where(AuditRun.application_id == app.id).order_by(AuditRun.id.desc())
     ).first()
     present = latest_documents(session, app.id)
+    objections = session.exec(
+        select(Objection).where(Objection.application_id == app.id).order_by(Objection.id)
+    ).all()
     return ApplicationDetail(
         **ApplicationOut.model_validate(app, from_attributes=True).model_dump(),
         eksik_belgeler=[t for t in required_docs(app) if t not in present],
         documents=[DocumentOut.model_validate(d, from_attributes=True) for d in docs],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in history],
         son_denetim=run_out(session, last_run) if last_run else None,
+        itirazlar=[ObjectionOut.model_validate(o, from_attributes=True) for o in objections],
     )
 
 
@@ -283,3 +290,36 @@ def ai_audit(
     run = save_run(session, app, ek1, "yz", res.to_json_dict(), res.results, user)
     session.commit()
     return run_out(session, run)
+
+
+OBJECTABLE_RULES = {19, 20, 22}  # ıslak imza/kaşe maddeleri
+
+
+@router.post("/{app_id}/objections", response_model=ApplicationDetail, status_code=201)
+def object_to_rule(
+    app_id: int,
+    body: ObjectionIn,
+    user: User = Depends(require_role(Role.OGRENCI)),
+    session: Session = Depends(get_session),
+):
+    """"İmzam/kaşem var" itirazı: son denetimde 19, 20 ya da 22. madde yanlış/belirsiz ise."""
+    app = get_app_for(session, app_id, user)
+    if body.rule_no not in OBJECTABLE_RULES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Yalnız 19, 20 ve 22. maddelere itiraz edilebilir.")
+    run = session.exec(
+        select(AuditRun).where(AuditRun.application_id == app.id).order_by(AuditRun.id.desc())
+    ).first()
+    rec = run and session.exec(
+        select(AuditResultRecord).where(AuditResultRecord.run_id == run.id, AuditResultRecord.rule_no == body.rule_no)
+    ).first()
+    if rec is None or rec.verdict == Verdict.DOGRU.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu madde son denetimde hatalı değil.")
+    exists = session.exec(select(Objection).where(Objection.run_id == run.id, Objection.rule_no == body.rule_no)).first()
+    if exists:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu maddeye zaten itiraz edildi.")
+    session.add(Objection(application_id=app.id, run_id=run.id, rule_no=body.rule_no,
+                          aciklama=body.aciklama.strip(), created_by=user.id))
+    session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status, actor_id=user.id,
+                              note=f"Öğrenci {body.rule_no}. maddeye itiraz etti (imza/kaşe ıslak)."))
+    session.commit()
+    return detail(session, app)

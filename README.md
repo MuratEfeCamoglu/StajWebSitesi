@@ -7,6 +7,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 - [x] Adım 1 — EK-1 kural motoru (kodla karar verilen 18 madde)
 - [x] Adım 2 — Backend iskeleti (FastAPI + SQLite)
 - [x] Adım 3 — YZ ön denetimi (VLM + PDF incelemesi, 25 madde)
+- [x] Adım 4 — Öğrenci arayüzü (Next.js)
 
 ## Çalıştırma
 ```bash
@@ -59,9 +60,29 @@ cd backend && uv run python scripts/accuracy_report.py data/fake_ek1 --provider 
 Model reddederse istek sunucu tarafında yedek modele yönlendirilir (server-side fallback açık).
 Islak imza/kaşe maddelerinde (19, 20, 22) model ile PDF incelemesi çelişirse karar `belirsiz` olur, komisyon bakar.
 
+## Öğrenci arayüzü (Adım 4)
+Backend açıkken (`STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1` ile anahtarsız çalışır):
+```bash
+cd frontend && npm install
+```
+```bash
+cd frontend && npm run dev
+```
+http://localhost:3000 — kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
+→ belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → ön denetim sonucu otomatik gelir
+→ hatalı / komisyonun bakacağı maddeler, gerekçeleriyle → 19, 20, 22 için "imzam ıslak" itirazı → süreç geçmişi.
+
+Backend adresi farklıysa `frontend/.env.local` içine `NEXT_PUBLIC_API_URL=...` (örnek: `frontend/.env.example`).
+Backend izinli kökenler: `STAJ_CORS_ORIGINS` (varsayılan `http://localhost:3000,http://127.0.0.1:3000`).
+
+Not: sahte EK-1'ler 2026 yaz stajı için hazırlandı; bugünün tarihiyle yüklenince 21. madde (zamanında teslim) hatalı çıkabilir.
+
 ## Testler
 ```bash
 cd backend && uv run pytest -q
+```
+```bash
+cd frontend && npm run lint && npm run build
 ```
 
 ## Yapı
@@ -87,4 +108,10 @@ backend/app/
   routers/        /auth, /applications uçları
   seed.py         demo kullanıcıları
 backend/tests/    dokümandaki örneklerle testler
+frontend/src/
+  lib/api.ts          backend istemcisi (token localStorage'da)
+  lib/labels.ts       durum / belge / karar etiketleri
+  components/Shell.tsx  oturum kontrolü, üst çubuk
+  app/giris/          giriş + öğrenci kaydı (KVKK)
+  app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, denetim, itiraz, geçmiş)
 ```

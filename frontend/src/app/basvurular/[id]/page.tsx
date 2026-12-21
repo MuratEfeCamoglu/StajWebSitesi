@@ -1,0 +1,263 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
+import { StatusBadge } from "@/components/StatusBadge";
+import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
+import { DOC, OBJECTABLE, STATUS, VERDICT, trDate } from "@/lib/labels";
+
+const POLL_MS = 3000;
+const POLL_MAX = 40;
+
+export default function BasvuruDetay() {
+  const { id } = useParams<{ id: string }>();
+  const appId = Number(id);
+  const [app, setApp] = useState<ApplicationDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+
+  const load = useCallback(() => api.get(appId).then(setApp).catch((e) => setError(e.message)), [appId]);
+  useEffect(() => { load(); }, [load]);
+
+  const waiting = (app ? awaitingAudit(app) : false) && tries < POLL_MAX;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => { setTries((n) => n + 1); load(); }, POLL_MS);
+    return () => clearTimeout(t);
+  }, [waiting, app, load]);
+
+  if (error && !app) return <ErrorNote message={error} />;
+  if (!app) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+
+  const required: DocType[] = app.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link href="/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Başvurularım</Link>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold tracking-tight">
+            {app.donem} yaz stajı <span className="font-normal text-stone-500">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
+          </h1>
+          <StatusBadge status={app.status} />
+        </div>
+      </div>
+
+      <ErrorNote message={error} />
+
+      <section aria-labelledby="belgeler">
+        <h2 id="belgeler" className="font-semibold">Belgeler</h2>
+        <ul className="mt-3 space-y-3">
+          {required.map((t) => (
+            <DocSlot key={t} app={app} type={t} onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
+          ))}
+        </ul>
+      </section>
+
+      <AuditSection app={app} waiting={waiting} onChange={setApp} />
+
+      <section aria-labelledby="gecmis">
+        <h2 id="gecmis" className="font-semibold">Süreç geçmişi</h2>
+        <ol className="mt-3 space-y-3 border-l border-stone-300 pl-5">
+          {[...app.history].reverse().map((h, i) => (
+            <li key={i} className="relative">
+              <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-stone-400" aria-hidden />
+              <p className="text-sm">
+                <span className="font-medium">{STATUS[h.new_status].label}</span>
+                <span className="ml-2 text-xs text-stone-500">{trDate(h.created_at)}</span>
+              </p>
+              {h.note && <p className="text-sm text-stone-600">{h.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+/** EK-1 yüklendi ama bu sürüm için henüz denetim sonucu yok ve hata notu düşülmedi. */
+function awaitingAudit(app: ApplicationDetail): boolean {
+  if (app.status !== "YUKLENDI") return false;
+  const ek1 = latest(app, "EK1");
+  if (!ek1 || app.son_denetim?.document_id === ek1.id) return false;
+  const last = app.history.at(-1)?.note ?? "";
+  return !last.startsWith("YZ ön denetimi yapılamadı");
+}
+
+function latest(app: ApplicationDetail, type: DocType) {
+  return app.documents.filter((d) => d.doc_type === type).sort((a, b) => b.version - a.version)[0];
+}
+
+function DocSlot({ app, type, onDone, onError }: {
+  app: ApplicationDetail; type: DocType;
+  onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const doc = latest(app, type);
+  const meta = DOC[type];
+
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    try {
+      onDone(await api.upload(app.id, type, file));
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <div className="min-w-0">
+        <p className="font-medium">{meta.label}</p>
+        {doc ? (
+          <p className="truncate text-xs text-stone-500">
+            {doc.original_name} · sürüm {doc.version} · {trDate(doc.uploaded_at)}
+          </p>
+        ) : (
+          <p className="text-xs text-amber-700">Eksik — {meta.hint}</p>
+        )}
+      </div>
+      <div className="flex gap-2">
+        {doc && (
+          <button className={btnGhost} onClick={() => api.openDocument(app.id, doc.id).catch((e) => onError(e.message))}>
+            Aç
+          </button>
+        )}
+        <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          {busy ? "Yükleniyor…" : doc ? "Yeni sürüm yükle" : "Yükle"}
+          <input type="file" accept={meta.accept} className="sr-only" onChange={upload} disabled={busy}
+                 aria-label={`${meta.label} yükle`} />
+        </label>
+      </div>
+    </li>
+  );
+}
+
+function AuditSection({ app, waiting, onChange }: {
+  app: ApplicationDetail; waiting: boolean; onChange: (a: ApplicationDetail) => void;
+}) {
+  const run = app.son_denetim;
+  if (waiting) {
+    return (
+      <section className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" aria-live="polite">
+        EK-1 ön denetimden geçiyor… Sayfa kendini yenileyecek.
+      </section>
+    );
+  }
+  if (!run) return null;
+
+  const hatali = run.results.filter((r) => r.verdict === "yanlış");
+  const belirsiz = run.results.filter((r) => r.verdict === "belirsiz");
+  const itirazli = new Set(app.itirazlar.filter((o) => o.run_id === run.id).map((o) => o.rule_no));
+
+  return (
+    <section aria-labelledby="denetim" className="space-y-4">
+      <div className="flex items-baseline justify-between">
+        <h2 id="denetim" className="font-semibold">Ön denetim sonucu</h2>
+        <span className="text-xs text-stone-500">{trDate(run.created_at)}</span>
+      </div>
+
+      {hatali.length === 0 ? (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          Hatalı madde bulunmadı.{belirsiz.length > 0 && ` ${belirsiz.length} maddeye komisyon bakacak.`}
+        </p>
+      ) : (
+        <div className="rounded-lg border border-rose-200 bg-white">
+          <p className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-900">
+            Düzeltmeniz gereken {hatali.length} madde — düzeltip EK-1&apos;in yeni sürümünü yükleyin.
+          </p>
+          <ul className="divide-y divide-stone-100">
+            {hatali.map((r) => (
+              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} onChange={onChange} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {belirsiz.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-white">
+          <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900">
+            Komisyonun elle bakacağı maddeler (sizden işlem beklenmiyor)
+          </p>
+          <ul className="divide-y divide-stone-100">
+            {belirsiz.map((r) => (
+              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} onChange={onChange} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <details className="rounded-lg border border-stone-200 bg-white">
+        <summary className="cursor-pointer px-4 py-2 text-sm text-stone-700">Tüm maddeler ({run.results.length})</summary>
+        <table className="w-full text-left text-sm">
+          <tbody className="divide-y divide-stone-100">
+            {run.results.map((r) => (
+              <tr key={r.rule_no}>
+                <td className="w-10 px-4 py-2 align-top tabular-nums text-stone-500">{r.rule_no}</td>
+                <td className="py-2 pr-4 align-top">{r.title}</td>
+                <td className={`whitespace-nowrap py-2 pr-4 align-top font-medium ${VERDICT[r.verdict].tone}`}>
+                  {VERDICT[r.verdict].label}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}
+
+function RuleRow({ appId, r, objected, onChange }: {
+  appId: number; r: RuleResult; objected: boolean; onChange: (a: ApplicationDetail) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canObject = OBJECTABLE.has(r.rule_no) && !objected;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await api.object(appId, r.rule_no, text.trim()));
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="px-4 py-3 text-sm">
+      <p className="font-medium">
+        <span className="mr-2 tabular-nums text-stone-400">{r.rule_no}.</span>{r.title}
+      </p>
+      {r.reason && <p className="mt-0.5 text-stone-600">{r.reason}</p>}
+      {objected && <p className="mt-1 text-xs font-medium text-sky-800">İtiraz edildi — komisyon belgeyi inceleyecek.</p>}
+      {canObject && !open && (
+        <button className="mt-2 text-xs font-medium text-stone-700 underline underline-offset-4" onClick={() => setOpen(true)}>
+          İmza/kaşe ıslak, itiraz et
+        </button>
+      )}
+      {canObject && open && (
+        <form onSubmit={submit} className="mt-2 space-y-2">
+          <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2}
+                    className={input} placeholder="Kısa açıklama (isteğe bağlı)" aria-label="İtiraz açıklaması" />
+          <ErrorNote message={error} />
+          <div className="flex gap-2">
+            <button className={btn} disabled={busy}>İtirazı gönder</button>
+            <button type="button" className={btnGhost} onClick={() => setOpen(false)}>Vazgeç</button>
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}

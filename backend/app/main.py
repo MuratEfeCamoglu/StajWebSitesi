@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from . import config
 from .db import init_db
 from .routers import applications, auth
 
@@ -15,9 +17,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Dijital Staj Otomasyonu",
     description="Ders projesi — yalnız sahte verilerle kullanın.",
-    version="0.2.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(auth.router)
 app.include_router(applications.router)
 

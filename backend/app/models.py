@@ -100,3 +100,15 @@ class AuditResultRecord(SQLModel, table=True):
     title: str
     verdict: str
     reason: str
+
+
+class Objection(SQLModel, table=True):
+    """Öğrencinin "imzam/kaşem var" itirazı (madde 19, 20, 22). Komisyon Adım 5'te yanıtlar."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    application_id: int = Field(foreign_key="application.id", index=True)
+    run_id: int = Field(foreign_key="auditrun.id")
+    rule_no: int
+    aciklama: str
+    created_by: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=now)

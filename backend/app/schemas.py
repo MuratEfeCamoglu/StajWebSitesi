@@ -84,8 +84,22 @@ class ApplicationOut(BaseModel):
     updated_at: datetime
 
 
+class ObjectionIn(BaseModel):
+    rule_no: int = Field(examples=[20])
+    aciklama: str = Field(default="", max_length=500)
+
+
+class ObjectionOut(BaseModel):
+    id: int
+    run_id: int
+    rule_no: int
+    aciklama: str
+    created_at: datetime
+
+
 class ApplicationDetail(ApplicationOut):
     eksik_belgeler: list[DocType]
     documents: list[DocumentOut]
     history: list[HistoryOut]
     son_denetim: AuditRunOut | None
+    itirazlar: list[ObjectionOut]
