@@ -234,6 +234,18 @@ class ChatOut(BaseModel):
     soru_id: int | None = None      # bilinmiyor → komisyona iletilen sorunun kimliği
 
 
+class SssItem(BaseModel):
+    soru: str
+    cevap: str
+
+
+class BilgiOut(BaseModel):
+    """Herkese açık staj belgeleri: yönerge maddeleri + sık sorulan sorular."""
+    yonerge_baslik: str
+    yonerge: list[str]
+    sss: list[SssItem]
+
+
 class ChatQuestionOut(BaseModel):
     id: int
     soru: str

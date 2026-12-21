@@ -1,0 +1,146 @@
+# Sunum demosu — Dijital Staj Otomasyonu
+
+Süre: ~12 dk. API anahtarı gerekmez (sahte YZ sağlayıcı). Tüm veriler sahte.
+
+## 0. Hazırlık (sunumdan önce, bir kez)
+
+```bash
+cd backend && uv sync
+```
+```bash
+cd frontend && npm install
+```
+
+Temiz demo veritabanı (geliştirme `staj.db`'ne dokunmaz):
+```bash
+cd backend && rm -rf demo_data && mkdir demo_data
+```
+```bash
+cd backend && STAJ_DATABASE_URL=sqlite:///demo_data/staj.db STAJ_STORAGE_DIR=demo_data/storage uv run python -m app.seed
+```
+
+## 1. Sunucuları başlat (2 terminal)
+
+Terminal 1 — backend:
+```bash
+cd backend && STAJ_DATABASE_URL=sqlite:///demo_data/staj.db STAJ_STORAGE_DIR=demo_data/storage STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1 STAJ_DEMO_TODAY=2026-07-01 uv run uvicorn app.main:app
+```
+Terminal 2 — frontend:
+```bash
+cd frontend && npm run dev
+```
+
+### Windows PowerShell
+`VAR=değer komut` ve `&&` PowerShell'de çalışmaz. Değişkenler `$env:` ile, o terminal açık kaldıkça geçerli.
+
+Hazırlık (`backend` klasöründe):
+```powershell
+cd backend
+uv sync
+Remove-Item -Recurse -Force demo_data -ErrorAction SilentlyContinue
+New-Item -ItemType Directory demo_data
+$env:STAJ_DATABASE_URL = "sqlite:///demo_data/staj.db"
+$env:STAJ_STORAGE_DIR = "demo_data/storage"
+uv run python -m app.seed
+```
+Terminal 1 — backend (aynı terminalde devam edilebilir):
+```powershell
+$env:STAJ_DATABASE_URL = "sqlite:///demo_data/staj.db"
+$env:STAJ_STORAGE_DIR = "demo_data/storage"
+$env:STAJ_LLM_PROVIDER = "fake"
+$env:STAJ_FAKE_DIR = "data/fake_ek1"
+$env:STAJ_DEMO_TODAY = "2026-07-01"
+uv run uvicorn app.main:app
+```
+Terminal 2 — frontend (proje kökünden):
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+`STAJ_DEMO_TODAY=2026-07-01` neden: sahte EK-1'ler 2026 yazı için. Bugünün tarihiyle yüklenince 21. madde
+("staj başlangıcından 20 gün önce teslim") her belgede hatalı çıkar. Bu değişken denetimde yükleme tarihini sabitler.
+
+## 2. Tarayıcı düzeni
+
+Token `localStorage`'da: aynı adreste iki rol aynı anda açılamaz. İki ayrı köken kullan:
+
+| Pencere | Adres | Rol |
+|---|---|---|
+| A (normal) | http://localhost:3000 | öğrenciler |
+| B (gizli pencere) | http://127.0.0.1:3000 | komisyon / danışman |
+
+Giriş sayfası tek sayfa: solda giriş + **Demo hızlı giriş** (**Komisyon olarak gir** / **Danışman olarak gir**),
+sağda **Staj belgeleri** (yönerge + sık sorulan sorular, oturum gerekmez).
+Hesaplar elle de girilebilir: `komisyon@ornek.edu.tr`, `danisman@ornek.edu.tr` — parola `demo1234`.
+Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme penceresinde bu klasörleri yer imine ekle).
+
+## 3. Senaryo
+
+### Sahne 1 — Öğrenci kaydı ve temiz başvuru (A)
+1. **Kayıt ol**: Ayşe Yılmaz, `ayse@ornek.com`, öğrenci no `202213709001`, parola `demo1234`, KVKK kutusu.
+   - Söyle: KVKK onayı zorunlu; öğrenci no `YYYY13709NNN` biçimi denetleniyor.
+2. **Yeni başvuru**: dönem `2025-26`, ücretsiz → **Başvuru başlat**.
+3. EK-1 yükle: `01_gecerli_ilk_surum.pdf`.
+4. Birkaç saniye → durum **Ön denetim uygun**, 25 maddenin hepsi doğru.
+   - Söyle: 18 madde kodla (kural motoru), 7 madde YZ ile (imza, kaşe, form sürümü…).
+
+### Sahne 2 — Hatalı belge, itiraz, düzeltme (A → B → A)
+1. A'da **çıkış** → yeni öğrenci: Mehmet Demir, `mehmet@ornek.com`, `202213709002`.
+2. Başvuru → EK-1: `11_yetkili_imza_yok.pdf` → **Ön denetim hatalı**, 20. madde yanlış + gerekçe.
+3. 20. maddede **İmza/kaşe ıslak, itiraz et** → açıklama "İmza ıslak" → **İtirazı gönder**.
+4. B'de **Komisyon olarak gir** → **Başvurular** → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
+5. Detay: solda PDF, sağda kurallar + öğrenci itirazı. Not: "Yetkili imzası eksik" → **Düzeltme iste**.
+6. A'da Mehmet: durum **Düzeltme istendi**, komisyon notu görünür. **Yeni sürüm yükle**: `02_gecerli_guncel_surum.pdf`
+   → **Ön denetim uygun**.
+   - Söyle: e-posta/Telegram bildirimi gitti (bkz. Sahne 7).
+
+### Sahne 3 — Komisyon onayı ve staj bürosu (B)
+1. Önce **Ayarlar** → büro e-postası `buro@ornek.edu.tr` → **Kaydet**.
+2. Ayşe ve Mehmet detayında **Onayla**.
+3. **Başvurular** → *Büroya gönderilecek* → **Tümünü seç** → **Seçilenleri büroya gönder (2)**.
+4. **Büro gönderimleri** → Excel'i **İndir**, aç: öğrenci no, ad, TC, firma, tarihler, gün sayısı.
+5. *Büroda* sekmesi → Ayşe → **Onay belgesi yükle**: `fake_defter/sicil_fisi.pdf` (temsilî imzalı belge) → **Okul onayı verildi**.
+   - Söyle: öğrenciye "e-Devlet'ten sigorta girişini kontrol et" hatırlatması gider.
+
+### Sahne 4 — Staj defteri ve YZ özeti (A → B → A)
+1. A'da Ayşe girişi → başvuru → **Staj defteri yükle**: `defter_sorunlu.pdf`.
+2. B'de Ayşe detayı → defter özeti: 6 sayfa, **3. sayfa boş**, **5. sayfa 4.'nün tekrarı** dikkat notları.
+3. 3 ve 5'i işaretle, not "3 boş, 5 tekrar" → **Seçili sayfaları reddet (2)**.
+4. A'da Ayşe: "Defterinizde düzeltme istendi" → **Düzeltilmiş sayfaları yükle**: `defter_duzeltme.pdf`.
+   - Söyle: yalnız 2 sayfa yüklendi; sistem defterin yerine yerleştirip yeni sürüm üretti.
+
+### Sahne 5 — Final ve danışman (B)
+1. Ayşe detayı → **Sicil fişi yükle**: `sicil_fisi.pdf` (öğrenci bu belgeyi görmez).
+2. **Final onay ve aktar** → durum **Tamamlandı**.
+3. Çıkış → **Danışman olarak gir** → **Tamamlanan stajlar**: Ayşe satırı; dönem seç → Excel.
+   - Söyle: danışman başvuru ayrıntısını göremez (rol kısıtı, API 403 döner).
+
+### Sahne 6 — Chatbot (A → B → A)
+A'da öğrenci ekranı, sağ alt **Soru sor**:
+
+| Soru | Beklenen |
+|---|---|
+| Staj kaç iş günü olmalı? | yönergeden yanıt: 20 iş günü |
+| 15.07.2026 ile 21.07.2026 arası kaç iş günü? | 4 iş günü (kural motorunun iş günü fonksiyonu) |
+| Yarın hava nasıl olacak? | "Bu konu dışı…" |
+| Staj yerim yurt dışında olursa vize masrafını kim karşılar? | "komisyona iletildi" |
+
+B'de komisyon → **Öğrenci soruları** → yanıt yaz, **Chatbot bilgi kaynağına ekle** → **Yanıtla ve bildir**.
+A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekrar sor → artık chatbot yanıtlar.
+Çıkış yapınca giriş sayfasındaki **Sık sorulan sorular** listesinde yeni soru da görünür.
+
+### Sahne 7 — Bildirimler (kanıt)
+- A'da **Bildirimler** sayfası: tüm durum mesajları listede.
+- SMTP / Telegram token'ı yokken iletiler dosyaya yazılır; sunumda klasörü aç:
+  `backend/demo_data/storage/outbox/*.eml` ve `backend/demo_data/storage/outbox/telegram/*.txt`.
+
+## 4. Yedek planlar
+- Ekran takılırsa: Swagger http://127.0.0.1:8000/docs (sağ üstte **Authorize**).
+- Diğer hatalı örnekler (aynı akış, farklı madde): `08_kase_yapistirilmis` (19), `10_ogrenci_imza_yok` (22),
+  `12_gun_sayisi_25` (26), `03_ek1a_donem_ici` (0), `09_imza_seffaf_png` (20 → belirsiz, komisyon bakar).
+- Baştan almak için: sunucuyu durdur, `demo_data` klasörünü sil, Bölüm 0'daki son iki komutu tekrar çalıştır.
+  (PowerShell: Ctrl+C, sonra Hazırlık bloğundaki `Remove-Item` satırından itibaren tekrar.)
+- Gerçek Claude ile göstermek istersen: `STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=…` kısmını çıkar, `ANTHROPIC_API_KEY` ver
+  (ücretli, yavaş; sunumda sahte sağlayıcı önerilir).

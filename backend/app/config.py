@@ -1,6 +1,7 @@
 """Ayarlar: ortam değişkenlerinden okunur, yoksa lokal varsayılanlar."""
 
 import os
+from datetime import date
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,3 +28,10 @@ MAX_DEFTER_BYTES = int(os.getenv("STAJ_MAX_DEFTER_MB", "30")) * 1024 * 1024  # ~
 def ai_auto() -> bool:
     """EK-1 yüklenince YZ ön denetimi arka planda kendiliğinden çalışsın mı? (STAJ_AI_AUTO=0 kapatır)"""
     return os.getenv("STAJ_AI_AUTO", "1") != "0"
+
+
+def audit_date(uploaded: date) -> date:
+    """Denetimde kullanılan yükleme tarihi. STAJ_DEMO_TODAY=YYYY-MM-DD sahte EK-1'lerle sunum içindir
+    (21. madde: belge staj başlangıcından 20 gün önce yüklenmeli; sahte belgeler 2026 yazı için)."""
+    demo = os.getenv("STAJ_DEMO_TODAY", "")
+    return date.fromisoformat(demo) if demo else uploaded

@@ -1,7 +1,7 @@
 # Geçmiş soru-cevaplar (SAHTE — ders projesi örneği)
 
 S: Staj kaç iş günü olmalı?
-C: Zorunlu yaz stajı 30 iş günüdür. Cumartesi çalışılıyorsa cumartesiler de sayılır; bayramlar sayılmaz.
+C: Zorunlu yaz stajı 20 iş günüdür. Cumartesi çalışılıyorsa cumartesiler de sayılır; bayramlar sayılmaz.
 
 S: Sigorta girişim yapılmadan staja başlayabilir miyim?
 C: Hayır. Sigorta girişi staj bürosu tarafından yapılır; işe başlamadan e-Devlet'ten girişinizi kontrol edin.

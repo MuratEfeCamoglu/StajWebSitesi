@@ -1,15 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ErrorNote, btn, input } from "@/components/Shell";
-import { api, homeFor, token } from "@/lib/api";
+import { api, homeFor, token, type Bilgi, type Role } from "@/lib/api";
+
+// Ders projesi: seed ile gelen demo hesapları (app/seed.py).
+const DEMO: { role: Role; label: string; email: string }[] = [
+  { role: "komisyon", label: "Komisyon", email: "komisyon@ornek.edu.tr" },
+  { role: "danisman", label: "Danışman", email: "danisman@ornek.edu.tr" },
+];
+const DEMO_PASSWORD = "demo1234";
 
 export default function GirisPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bilgi, setBilgi] = useState<Bilgi | null>(null);
+  const [bilgiError, setBilgiError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.bilgi().then(setBilgi, (err: Error) => setBilgiError(err.message));
+  }, []);
+
+  async function quickLogin(email: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api.login(email, DEMO_PASSWORD);
+      token.set(res.token);
+      router.replace(homeFor(res.role));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,7 +62,8 @@ export default function GirisPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-12">
+    <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-5 py-12 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+     <section>
       <h1 className="text-2xl font-semibold tracking-tight">Staj Otomasyonu</h1>
       <p className="mt-1 text-sm text-stone-500">Ders projesi — yalnız sahte verilerle kullanın.</p>
 
@@ -79,6 +107,47 @@ export default function GirisPage() {
           {busy ? "Bekleyin…" : mode === "giris" ? "Giriş yap" : "Kayıt ol"}
         </button>
       </form>
+
+      <div className="mt-8 rounded-md border border-dashed border-stone-300 p-4">
+        <p className="text-sm font-medium text-stone-700">Demo hızlı giriş</p>
+        <p className="mt-0.5 text-xs text-stone-500">Hazır hesaplar, parola {DEMO_PASSWORD}. Öğrenci için yukarıdan kayıt olun.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {DEMO.map((d) => (
+            <button key={d.role} type="button" disabled={busy} onClick={() => quickLogin(d.email)}
+                    className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 hover:bg-stone-50 disabled:opacity-50">
+              {d.label} olarak gir
+            </button>
+          ))}
+        </div>
+      </div>
+     </section>
+
+     <section aria-labelledby="belgeler" className="space-y-8">
+      <h2 id="belgeler" className="text-xl font-semibold tracking-tight">Staj belgeleri</h2>
+      {bilgiError && <ErrorNote message={bilgiError} />}
+      {!bilgi && !bilgiError && <p className="text-sm text-stone-500">Yükleniyor…</p>}
+      {bilgi && (
+        <>
+          <div>
+            <h3 className="font-medium text-stone-900">{bilgi.yonerge_baslik}</h3>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-stone-700">
+              {bilgi.yonerge.map((m, i) => <li key={i}>{m}</li>)}
+            </ol>
+          </div>
+          <div>
+            <h3 className="font-medium text-stone-900">Sık sorulan sorular</h3>
+            <div className="mt-3 divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+              {bilgi.sss.map((q, i) => (
+                <details key={i} className="group px-4 py-3">
+                  <summary className="cursor-pointer text-sm font-medium text-stone-800">{q.soru}</summary>
+                  <p className="mt-2 text-sm text-stone-600">{q.cevap}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+     </section>
     </main>
   );
 }
