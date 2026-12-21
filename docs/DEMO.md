@@ -30,6 +30,35 @@ Terminal 2 — frontend:
 cd frontend && npm run dev
 ```
 
+### Windows PowerShell
+`VAR=değer komut` ve `&&` PowerShell'de çalışmaz. Değişkenler `$env:` ile, o terminal açık kaldıkça geçerli.
+
+Hazırlık (`backend` klasöründe):
+```powershell
+cd backend
+uv sync
+Remove-Item -Recurse -Force demo_data -ErrorAction SilentlyContinue
+New-Item -ItemType Directory demo_data
+$env:STAJ_DATABASE_URL = "sqlite:///demo_data/staj.db"
+$env:STAJ_STORAGE_DIR = "demo_data/storage"
+uv run python -m app.seed
+```
+Terminal 1 — backend (aynı terminalde devam edilebilir):
+```powershell
+$env:STAJ_DATABASE_URL = "sqlite:///demo_data/staj.db"
+$env:STAJ_STORAGE_DIR = "demo_data/storage"
+$env:STAJ_LLM_PROVIDER = "fake"
+$env:STAJ_FAKE_DIR = "data/fake_ek1"
+$env:STAJ_DEMO_TODAY = "2026-07-01"
+uv run uvicorn app.main:app
+```
+Terminal 2 — frontend (proje kökünden):
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
 `STAJ_DEMO_TODAY=2026-07-01` neden: sahte EK-1'ler 2026 yazı için. Bugünün tarihiyle yüklenince 21. madde
 ("staj başlangıcından 20 gün önce teslim") her belgede hatalı çıkar. Bu değişken denetimde yükleme tarihini sabitler.
 
@@ -109,5 +138,6 @@ A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekr
 - Diğer hatalı örnekler (aynı akış, farklı madde): `08_kase_yapistirilmis` (19), `10_ogrenci_imza_yok` (22),
   `12_gun_sayisi_25` (26), `03_ek1a_donem_ici` (0), `09_imza_seffaf_png` (20 → belirsiz, komisyon bakar).
 - Baştan almak için: sunucuyu durdur, `demo_data` klasörünü sil, Bölüm 0'daki son iki komutu tekrar çalıştır.
+  (PowerShell: Ctrl+C, sonra Hazırlık bloğundaki `Remove-Item` satırından itibaren tekrar.)
 - Gerçek Claude ile göstermek istersen: `STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=…` kısmını çıkar, `ANTHROPIC_API_KEY` ver
   (ücretli, yavaş; sunumda sahte sağlayıcı önerilir).
