@@ -142,3 +142,13 @@ def test_claude_bot_tool_loop(monkeypatch):
     assert c.tur == "cevap" and c.yanit == "4 iş günü." and len(calls) == 2
     assert "Geçmiş soru-cevaplar" in calls[0]["system"] and "2025-26" in calls[0]["system"]
     assert calls[0]["tools"][0]["name"] == "is_gunu_say"
+
+
+def test_bilgi_public_includes_added_sss(client):
+    n = len(client.get("/bilgi").json()["sss"])
+    h = register(client)
+    q = ask(client, h, "Yurt dışında yapılan staj kabul ediliyor mu?")
+    kh = login(client, **KOM)
+    client.post(f"/chat/sorular/{q['soru_id']}/yanit", json={"yanit": "Evet, kabul edilir.", "sss_ekle": True}, headers=kh)
+    sss = client.get("/bilgi").json()["sss"]
+    assert len(sss) == n + 1 and sss[-1]["yanit"] == "Evet, kabul edilir."

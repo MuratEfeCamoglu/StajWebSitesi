@@ -173,7 +173,7 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         if app.status not in REVIEWABLE:
             return  # komisyon bu arada karar verdi
         try:
-            res = run_ai_audit(Path(doc.stored_path).read_bytes(), doc.uploaded_at.date(), extractor)
+            res = run_ai_audit(Path(doc.stored_path).read_bytes(), config.audit_date(doc.uploaded_at.date()), extractor)
         except Exception as e:  # noqa: BLE001 - YZ hatası yüklemeyi bozmamalı
             msg = str(e) if isinstance(e, ExtractionError) else f"{type(e).__name__}: {e}"
             transition(session, app, AppStatus.YUKLENDI, actor, f"YZ ön denetimi yapılamadı: {msg}")
@@ -337,7 +337,7 @@ def manual_audit(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Bilinmeyen alanlar: {sorted(unknown)}")
     ek1_fields = EK1Fields(**fields)
 
-    ctx = AuditContext(upload_date=yukleme_tarihi or ek1.uploaded_at.date())
+    ctx = AuditContext(upload_date=yukleme_tarihi or config.audit_date(ek1.uploaded_at.date()))
     results = evaluate_all(ek1_fields, ctx)
 
     run = save_run(session, app, ek1, "manuel", asdict(ek1_fields), results, user)
@@ -359,7 +359,7 @@ def ai_audit(
     if ek1 is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Önce EK-1 yüklenmeli.")
     try:
-        res = run_ai_audit(Path(ek1.stored_path).read_bytes(), yukleme_tarihi or ek1.uploaded_at.date(), extractor)
+        res = run_ai_audit(Path(ek1.stored_path).read_bytes(), yukleme_tarihi or config.audit_date(ek1.uploaded_at.date()), extractor)
     except ExtractionError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"YZ ön denetimi yapılamadı: {e}") from e
     run = save_run(session, app, ek1, "yz", res.to_json_dict(), res.results, user)
