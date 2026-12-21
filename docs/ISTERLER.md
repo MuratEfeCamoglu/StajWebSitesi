@@ -1,0 +1,120 @@
+# Staj Otomasyonu — Hocanın İsterleri
+
+Kaynak: "İnternet Programlama staj uygulaması" ders ses kayıtları (1 ve 2).
+Senaryo: Hoca müşteri (staj komisyonu başkanı), öğrenciler yazılım firması. Bütçe 100.000 TL varsayımı.
+
+## 1. Problem
+- Bölümde yılda ~200–300 staj başvurusu, bölümde ~400 öğrenci.
+- Evraklar elden geliyor, çoğunda hata var → öğrenci firmaya tekrar gidiyor / kargoluyor.
+- Staj defterleri (~200 × 20 sayfa = ~4000 sayfa) detaylı okunamıyor.
+- Sicil fişleri masada birikiyor, sonradan aranınca bulunamıyor.
+- Öğrenciler sürekli "stajım ne oldu?" diye soruyor.
+- Hedef: önce bölüm → fakülte → üniversite → ülke geneli (ölçeklenebilir olmalı).
+
+## 2. Genel ilke
+- Tüm süreç tek online sistem üzerinden: öğrenci her şeyi sisteme girer, komisyon her şeyi oradan takip eder.
+- Evraklar taratılıp yüklenir; orijinal evrak sadece gerekirse istenir.
+- Dijital kayıt kalıcı olmalı (sonradan arama/kontrol).
+- KVKK'ya uygun saklama ve işleme (açık rıza / "verilerimin işlenmesine onay veriyorum").
+
+## 3. Roller
+| Rol | Ne yapar |
+|---|---|
+| Öğrenci | Başvuru, evrak yükleme, defter yükleme, bildirim alma, chatbot'a soru |
+| Staj komisyonu (hoca) | Evrak kontrol/onay/red, toplu gönderim, defter/fiş inceleme, aktarım, chatbot cevaplarını düzeltme |
+| Staj bürosu (fakülte) | Onaylı öğrenci listesini (Excel) mail ile alır, SGK girişini yapar |
+| Danışman | Aktarılan listeden bakıp OBS'ye not girer |
+
+## 4. İş akışı
+
+### 4.1 Başvuru
+1. Staj yönergesi/yönetmeliğine uygun staj (yönerge fakülte/bölüm sayfasında).
+2. Öğrenci ad, soyad vb. bilgilerle başvurur, evrak yükler:
+   - Ücretsiz staj: staj başvuru evrağı (EK-1) + Excel dosyası.
+   - Ücretli staj: + EK-2 formu (toplam 3 evrak).
+3. YZ ön denetim (bkz. §5.1). Hata varsa başvuruyu doğrudan kabul etmesin, "şurada imza eksik" desin.
+   Öğrenci "imzam tam, sen göremiyorsun" derse yine gönderebilsin, ama kontrol yapılmış olsun.
+4. Komisyon evrakları kontrol edip onaylar / reddeder.
+5. Öğrenci sonucu hemen görür + bildirim:
+   - "Staj evraklarınız doğru olarak onaylanmıştır."
+   - "Staj evraklarınızda eksiklikler tespit edilmiştir. Staj başvuru evrağını tekrar yükleyiniz."
+6. Öğrenci düzeltip tekrar yükler.
+
+### 4.2 Staj bürosuna toplu gönderim
+1. Komisyon onaylı, hatasız bekleyen öğrencileri işaretler (ör. 10–20 kişi).
+2. Tek tıkla hepsi tek Excel dosyasında staj bürosuna mail ile gider (tek tek değil).
+3. Staj bürosu mail adresi ayarlardan değiştirilebilir; gönderim yöntemi ileride değişebilir.
+4. Gönderim sonrası öğrenciye bildirim + web'de görünür durum.
+5. Komisyon imzalı/taranmış onay belgesini öğrenciye geri gönderir ("okul onayladı" — firmaya gösterilir).
+6. Öğrenci e-Devlet'ten işe giriş bildirgesini kontrol eder, sigorta yapıldıysa staja başlar.
+
+### 4.3 Staj sonrası
+1. **Staj defteri:** öğrenci taratıp sisteme yükler.
+   - YZ ile özet çıkarılır.
+   - Komisyon "bu sayfaları kabul etmiyorum, yeniden yükle" diyebilir.
+2. **Staj sicil fişi:** mühürlü zarfta elden gelir; komisyon tarayıp sisteme yükleyebilir (kayıt dursun).
+3. Eksiklik varsa geri bildirim → öğrenci yenisini yükler.
+4. Komisyon "staj onaylandı" diye işaretler → **Aktar**.
+5. Aktar: danışmanların gördüğü online listeye (şu an online Excel) yazılır:
+   ad, soyad, numara, başlama tarihi, bitiş tarihi, firma adı.
+6. Öğrenciye bildirim: "Staj süreciniz staj komisyonu tarafından tamamlanmıştır. Danışmanınızın not girişi beklenmektedir."
+7. Komisyonun işi burada biter; danışman OBS'ye not girer.
+
+## 5. Yapay zeka
+
+### 5.1 Başvuru evrağı denetimi
+- Evrakta kontrol edilecek **23–24 madde** var (hoca listesini ayrıca okuyacak). Örnekler:
+  - Tarihlerin doğruluğu
+  - İmza (ıslak imza şartı?) / kaşe varlığı
+  - Telefon numarası, TC kimlik no doğruluğu
+  - Yüklenen formun **güncel** staj başvuru formu olması (5 yıllık eski form, LibreOffice'te bozulmuş sayfa vb. yakalanmalı)
+  - Elle mi bilgisayarla mı doldurulduğu
+- Hatalıysa öğrenciye geri göndersin.
+
+### 5.2 Staj defteri özeti
+- Taranmış defterin özeti ve değerlendirmesi.
+
+### 5.3 Sicil fişi değerlendirmesi
+- Başvuru + sicil fişi + defter birlikte otomasyon içinde değerlendirilsin.
+
+### 5.4 Model seçimi / KVKK kısıtı
+- Ticari işte bulut LLM (Claude, Gemini, ChatGPT) KVKK açısından **yasak** (kişisel veri yurtdışına çıkar).
+  - Ders projesinde şimdilik bulut model kullanılabilir.
+- Müşteriye sunulacak alternatifler:
+  1. **On-prem yerel model** — donanım maliyeti (ör. RTX 5090 24 GB ~400–500 bin TL, bütçeyi aşar); daha küçük GPU yeter mi araştırılmalı.
+  2. **Türkiye'deki GPU servisleri** — aylık / kullanım başına ücret.
+  3. **Klasik OCR + görüntü işleme** — ucuz ama başarım düşük.
+- Bulut model kullanılırsa kullanım bazlı aylık faturalama gerekir.
+
+## 6. Bildirimler
+- Kanal kullanıcı tarafından seçilebilir: e-posta, Telegram (WhatsApp da anıldı), sistem içi bildirim çubuğu.
+- Mobil uygulama ya da PWA olabilir (tercih bize kalmış).
+- Her durum değişiminde öğrenciye bildirim.
+
+## 7. Staj chatbot'u (soru-cevap)
+- Ekranın **sağ altında** duran chat.
+- Kaynaklar: staj yönergeleri, bölüm sayfasındaki kurallar, daha önce sorulmuş sorular ve komisyonun cevapları
+  (hoca önümüzdeki hafta paylaşacak).
+- **Akademik takvimi takip etmeli:** resmi tatiller + takvime göre öğrencinin staj yapabileceği tarihleri doğru hesaplamalı (tarih uydurmamalı).
+- Sadece staj konuları; konu dışı (ör. e-posta sorunları) → "bu konu dışı" deyip kapatsın.
+- Uydurma yapmamalı; cevabı yoksa söylesin.
+- Yeni / cevaplanamayan soru → komisyona bildirim düşer → komisyon cevaplar → öğrenciye "sorunuz cevaplanmıştır" bildirimi.
+- Komisyon chatbot cevaplarını sonradan inceler:
+  - Doğruysa tikler → öğrenciye "size verilen yanıt doğrudur" bildirimi.
+  - Yanlışsa düzeltir; düzeltme sonraki benzer sorularda kullanılır.
+- Benzer soruları gruplamalı (aynı dönem 5 benzer soruyu tek tek cevaplamak zor).
+
+## 8. Yöntem / proje süreci (hocanın anlattığı)
+1. Toplantı başında not: tarih, kiminle, konu (sonradan YZ çıktıları karışmasın diye).
+2. Talebi anla → değerlendir.
+3. **Proof of concept:** gizlilik sözleşmesi (NDA) sonrası 8–10 örnek evrak iste (özellikle zor okunan, kaşesi belirsiz, eksik olanlar); 3–5 defter, 3–5 sicil fişi. Ön çalışma ile çözülebilirliği test et, sonra işe gir/girme kararı.
+4. Müşteriyi yönlendir, onun istediğinden daha iyi alternatifler sun (ör. "defter fotoğrafı çekilsin" yerine "öğrenci taratıp yüklesin").
+
+## 9. Ödev / teslim
+- Bu hafta + önümüzdeki hafta sistemi geliştir, **YZ kısımları dahil**.
+- Sahte staj evrakları hazırlanabilir (gerçek formlar bölüm sayfasında).
+- Önümüzdeki hafta: kullanılan teknolojiler belirlenecek ("nedir, nerede kullanılır") → konusu belli bir sınav yapılacak.
+- Hoca paylaşacak: geçmiş soru-cevaplar + staj yönergeleri (chatbot kaynağı), 24 maddelik kontrol listesi.
+
+## 10. Kapsam dışı / sadece tartışma
+- e-Devlet entegrasyonu, firma doğrulama (sanayi gazetesi, SGK hizmet dökümü, diploma) — hocanın ideal sistem görüşü, isterde değil.
