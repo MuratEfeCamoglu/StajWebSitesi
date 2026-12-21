@@ -126,9 +126,9 @@ final aktarım + danışman listesi, e-posta/Telegram bildirimi, sağ altta chat
 
 | # | Eksik | İster | Kod durumu | Öncelik |
 |---|---|---|---|---|
-| 1 | Chatbot'un **kendi verdiği** yanıtları komisyon inceleyemiyor | §7: "cevaplara bakacağım, tikleyeceğim → 'size verilen yanıt doğrudur'" | `POST /chat` `tur=cevap` olunca hiçbir şey kaydedilmiyor; `ChatQuestion` yalnız cevaplanamayanları tutuyor | Yüksek |
-| 2 | "Yanıt doğrudur" onayı + bildirimi yok | §7 | yalnız yanıtla/düzelt var (`/chat/sorular/{id}/yanit`) | Yüksek |
-| 3 | Yeni soru gelince komisyona bildirim yok | §7: "bana bildirim düşürecek" | soru kuyruğa düşüyor ama `queue_user` komisyona çağrılmıyor | Orta |
+| 1 | ~~Chatbot'un **kendi verdiği** yanıtları komisyon inceleyemiyor~~ | §7 | **Yapıldı:** bot yanıtları `ChatQuestion(bot=True)` olarak kaydediliyor; komisyon → "Chatbot yanıtları" sekmesi (`GET /chat/sorular?durum=inceleme`) | — |
+| 2 | ~~"Yanıt doğrudur" onayı + bildirimi yok~~ | §7 | **Yapıldı:** `POST /chat/sorular/{id}/onayla` → öğrenciye "Size verilen yanıt doğrudur"; yanlışsa düzelt (+bilgi kaynağına ekle) → "Sorunuzun yanıtı düzeltildi" | — |
+| 3 | ~~Yeni soru gelince komisyona bildirim yok~~ | §7 | **Yapıldı:** yanıtlanamayan soru tüm komisyon üyelerine `CHAT_SORU` bildirimi | — |
 | 4 | Benzer soruları gruplama yok | §7: aynı dönem 5 benzer soruyu tek tek cevaplamak zor | kuyruk düz liste | Orta |
 | 5 | Akademik takvim kodda sabit | §7: "akademik takvimi takip etsin", kurallar değişince | `audit/calendar.py` sabit tarihler; 2026-27 bitişi `None`; panelden güncellenemiyor | Orta |
 | 6 | Sistem içi bildirim çubuğu / PWA yok | §6: bildirim çubuğu, mobil/PWA | yalnız "Bildirimler" sayfası; okunmamış sayacı, manifest/service worker yok | Düşük |

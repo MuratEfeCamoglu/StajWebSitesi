@@ -25,8 +25,10 @@ def test_demo_three_questions(client):
 
     unknown = ask(client, h, "Yurt dışında yapılan staj kabul ediliyor mu?")
     assert unknown["tur"] == "bilinmiyor" and unknown["soru_id"]
-    mine = client.get("/chat/sorularim", headers=h).json()
-    assert [q["soru"] for q in mine] == ["Yurt dışında yapılan staj kabul ediliyor mu?"] and mine[0]["yanit"] is None
+    mine = client.get("/chat/sorularim", headers=h).json()  # konu dışı kaydedilmez; bot yanıtı kaydedilir
+    assert [(q["soru"], q["bot"]) for q in mine] == [("Yurt dışında yapılan staj kabul ediliyor mu?", False),
+                                                     ("Staj kaç iş günü olmalı?", True)]
+    assert mine[0]["yanit"] is None and "20 iş günü" in mine[1]["yanit"]
 
 
 def test_workday_question_uses_rule_engine(client):
@@ -43,12 +45,14 @@ def test_commission_answers_and_student_notified(client):
 
     acik = client.get("/chat/sorular", headers=hk).json()
     assert [q["id"] for q in acik] == [qid] and acik[0]["ogrenci"]["ad_soyad"] == "Ayşe Yılmaz"
+    kn = client.get("/notifications", headers=hk).json()
+    assert kn[0]["event"] == "CHAT_SORU" and "Yurt dışında" in kn[0]["body"] and "Ayşe Yılmaz" in kn[0]["body"]
 
     r = client.post(f"/chat/sorular/{qid}/yanit", json={"yanit": "Evet, EK-1 aynı şekilde doldurulur.",
                                                          "sss_ekle": True}, headers=hk)
     assert r.status_code == 200 and r.json()["sss"] is True
     assert client.get("/chat/sorular", headers=hk).json() == []
-    assert [q["id"] for q in client.get("/chat/sorular?acik=false", headers=hk).json()] == [qid]
+    assert [q["id"] for q in client.get("/chat/sorular?durum=yanitlanan", headers=hk).json()] == [qid]
 
     notes = client.get("/notifications", headers=h).json()
     assert notes[0]["event"] == "CHAT_YANIT" and notes[0]["subject"] == "Sorunuz yanıtlandı"
@@ -63,6 +67,37 @@ def test_commission_answers_and_student_notified(client):
     assert client.get("/notifications", headers=h).json()[0]["subject"] == "Sorunuzun yanıtı düzeltildi"
 
 
+def test_commission_reviews_bot_answers(client):
+    h = register(client)
+    hk = login(client, **KOM)
+    ask(client, h, "Staj kaç iş günü olmalı?")
+    ask(client, h, "EK-1 formunu kim imzalar?")
+    assert client.get("/chat/sorular", headers=hk).json() == []  # bot yanıtları "yanıt bekleyen"de değil
+    assert client.get("/notifications", headers=hk).json() == []  # bot yanıtlayınca komisyona bildirim yok
+
+    inc = client.get("/chat/sorular?durum=inceleme", headers=hk).json()
+    assert [q["soru"] for q in inc] == ["EK-1 formunu kim imzalar?", "Staj kaç iş günü olmalı?"]
+    assert all(q["bot"] and q["yanit"] for q in inc)
+    ek1, gun = inc[0]["id"], inc[1]["id"]
+
+    # Doğru → onay + "yanıt doğrudur" bildirimi
+    r = client.post(f"/chat/sorular/{gun}/onayla", headers=hk)
+    assert r.status_code == 200 and r.json()["onaylandi_at"]
+    n = client.get("/notifications", headers=h).json()[0]
+    assert n["event"] == "CHAT_ONAY" and n["subject"] == "Size verilen yanıt doğrudur" and "20 iş günü" in n["body"]
+    assert client.post(f"/chat/sorular/{gun}/onayla", headers=hk).status_code == 409
+
+    # Yanlış → düzelt + bilgi kaynağına ekle; öğrenciye düzeltme bildirimi
+    r = client.post(f"/chat/sorular/{ek1}/yanit", json={"yanit": "Düzeltme: işyeri yetkilisi ıslak imza atar.",
+                                                       "sss_ekle": True}, headers=hk)
+    assert r.status_code == 200 and r.json()["sss"] is True
+    assert client.get("/notifications", headers=h).json()[0]["subject"] == "Sorunuzun yanıtı düzeltildi"
+
+    assert client.get("/chat/sorular?durum=inceleme", headers=hk).json() == []
+    assert {q["id"] for q in client.get("/chat/sorular?durum=yanitlanan", headers=hk).json()} == {gun, ek1}
+    assert client.get("/chat/sorular?durum=xyz", headers=hk).status_code == 422
+
+
 def test_roles_and_validation(client):
     h = register(client)
     hk = login(client, **KOM)
@@ -70,6 +105,8 @@ def test_roles_and_validation(client):
     assert client.get("/chat/sorular", headers=h).status_code == 403
     assert client.post("/chat", json={"soru": "   "}, headers=h).status_code == 422
     assert client.post("/chat/sorular/999/yanit", json={"yanit": "x"}, headers=hk).status_code == 404
+    assert client.post("/chat/sorular/999/onayla", headers=hk).status_code == 404
+    assert client.post("/chat/sorular/1/onayla", headers=h).status_code == 403
 
 
 def test_model_error_escalates(client, monkeypatch):

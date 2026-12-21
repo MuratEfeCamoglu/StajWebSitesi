@@ -38,7 +38,7 @@ export function ChatWidget() {
     try {
       const r = await api.ask(q);
       setMsgs((m) => [...m, { from: "bot", text: r.yanit, tur: r.tur }]);
-      if (r.soru_id) setAsked(await api.myQuestions());
+      if (r.tur !== "konu_disi") setAsked(await api.myQuestions());
     } catch (err) {
       setMsgs((m) => [...m, { from: "bot", text: (err as Error).message, tur: "bilinmiyor" }]);
     } finally {
@@ -73,13 +73,14 @@ export function ChatWidget() {
         {asked.length > 0 && (
           <details className="rounded-lg border border-stone-200 px-3 py-2 text-xs">
             <summary className="cursor-pointer font-medium text-stone-700">
-              Komisyona sorduklarım ({asked.filter((q) => q.yanit).length}/{asked.length} yanıtlandı)
+              Sorduklarım ({asked.filter((q) => q.yanit).length}/{asked.length} yanıtlandı)
             </summary>
             <ul className="mt-2 space-y-2">
               {asked.map((q) => (
                 <li key={q.id}>
                   <p className="text-stone-500">{q.soru}</p>
-                  <p className={q.yanit ? "text-stone-900" : "italic text-stone-400"}>{q.yanit ?? "Yanıt bekleniyor"}</p>
+                  <p className={q.yanit ? "text-stone-900" : "italic text-stone-400"}>{q.yanit ?? "Komisyon yanıtı bekleniyor"}</p>
+                  {q.onaylandi_at && <p className="text-emerald-700">✓ Komisyon bu yanıtın doğru olduğunu onayladı</p>}
                 </li>
               ))}
             </ul>

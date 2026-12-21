@@ -217,13 +217,16 @@ class Transfer(SQLModel, table=True):
 
 
 class ChatQuestion(SQLModel, table=True):
-    """Chatbot'un yanıtlayamadığı soru (Adım 8): komisyona düşer, komisyon yanıtlar/düzeltir."""
+    """Chatbot'a sorulan staj sorusu (Adım 8). bot=False: yanıtlanamadı, komisyona düştü.
+    bot=True: chatbot yanıtladı; komisyon inceler → onaylar ("yanıt doğrudur") ya da düzeltir."""
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     soru: str
     yanit: str | None = None
     sss: bool = False               # komisyon onayladı → chatbot bilgi kaynağına eklendi
+    bot: bool = False               # yanıtı chatbot verdi
+    onaylandi_at: datetime | None = None  # komisyon bot yanıtını doğru buldu
     answered_by: int | None = Field(default=None, foreign_key="user.id")
     created_at: datetime = Field(default_factory=now)
     answered_at: datetime | None = None

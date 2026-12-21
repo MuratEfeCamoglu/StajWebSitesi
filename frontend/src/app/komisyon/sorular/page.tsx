@@ -2,18 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
-import { api, type ChatQuestion } from "@/lib/api";
+import { api, type ChatQuestion, type QuestionFilter } from "@/lib/api";
 import { trDate } from "@/lib/labels";
 
-/** Chatbot'un yanıtlayamadığı sorular (Adım 8): komisyon yanıtlar/düzeltir, öğrenciye bildirim gider. */
+const TABS: [QuestionFilter, string][] = [["acik", "Yanıt bekleyen"], ["inceleme", "Chatbot yanıtları"], ["yanitlanan", "Yanıtlanan"]];
+const INFO: Record<QuestionFilter, string> = {
+  acik: "Chatbot'un yanıtlayamadığı sorular. Yanıtınız öğrenciye bildirim olarak gider.",
+  inceleme: "Chatbot'un kendi verdiği, henüz incelenmemiş yanıtlar. Doğruysa onaylayın (öğrenciye \"size verilen yanıt doğrudur\" bildirimi gider); yanlışsa düzeltin.",
+  yanitlanan: "Yanıtladığınız, onayladığınız ya da düzelttiğiniz sorular.",
+};
+
+/** Öğrenci soruları (Adım 8): yanıtlanamayanları yanıtla, chatbot yanıtlarını onayla/düzelt; öğrenciye bildirim gider. */
 export default function Sorular() {
-  const [acik, setAcik] = useState(true);
+  const [durum, setDurum] = useState<QuestionFilter>("acik");
   const [items, setItems] = useState<ChatQuestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api.chatQuestions(acik).then((r) => { setItems(r); setError(null); }).catch((e) => setError(e.message));
-  }, [acik]);
+    api.chatQuestions(durum).then((r) => { setItems(r); setError(null); }).catch((e) => setError(e.message));
+  }, [durum]);
   useEffect(load, [load]);
 
   return (
@@ -21,39 +28,38 @@ export default function Sorular() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight">Öğrenci soruları</h1>
         <div className="flex gap-2 text-sm" role="tablist">
-          {[true, false].map((v) => (
-            <button key={String(v)} role="tab" aria-selected={acik === v} onClick={() => setAcik(v)}
-                    className={acik === v ? btn : btnGhost}>
-              {v ? "Yanıt bekleyen" : "Yanıtlanan"}
+          {TABS.map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={durum === v} onClick={() => { setItems(null); setDurum(v); }}
+                    className={durum === v ? btn : btnGhost}>
+              {label}
             </button>
           ))}
         </div>
       </div>
       <p className="text-sm text-stone-500">
-        Chatbot&apos;un yanıtlayamadığı sorular. Yanıtınız öğrenciye bildirim olarak gider; &ldquo;bilgi kaynağına
-        ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra kendisi yanıtlar.
+        {INFO[durum]} &ldquo;Bilgi kaynağına ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra bu yanıtla
+        verir.
       </p>
       <ErrorNote message={error} />
       {items?.length === 0 && <p className="text-sm text-stone-500">Soru yok.</p>}
       <ul className="space-y-4">
-        {items?.map((q) => <QuestionCard key={q.id} q={q} onDone={load} />)}
+        {items?.map((q) => <QuestionCard key={q.id} q={q} review={durum === "inceleme"} onDone={load} />)}
       </ul>
     </div>
   );
 }
 
-function QuestionCard({ q, onDone }: { q: ChatQuestion; onDone: () => void }) {
+function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean; onDone: () => void }) {
   const [yanit, setYanit] = useState(q.yanit ?? "");
   const [sss, setSss] = useState(q.sss);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
-      await api.answerQuestion(q.id, yanit.trim(), sss);
+      await action();
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -68,7 +74,13 @@ function QuestionCard({ q, onDone }: { q: ChatQuestion; onDone: () => void }) {
         {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `· ${q.ogrenci.ogrenci_no}`} · {trDate(q.created_at)}
       </p>
       <p className="mt-1 font-medium">{q.soru}</p>
-      <form onSubmit={save} className="mt-3 space-y-2">
+      {q.bot && (
+        <p className="mt-1 text-xs text-stone-500">
+          Chatbot yanıtladı{q.onaylandi_at && " · onaylandı ✓"}
+        </p>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); run(() => api.answerQuestion(q.id, yanit.trim(), sss)); }}
+            className="mt-3 space-y-2">
         <label htmlFor={`yanit-${q.id}`} className="sr-only">Yanıt</label>
         <textarea id={`yanit-${q.id}`} value={yanit} onChange={(e) => setYanit(e.target.value)} rows={3}
                   maxLength={2000} required className={input} placeholder="Yanıtınız" />
@@ -77,7 +89,17 @@ function QuestionCard({ q, onDone }: { q: ChatQuestion; onDone: () => void }) {
             <input type="checkbox" checked={sss} onChange={(e) => setSss(e.target.checked)} />
             Chatbot bilgi kaynağına ekle
           </label>
-          <button disabled={busy || !yanit.trim()} className={btn}>{q.yanit ? "Düzelt ve bildir" : "Yanıtla ve bildir"}</button>
+          <div className="flex gap-2">
+            {review && (
+              <button type="button" disabled={busy} onClick={() => run(() => api.approveBotAnswer(q.id))} className={btn}>
+                Doğru, onayla
+              </button>
+            )}
+            <button disabled={busy || !yanit.trim() || (review && yanit.trim() === q.yanit)}
+                    className={review ? btnGhost : btn}>
+              {q.yanit ? "Düzelt ve bildir" : "Yanıtla ve bildir"}
+            </button>
+          </div>
         </div>
         <ErrorNote message={error} />
       </form>

@@ -239,6 +239,8 @@ class ChatQuestionOut(BaseModel):
     soru: str
     yanit: str | None
     sss: bool
+    bot: bool
+    onaylandi_at: datetime | None
     created_at: datetime
     answered_at: datetime | None
     ogrenci: StudentInfo | None = None

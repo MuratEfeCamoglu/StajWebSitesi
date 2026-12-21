@@ -58,8 +58,10 @@ export interface NotificationItem {
 }
 
 export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
+export type QuestionFilter = "acik" | "inceleme" | "yanitlanan";
 export interface ChatQuestion {
-  id: number; soru: string; yanit: string | null; sss: boolean; created_at: string; answered_at: string | null;
+  id: number; soru: string; yanit: string | null; sss: boolean; bot: boolean; onaylandi_at: string | null;
+  created_at: string; answered_at: string | null;
   ogrenci: StudentInfo | null;
 }
 
@@ -188,7 +190,8 @@ export const api = {
   // --- Chatbot (Adım 8) ---
   ask: (soru: string) => json<ChatReply>("/chat", { method: "POST", body: JSON.stringify({ soru }) }),
   myQuestions: () => json<ChatQuestion[]>("/chat/sorularim"),
-  chatQuestions: (acik: boolean) => json<ChatQuestion[]>(`/chat/sorular?acik=${acik}`),
+  chatQuestions: (durum: QuestionFilter) => json<ChatQuestion[]>(`/chat/sorular?durum=${durum}`),
+  approveBotAnswer: (id: number) => json<ChatQuestion>(`/chat/sorular/${id}/onayla`, { method: "POST" }),
   answerQuestion: (id: number, yanit: string, sss_ekle: boolean) =>
     json<ChatQuestion>(`/chat/sorular/${id}/yanit`, { method: "POST", body: JSON.stringify({ yanit, sss_ekle }) }),
 };

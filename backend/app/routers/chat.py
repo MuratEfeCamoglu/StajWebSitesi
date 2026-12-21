@@ -1,6 +1,9 @@
-"""Chatbot (Adım 8): öğrenci sorar; bilinmeyen soru komisyona düşer, komisyon yanıtlayınca öğrenciye bildirilir."""
+"""Chatbot (Adım 8): öğrenci sorar. Bilinmeyen soru komisyona düşer (komisyona bildirim), komisyon yanıtlayınca
+öğrenciye bildirilir. Chatbot'un verdiği yanıtlar da kaydedilir; komisyon onaylar ("yanıt doğrudur") ya da düzeltir."""
 
 from __future__ import annotations
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
@@ -39,12 +42,19 @@ def ask(body: ChatIn, user: User = Depends(ogrenci), session: Session = Depends(
         tur = "bilinmiyor"
     else:
         tur = c.tur
-        if tur == "cevap":
-            return ChatOut(tur=tur, yanit=c.yanit)
         if tur == "konu_disi":
             return ChatOut(tur=tur, yanit=KONU_DISI)
+        if tur == "cevap":  # komisyon sonradan inceleyebilsin diye kaydedilir
+            q = ChatQuestion(user_id=user.id, soru=soru, yanit=c.yanit, bot=True, answered_at=now())
+            session.add(q)
+            session.commit()
+            return ChatOut(tur=tur, yanit=c.yanit)
     q = ChatQuestion(user_id=user.id, soru=soru)
     session.add(q)
+    for k in session.exec(select(User).where(User.role == Role.KOMISYON)).all():
+        queue_user(session, k.id, "CHAT_SORU", "Chatbot'un yanıtlayamadığı yeni soru",
+                   f"{user.ad_soyad} ({user.ogrenci_no or user.email}) sordu: {soru}\n\n"
+                   "Yanıtlamak için: Komisyon → Öğrenci soruları → Yanıt bekleyen.")
     session.commit()
     return ChatOut(tur=tur, yanit=ILETILDI, soru_id=q.id)
 
@@ -56,11 +66,15 @@ def my_questions(user: User = Depends(ogrenci), session: Session = Depends(get_s
 
 
 @router.get("/sorular", response_model=list[ChatQuestionOut])
-def list_questions(acik: bool = True, _: User = Depends(komisyon), session: Session = Depends(get_session)):
-    """Komisyon: acik=true → yanıt bekleyenler; acik=false → yanıtlananlar (düzeltmek için)."""
-    cond = ChatQuestion.yanit == None if acik else ChatQuestion.yanit != None  # noqa: E711
+def list_questions(durum: Literal["acik", "inceleme", "yanitlanan"] = "acik", _: User = Depends(komisyon),
+                   session: Session = Depends(get_session)):
+    """Komisyon: acik → yanıt bekleyenler; inceleme → chatbot'un yanıtladığı, henüz incelenmemiş sorular;
+    yanitlanan → komisyonun yanıtladığı / onayladığı / düzelttiği sorular."""
+    cond = {"acik": ChatQuestion.yanit == None,  # noqa: E711
+            "inceleme": (ChatQuestion.bot == True) & (ChatQuestion.answered_by == None),  # noqa: E711,E712
+            "yanitlanan": ChatQuestion.answered_by != None}[durum]  # noqa: E711
     rows = session.exec(select(ChatQuestion, User).join(User, User.id == ChatQuestion.user_id)
-                        .where(cond).order_by(ChatQuestion.id.desc() if not acik else ChatQuestion.id)).all()
+                        .where(cond).order_by(ChatQuestion.id if durum == "acik" else ChatQuestion.id.desc())).all()
     return [ChatQuestionOut(**q.model_dump(), ogrenci=StudentInfo(ad_soyad=u.ad_soyad, ogrenci_no=u.ogrenci_no,
                                                                   email=u.email)) for q, u in rows]
 
@@ -78,6 +92,23 @@ def answer_question(qid: int, body: ChatAnswerIn, user: User = Depends(komisyon)
     queue_user(session, q.user_id, "CHAT_YANIT",
                "Sorunuzun yanıtı düzeltildi" if duzeltme else "Sorunuz yanıtlandı",
                f"Sorunuz: {q.soru}\n\nStaj komisyonunun yanıtı: {q.yanit}")
+    session.commit()
+    session.refresh(q)
+    return q
+
+
+@router.post("/sorular/{qid}/onayla", response_model=ChatQuestionOut)
+def approve_bot_answer(qid: int, user: User = Depends(komisyon), session: Session = Depends(get_session)):
+    """Chatbot'un yanıtı doğru: öğrenciye "size verilen yanıt doğrudur" bildirimi gider."""
+    q = session.get(ChatQuestion, qid)
+    if q is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Soru bulunamadı.")
+    if not q.bot or q.answered_by is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Yalnız incelenmemiş chatbot yanıtları onaylanabilir.")
+    q.answered_by, q.onaylandi_at = user.id, now()
+    session.add(q)
+    queue_user(session, q.user_id, "CHAT_ONAY", "Size verilen yanıt doğrudur",
+               f"Sorunuz: {q.soru}\n\nChatbot'un yanıtı staj komisyonunca kontrol edildi ve doğrulandı:\n{q.yanit}")
     session.commit()
     session.refresh(q)
     return q
