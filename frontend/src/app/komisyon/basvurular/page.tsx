@@ -95,10 +95,10 @@ function KomisyonListe() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Staj başvuruları</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Staj başvuruları</h1>
         <div className="flex flex-wrap items-center gap-2">
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, numara, e-posta, firma ara"
-                 aria-label="Başvurularda ara" className="w-64 rounded-md border border-stone-300 px-3 py-1.5 text-sm" />
+                 aria-label="Başvurularda ara" className="w-64 rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
           {tab === "onayli" && (
             <button className={btn} disabled={busy || selected.size === 0} onClick={send}>
               {busy ? "Gönderiliyor…" : `Seçilenleri büroya gönder (${selected.size})`}
@@ -112,15 +112,15 @@ function KomisyonListe() {
         </div>
       </div>
 
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-stone-200 text-sm">
+      <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-200 text-sm">
         {TABS.map((t) => {
           const n = (apps ?? []).filter((a) => t.match(a.status)).length;
           return (
             <button key={t.key} role="tab" aria-selected={tab === t.key}
                     onClick={() => { setTab(t.key); setSelected(new Set()); }}
                     className={`-mb-px border-b-2 px-3 py-2 ${tab === t.key
-                      ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900"}`}>
-              {t.label} <span className="ml-1 tabular-nums text-stone-400">{n}</span>
+                      ? "border-brand-600 font-semibold text-brand-800" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900"}`}>
+              {t.label} <span className="ml-1 tabular-nums text-slate-400">{n}</span>
             </button>
           );
         })}
@@ -148,13 +148,13 @@ function KomisyonListe() {
       )}
 
       {apps === null ? (
-        <p className="text-sm text-stone-500">Yükleniyor…</p>
+        <p className="text-sm text-slate-500">Yükleniyor…</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-stone-600">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
+        <p className="text-sm text-slate-600">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="w-10 px-3 py-2">
                   {selectable.length > 0 && (
@@ -170,9 +170,9 @@ function KomisyonListe() {
                 <th className="px-3 py-2">Güncelleme</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-slate-100">
               {rows.map((a) => (
-                <tr key={a.id} className="hover:bg-stone-50">
+                <tr key={a.id} className="hover:bg-slate-50">
                   <td className="px-3 py-2">
                     {a.status === bulk && (
                       <input type="checkbox" aria-label={`${a.ogrenci.ad_soyad} seç`}
@@ -180,18 +180,18 @@ function KomisyonListe() {
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <Link href={`/komisyon/${a.id}`} className="font-medium text-stone-900 hover:underline">
+                    <Link href={`/komisyon/${a.id}`} className="font-medium text-slate-900 hover:underline">
                       {a.ogrenci.ad_soyad}
                     </Link>
-                    <span className="block text-xs tabular-nums text-stone-500">{a.ogrenci.ogrenci_no}</span>
+                    <span className="block text-xs tabular-nums text-slate-500">{a.ogrenci.ogrenci_no}</span>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
-                    {a.donem} <span className="text-stone-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
+                    {a.donem} <span className="text-slate-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
                   </td>
-                  <td className="px-3 py-2">{a.firma_adi || <span className="text-stone-400">—</span>}</td>
+                  <td className="px-3 py-2">{a.firma_adi || <span className="text-slate-400">—</span>}</td>
                   <td className="px-3 py-2"><StatusBadge status={a.status} /></td>
                   <td className="px-3 py-2"><Summary a={a} /></td>
-                  <td className="px-3 py-2 whitespace-nowrap text-stone-500">{trDate(a.updated_at)}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-slate-500">{trDate(a.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -203,13 +203,13 @@ function KomisyonListe() {
 }
 
 function Summary({ a }: { a: ApplicationListItem }) {
-  if (a.status === "TASLAK") return <span className="text-stone-400">EK-1 yok</span>;
+  if (a.status === "TASLAK") return <span className="text-slate-400">EK-1 yok</span>;
   const parts = [];
   if (a.hatali_maddeler.length) parts.push(<span key="h" className="text-rose-700">{a.hatali_maddeler.length} hatalı</span>);
   if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-700">{a.belirsiz_maddeler.length} bakılacak</span>);
   if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-800">{a.itiraz_sayisi} itiraz</span>);
   if (!parts.length) {
-    return a.status === "YUKLENDI" ? <span className="text-stone-400">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
+    return a.status === "YUKLENDI" ? <span className="text-slate-400">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
   }
   return <span className="flex flex-wrap gap-x-2">{parts}</span>;
 }

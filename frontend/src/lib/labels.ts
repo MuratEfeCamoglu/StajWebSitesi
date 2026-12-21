@@ -1,7 +1,7 @@
 import type { AppStatus, DocType, Verdict } from "./api";
 
 export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
-  TASLAK: { label: "Taslak", tone: "bg-stone-100 text-stone-700 ring-stone-300" },
+  TASLAK: { label: "Taslak", tone: "bg-slate-100 text-slate-700 ring-slate-300" },
   YUKLENDI: { label: "Belge yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   ON_DENETIM_UYGUN: { label: "Ön denetim uygun", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
   ON_DENETIM_HATALI: { label: "Ön denetimde hata", tone: "bg-rose-50 text-rose-800 ring-rose-300" },
@@ -12,7 +12,7 @@ export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
   DEFTER_KABUL_EDILDI: { label: "Defter kabul edildi", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
-  TAMAMLANDI: { label: "Tamamlandı", tone: "bg-stone-900 text-white ring-stone-900" },
+  TAMAMLANDI: { label: "Tamamlandı", tone: "bg-slate-900 text-white ring-slate-900" },
 };
 
 /** Defter yüklenebilen aşama (backend DEFTER_STAGE ile aynı). */
@@ -72,3 +72,14 @@ export const SUREC: { ad: string; durumlar: AppStatus[] }[] = [
   { ad: "Defter incelemesi", durumlar: ["DEFTER_YUKLENDI", "DEFTER_DUZELTME_ISTENDI", "DEFTER_KABUL_EDILDI"] },
   { ad: "Tamamlandı · danışman notu", durumlar: ["TAMAMLANDI"] },
 ];
+
+/** Staj yolculuğunun altı aşamasının rengi; dot kartların üst şeridinde de kullanılır (soldan sağa .serit ile aynı sıra).
+ *  Sınıflar Tailwind'in görebilmesi için tam yazılır. */
+export const ASAMA = [
+  { dot: "bg-sky-500", rozet: "bg-sky-600 ring-sky-100", metin: "text-sky-700" },
+  { dot: "bg-brand-500", rozet: "bg-brand-600 ring-brand-100", metin: "text-brand-700" },
+  { dot: "bg-violet-500", rozet: "bg-violet-600 ring-violet-100", metin: "text-violet-700" },
+  { dot: "bg-teal-500", rozet: "bg-teal-600 ring-teal-100", metin: "text-teal-700" },
+  { dot: "bg-amber-400", rozet: "bg-amber-600 ring-amber-100", metin: "text-amber-700" },
+  { dot: "bg-emerald-500", rozet: "bg-emerald-600 ring-emerald-100", metin: "text-emerald-700" },
+] as const;

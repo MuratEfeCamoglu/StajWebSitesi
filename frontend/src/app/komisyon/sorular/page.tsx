@@ -31,7 +31,7 @@ export default function Sorular() {
   return (
     <div className="max-w-3xl space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Öğrenci soruları</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Öğrenci soruları</h1>
         <div className="flex gap-2 text-sm" role="tablist">
           {TABS.map(([v, label]) => (
             <button key={v} role="tab" aria-selected={durum === v} onClick={() => { setItems(null); setDurum(v); }}
@@ -41,14 +41,14 @@ export default function Sorular() {
           ))}
         </div>
       </div>
-      <p className="text-sm text-stone-500">
+      <p className="text-sm text-slate-500">
         {INFO[durum]} &ldquo;Bilgi kaynağına ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra bu yanıtla
         verir.
       </p>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soru ya da yanıtta ara"
              aria-label="Sorularda ara" className={input} />
       <ErrorNote message={error} />
-      {items?.length === 0 && <p className="text-sm text-stone-500">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
+      {items?.length === 0 && <p className="text-sm text-slate-500">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
       <ul className="space-y-4">
         {items?.map((q) => <QuestionCard key={q.id} q={q} review={durum === "inceleme"} onDone={load} />)}
       </ul>
@@ -76,13 +76,13 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
   }
 
   return (
-    <li className="rounded-lg border border-stone-200 bg-white p-4">
-      <p className="text-xs text-stone-500">
+    <li className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
+      <p className="text-xs text-slate-500">
         {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `· ${q.ogrenci.ogrenci_no}`} · {trDate(q.created_at)}
       </p>
       <p className="mt-1 font-medium">{q.soru}</p>
       {q.bot && (
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-slate-500">
           Chatbot yanıtladı{q.onaylandi_at && " · onaylandı ✓"}
         </p>
       )}
@@ -92,7 +92,7 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
         <textarea id={`yanit-${q.id}`} value={yanit} onChange={(e) => setYanit(e.target.value)} rows={3}
                   maxLength={2000} required className={input} placeholder="Yanıtınız" />
         <div className="flex items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-stone-700">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={sss} onChange={(e) => setSss(e.target.checked)} />
             Chatbot bilgi kaynağına ekle
           </label>
