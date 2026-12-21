@@ -9,6 +9,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 - [x] Adım 3 — YZ ön denetimi (VLM + PDF incelemesi, 25 madde)
 - [x] Adım 4 — Öğrenci arayüzü (Next.js)
 - [x] Adım 5 — Komisyon paneli + staj bürosu
+- [x] Adım 6 — Bildirimler (e-posta / Telegram)
 
 ## Çalıştırma
 ```bash
@@ -101,6 +102,29 @@ Gerçek gönderim için (kimlik bilgileri yalnız ortam değişkeninden):
 | `STAJ_SMTP_STARTTLS` | `1` | `0`: STARTTLS kapalı |
 | `STAJ_MAIL_FROM` | `staj-otomasyonu@localhost` | gönderen adresi |
 
+## Bildirimler (Adım 6)
+Öğrenci **Bildirimler** sayfasında (`/basvurular/bildirimler`) kanal seçer: e-posta (kayıt adresi) ya da Telegram.
+Telegram için: botu açıp `/start` yazar, `@userinfobot`'tan aldığı Id'yi sohbet kimliği olarak girer → **Deneme mesajı gönder**.
+
+Durum değişince giden mesajlar (rapordaki metinler):
+
+| Durum | Mesaj |
+|---|---|
+| Ön denetim uygun | evrak ön denetimden geçti, komisyon kararı bekleniyor |
+| Ön denetim hatalı | "eksiklikler tespit edilmiştir…" + hatalı maddeler ve nedenleri |
+| Düzeltme istendi | "eksiklikler tespit edilmiştir, evrakı tekrar yükleyiniz" + komisyon notu |
+| Onaylandı | "staj evraklarınız doğru olarak onaylanmıştır" |
+| Staj bürosunda / Okul onayı verildi | büroya gönderildi / onay belgesi hazır, e-Devlet kontrolü |
+
+Gönderim işlem kaydedildikten sonra arka planda yapılır; sonuç (`smtp`, `telegram`, `dosya`, `hata`) listede görünür.
+Bot token'ı yoksa Telegram mesajı `storage/outbox/telegram/*.txt` olarak yazılır (demo için yeterli).
+
+| Değişken | Varsayılan | |
+|---|---|---|
+| `STAJ_TELEGRAM_BOT_TOKEN` | — | @BotFather'dan alınan token (yalnız ortam değişkeni; loglara/hata mesajlarına yazılmaz) |
+| `STAJ_TELEGRAM_API_URL` | `https://api.telegram.org` | testte yerel sahte sunucu |
+| `STAJ_NOTIFY_SYNC` | `0` | `1`: gönderimi istek içinde yap (testler) |
+
 ## Testler
 ```bash
 cd backend && uv run pytest -q
@@ -129,8 +153,9 @@ backend/app/
   models.py       SQLite tabloları (kullanıcı, başvuru, belge, durum geçmişi, denetim)
   auth.py         parola + bearer token, rol kontrolü
   office.py       büro Excel'i + e-posta (SMTP ya da outbox)
+  notify.py       durum → mesaj şablonu, e-posta / Telegram gönderimi
   workflow.py     başvuru durum makinesi
-  routers/        /auth, /applications (+ karar, onay belgesi), /settings, /batches
+  routers/        /auth, /applications (+ karar, onay belgesi), /settings, /batches, /notifications
   seed.py         demo kullanıcıları
 backend/tests/    dokümandaki örneklerle testler
 frontend/src/
@@ -139,5 +164,6 @@ frontend/src/
   components/Shell.tsx  oturum + rol kontrolü, üst çubuk
   app/giris/          giriş + öğrenci kaydı (KVKK)
   app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, denetim, itiraz, geçmiş)
+  app/basvurular/bildirimler/  kanal seçimi (e-posta / Telegram), deneme mesajı, gelen bildirimler
   app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar), ayarlar, gönderimler
 ```

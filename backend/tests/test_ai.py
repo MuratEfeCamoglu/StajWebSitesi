@@ -179,6 +179,8 @@ def test_upload_runs_ai_audit_in_background(ai_client, dataset):
     v = {r["rule_no"]: r["verdict"] for r in d["son_denetim"]["results"]}
     assert v[0] == "yanlış"
     assert d["history"][-1]["note"].startswith("YZ ön denetimi")
+    n = ai_client.get("/notifications", headers=h).json()  # YZ sonucu öğrenciye bildirilir
+    assert [x["event"] for x in n] == ["ON_DENETIM_HATALI"] and "\n• 0. " in n[0]["body"]
 
 
 def test_upload_ai_failure_keeps_uploaded(ai_client):
@@ -188,6 +190,7 @@ def test_upload_ai_failure_keeps_uploaded(ai_client):
     d = ai_client.get(f"/applications/{a['id']}", headers=h).json()
     assert d["status"] == "YUKLENDI" and d["son_denetim"] is None
     assert d["history"][-1]["note"].startswith("YZ ön denetimi yapılamadı")
+    assert ai_client.get("/notifications", headers=h).json() == []
 
 
 def test_ai_endpoint(ai_client, dataset, monkeypatch):

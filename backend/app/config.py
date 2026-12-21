@@ -15,6 +15,11 @@ SMTP_USER = os.getenv("STAJ_SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("STAJ_SMTP_PASSWORD", "")
 SMTP_STARTTLS = os.getenv("STAJ_SMTP_STARTTLS", "1") != "0"
 MAIL_FROM = os.getenv("STAJ_MAIL_FROM", "staj-otomasyonu@localhost")
+# Telegram: STAJ_TELEGRAM_BOT_TOKEN yoksa mesajlar STORAGE_DIR/outbox/telegram altına .txt olarak yazılır.
+TELEGRAM_BOT_TOKEN = os.getenv("STAJ_TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_API_URL = os.getenv("STAJ_TELEGRAM_API_URL", "https://api.telegram.org").rstrip("/")
+# Bildirimler commit sonrası ayrı iş parçacığında gönderilir; testlerde STAJ_NOTIFY_SYNC=1 ile hemen.
+NOTIFY_SYNC = os.getenv("STAJ_NOTIFY_SYNC", "0") == "1"
 MAX_UPLOAD_BYTES = int(os.getenv("STAJ_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 
 

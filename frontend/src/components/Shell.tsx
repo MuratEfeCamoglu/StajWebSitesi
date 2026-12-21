@@ -9,6 +9,10 @@ const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
 
 const NAV: Partial<Record<Role, { href: string; label: string }[]>> = {
+  ogrenci: [
+    { href: "/basvurular", label: "Başvurularım" },
+    { href: "/basvurular/bildirimler", label: "Bildirimler" },
+  ],
   komisyon: [
     { href: "/komisyon", label: "Başvurular" },
     { href: "/komisyon/gonderimler", label: "Büro gönderimleri" },
@@ -49,7 +53,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
             </Link>
             <nav className="flex gap-4 text-sm">
               {NAV[role]?.map((n) => {
-                const active = n.href === homeFor(role) ? path === n.href || /^\/komisyon\/\d/.test(path) : path.startsWith(n.href);
+                const active = n.href === homeFor(role) ? path === n.href || new RegExp(`^${n.href}/\\d`).test(path) : path.startsWith(n.href);
                 return (
                   <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
                         className={active ? "font-medium text-stone-900" : "text-stone-500 hover:text-stone-900"}>

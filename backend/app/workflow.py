@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import HTTPException, status
 from sqlmodel import Session
 
+from . import notify
+
 from .models import AppStatus as S
 from .models import Application, StatusHistory, User, now
 
@@ -36,3 +38,4 @@ def transition(session: Session, app: Application, new: S, actor: User, note: st
     app.updated_at = now()
     session.add(app)
     session.add(StatusHistory(application_id=app.id, old_status=old, new_status=new, actor_id=actor.id, note=note))
+    notify.queue(session, app, new, actor, note)

@@ -141,3 +141,33 @@ class Batch(SQLModel, table=True):
 class BatchItem(SQLModel, table=True):
     batch_id: int = Field(foreign_key="batch.id", primary_key=True)
     application_id: int = Field(foreign_key="application.id", primary_key=True)
+
+
+class Channel(str, Enum):
+    EPOSTA = "eposta"
+    TELEGRAM = "telegram"
+
+
+class NotifyPref(SQLModel, table=True):
+    """Kullanıcının bildirim kanalı (rapor: yalnız e-posta ya da Telegram). Satır yoksa e-posta."""
+
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    channel: Channel = Channel.EPOSTA
+    telegram_chat_id: str | None = None
+    updated_at: datetime = Field(default_factory=now)
+
+
+class Notification(SQLModel, table=True):
+    """Gönderilen (ya da gönderilemeyen) her bildirim; web'de de listelenir."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    application_id: int | None = Field(default=None, foreign_key="application.id")
+    event: str                      # durum adı ya da "TEST"
+    channel: Channel
+    subject: str
+    body: str
+    delivery: str = "bekliyor"      # bekliyor | smtp | telegram | dosya | hata
+    error: str | None = None
+    created_at: datetime = Field(default_factory=now)
+    sent_at: datetime | None = None

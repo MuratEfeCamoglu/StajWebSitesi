@@ -27,9 +27,11 @@ def approved_app(client, h, hk, ucretli=False):
     return a
 
 
-def outbox() -> list[Path]:
+def outbox(to: str = BURO) -> list[Path]:
+    """Alıcıya giden .eml dosyaları (öğrenci bildirimleri de outbox'a düşer)."""
     d = Path(os.environ["STAJ_STORAGE_DIR"]) / "outbox"
-    return sorted(d.glob("*.eml")) if d.exists() else []
+    files = sorted(d.glob("*.eml")) if d.exists() else []
+    return [f for f in files if f"To: {to}" in f.read_text(errors="ignore")]
 
 
 def test_list_shows_student_and_audit_summary(client):

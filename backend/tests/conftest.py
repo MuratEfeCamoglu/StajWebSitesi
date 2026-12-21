@@ -8,6 +8,7 @@ os.environ["STAJ_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["STAJ_STORAGE_DIR"] = f"{_tmp}/storage"
 os.environ["STAJ_LLM_PROVIDER"] = "fake"
 os.environ["STAJ_AI_AUTO"] = "0"  # açan testler monkeypatch ile açar
+os.environ["STAJ_NOTIFY_SYNC"] = "1"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlmodel import Session, SQLModel  # noqa: E402

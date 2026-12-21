@@ -35,6 +35,13 @@ export interface ApplicationDetail extends Application {
   son_denetim: AuditRun | null; itirazlar: Objection[];
 }
 
+export type Channel = "eposta" | "telegram";
+export interface NotifySettings { channel: Channel; telegram_chat_id: string | null; email: string; telegram_bot_ready: boolean }
+export interface NotificationItem {
+  id: number; application_id: number | null; event: string; channel: Channel; subject: string; body: string;
+  delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata"; error: string | null; created_at: string; sent_at: string | null;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -125,6 +132,15 @@ export const api = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
+
+  // --- Bildirimler (Adım 6) ---
+  notifySettings: () => json<NotifySettings>("/notifications/settings"),
+  saveNotifySettings: (channel: Channel, telegram_chat_id: string) =>
+    json<NotifySettings>("/notifications/settings", {
+      method: "PUT", body: JSON.stringify({ channel, telegram_chat_id: telegram_chat_id || null }),
+    }),
+  testNotification: () => json<NotificationItem>("/notifications/test", { method: "POST" }),
+  notifications: () => json<NotificationItem[]>("/notifications"),
 };
 
 async function openBlob(path: string) {

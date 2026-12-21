@@ -116,7 +116,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 | 3 YZ denetimi | ✅ (canlı model doğruluğu henüz ölçülmedi) |
 | 4 Öğrenci arayüzü | ✅ |
 | 5 Komisyon + büro | ✅ |
-| 6 Bildirimler | ⬜ |
+| 6 Bildirimler | ✅ |
 | 7 Defter + final | ⬜ |
 | 8 Chatbot | ⬜ |
 
@@ -130,6 +130,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 - PWA, PostgreSQL, kuyruk, çok birim/fakülte desteği, SSO.
 - Benzer soru kümeleme, chatbot için vektör arama.
 - EK-1A (dönem içi) kuralları, defter denetim kuralları.
+- Telegram `/start` deep-link ile sohbet kimliğini otomatik eşleme (şimdilik elle giriliyor).
 
 ## 7. Açık Konular
 

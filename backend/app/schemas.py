@@ -146,3 +146,28 @@ class BatchOut(BaseModel):
     delivery: str
     created_at: datetime
     application_ids: list[int]
+
+
+class NotifySettingsOut(BaseModel):
+    channel: Literal["eposta", "telegram"]
+    telegram_chat_id: str | None
+    email: str
+    telegram_bot_ready: bool = Field(description="Sunucuda bot token tanımlı mı (değilse mesajlar dosyaya yazılır)")
+
+
+class NotifySettingsIn(BaseModel):
+    channel: Literal["eposta", "telegram"]
+    telegram_chat_id: str | None = Field(default=None, max_length=21)
+
+
+class NotificationOut(BaseModel):
+    id: int
+    application_id: int | None
+    event: str
+    channel: str
+    subject: str
+    body: str
+    delivery: str
+    error: str | None
+    created_at: datetime
+    sent_at: datetime | None
