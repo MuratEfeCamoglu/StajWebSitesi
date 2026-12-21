@@ -5,11 +5,33 @@ import { useState } from "react";
 import { ErrorNote, btn, input } from "@/components/Shell";
 import { api, homeFor, token } from "@/lib/api";
 
+// Ders demosu: backend `python -m app.seed` ile oluşturulan hesaplar.
+const DEMO = [
+  { label: "Öğrenci", email: "ogrenci@ornek.edu.tr" },
+  { label: "Komisyon", email: "komisyon@ornek.edu.tr" },
+  { label: "Danışman", email: "danisman@ornek.edu.tr" },
+];
+const DEMO_PASSWORD = "demo1234";
+
 export default function GirisPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  async function demoLogin(email: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api.login(email, DEMO_PASSWORD);
+      token.set(res.token);
+      router.replace(homeFor(res.role));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,7 +61,19 @@ export default function GirisPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Staj Otomasyonu</h1>
       <p className="mt-1 text-sm text-stone-500">Ders projesi — yalnız sahte verilerle kullanın.</p>
 
-      <div className="mt-8 grid grid-cols-2 rounded-md border border-stone-300 bg-white p-1 text-sm" role="tablist">
+      <section className="mt-8 rounded-md border border-amber-300 bg-amber-50 p-3" aria-label="Demo girişi">
+        <p className="text-sm font-medium text-amber-900">Demo girişi</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {DEMO.map((d) => (
+            <button key={d.email} type="button" disabled={busy} onClick={() => demoLogin(d.email)}
+                    className="rounded border border-amber-400 bg-white px-2 py-1.5 text-sm text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+              {d.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-6 grid grid-cols-2 rounded-md border border-stone-300 bg-white p-1 text-sm" role="tablist">
         {(["giris", "kayit"] as const).map((m) => (
           <button
             key={m} role="tab" aria-selected={mode === m} type="button"
