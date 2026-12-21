@@ -11,6 +11,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md)
 - [x] Adım 5 — Komisyon paneli + staj bürosu
 - [x] Adım 6 — Bildirimler (e-posta / Telegram)
 - [x] Adım 7 — Staj defteri, sicil fişi, final aktarım + danışman listesi
+- [x] Adım 8 — Chatbot (staj asistanı) + komisyon soru kutusu
 
 ## Çalıştırma
 ```bash
@@ -150,6 +151,30 @@ Gerçek Claude özeti `STAJ_LLM_PROVIDER` ile seçilir (EK-1 ile aynı); sahte s
 |---|---|---|
 | `STAJ_MAX_DEFTER_MB` | `30` | defter PDF'i için boyut sınırı (diğer belgeler `STAJ_MAX_UPLOAD_MB`) |
 
+## Chatbot (Adım 8)
+Öğrenci ekranlarında sağ altta **Soru sor** düğmesi (`POST /chat`). Bilgi kaynağı prompt'a metin olarak girer
+(vektör DB yok): sahte yönerge `backend/data/chat/yonerge.md`, geçmiş soru-cevaplar `backend/data/chat/sss.md`
+(+ komisyonun "bilgi kaynağına ekle" dediği yanıtlar) ve kural motorundaki staj takvimi/tatiller.
+
+| Soru türü | Davranış |
+|---|---|
+| Bilinen (yönerge/SSS'de var) | doğrudan yanıt |
+| Tarih / iş günü | model `is_gunu_say` aracını çağırır → kural motorunun iş günü fonksiyonu sayar |
+| Konu dışı | sabit metin: "Bu konu dışı…" |
+| Bilinmeyen (ya da model hatası) | soru komisyona düşer, öğrenciye "iletildi" denir |
+
+Komisyon `/komisyon/sorular` ekranında yanıtlar ya da yanıtı düzeltir (`POST /chat/sorular/{id}/yanit`);
+öğrenciye "Sorunuz yanıtlandı" / "Sorunuzun yanıtı düzeltildi" bildirimi gider. Öğrenci kendi sorularını widget'taki
+"Komisyona sorduklarım" listesinde görür (`GET /chat/sorularim`).
+
+Demo (sahte sağlayıcı): "Staj kaç iş günü olmalı?" → yanıt; "Yarın hava nasıl olacak?" → konu dışı;
+"Staj yerim yurt dışında olursa vize masrafını kim karşılar?" → komisyona iletildi;
+"15.07.2026 ile 21.07.2026 arası kaç iş günü?" → 4 iş günü.
+
+| Değişken | Varsayılan | |
+|---|---|---|
+| `STAJ_CHAT_EFFORT` | `low` | Claude chatbot düşünme seviyesi (`low`…`max`) |
+
 ## Testler
 ```bash
 cd backend && uv run pytest -q
@@ -172,6 +197,7 @@ backend/app/ai/
   model_rules.py  maddeler 0, 9, 10, 19, 20, 22, 25
   pipeline.py     PDF → 25 madde
   defter.py       defter özeti (Claude / sahte), sayfa değiştirme
+  chat.py         chatbot: bilgi kaynağı, iş günü aracı (Claude / sahte)
 backend/scripts/  sahte EK-1 ve defter üretici, doğruluk raporu
 backend/data/fake_ek1/  13 sahte EK-1 + etiketler
 backend/data/fake_defter/  sahte defterler + sicil fişi
@@ -184,7 +210,7 @@ backend/app/
   defter.py       defter bilgisi, özet kaydı, sayfa ret talepleri
   workflow.py     başvuru durum makinesi
   routers/        /auth, /applications (+ karar, onay belgesi, defter, sicil fişi, final), /settings, /batches,
-                  /notifications, /transfers
+                  /notifications, /transfers, /chat
   seed.py         demo kullanıcıları
 backend/tests/    dokümandaki örneklerle testler
 frontend/src/

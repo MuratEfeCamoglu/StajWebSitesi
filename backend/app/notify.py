@@ -93,10 +93,15 @@ def queue(session: Session, app: Application, new: S, actor: User, note: str) ->
     """transition() çağırır. Yalnız şablonu olan durumlar bildirilir; öğrencinin kendi işlemi
     (belge yükleme → YUKLENDI) şablonsuzdur. YZ denetimi öğrenci adına çalışsa da sonucu bildirilir."""
     msg = render(session, app, new, note)
-    if msg is None:
-        return
-    n = Notification(user_id=app.student_id, application_id=app.id, event=new.value,
-                     channel=pref_for(session, app.student_id).channel, subject=msg[0], body=msg[1] + FOOTER)
+    if msg is not None:
+        queue_user(session, app.student_id, new.value, *msg, application_id=app.id)
+
+
+def queue_user(session: Session, user_id: int, event: str, subject: str, body: str,
+               application_id: int | None = None) -> None:
+    """Bildirimi işleme ekler; commit olunca kullanıcının kanalından gönderilir."""
+    n = Notification(user_id=user_id, application_id=application_id, event=event,
+                     channel=pref_for(session, user_id).channel, subject=subject, body=body + FOOTER)
     session.add(n)
     session.info.setdefault("notify", []).append(n)
 

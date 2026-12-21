@@ -222,3 +222,28 @@ class TransferOut(BaseModel):
     baslama: str
     bitis: str
     created_at: datetime
+
+
+class ChatIn(BaseModel):
+    soru: str = Field(min_length=1, max_length=500, examples=["Staj kaç iş günü olmalı?"])
+
+
+class ChatOut(BaseModel):
+    tur: Literal["cevap", "konu_disi", "bilinmiyor"]
+    yanit: str
+    soru_id: int | None = None      # bilinmiyor → komisyona iletilen sorunun kimliği
+
+
+class ChatQuestionOut(BaseModel):
+    id: int
+    soru: str
+    yanit: str | None
+    sss: bool
+    created_at: datetime
+    answered_at: datetime | None
+    ogrenci: StudentInfo | None = None
+
+
+class ChatAnswerIn(BaseModel):
+    yanit: str = Field(min_length=1, max_length=2000)
+    sss_ekle: bool = Field(default=False, description="Yanıt chatbot'un bilgi kaynağına eklensin mi?")

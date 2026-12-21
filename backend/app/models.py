@@ -214,3 +214,16 @@ class Transfer(SQLModel, table=True):
     bitis: str
     created_by: int = Field(foreign_key="user.id")
     created_at: datetime = Field(default_factory=now)
+
+
+class ChatQuestion(SQLModel, table=True):
+    """Chatbot'un yanıtlayamadığı soru (Adım 8): komisyona düşer, komisyon yanıtlar/düzeltir."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    soru: str
+    yanit: str | None = None
+    sss: bool = False               # komisyon onayladı → chatbot bilgi kaynağına eklendi
+    answered_by: int | None = Field(default=None, foreign_key="user.id")
+    created_at: datetime = Field(default_factory=now)
+    answered_at: datetime | None = None

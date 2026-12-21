@@ -118,7 +118,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 | 5 Komisyon + büro | ✅ |
 | 6 Bildirimler | ✅ |
 | 7 Defter + final | ✅ |
-| 8 Chatbot | ⬜ |
+| 8 Chatbot | ✅ |
 
 ## 6. Sonraya (şimdilik kodlanmayacak)
 
@@ -130,7 +130,7 @@ Her adımın "bitti" tanımı: testler geçer + demo senaryosu çalışır + com
 - PWA, PostgreSQL, kuyruk, çok birim/fakülte desteği, SSO.
 - Benzer soru kümeleme, chatbot için vektör arama.
 - EK-1A (dönem içi) kuralları, defter denetim kuralları.
-- Gerçek Claude defter özetinin doğruluk ölçümü (şimdilik yalnız sahte sağlayıcıyla test edildi).
+- Gerçek Claude defter özetinin ve chatbot yanıtlarının doğruluk ölçümü (şimdilik yalnız sahte sağlayıcıyla test edildi).
 - Danışmanı öğrenciye atama (şimdilik tüm danışmanlar ortak listeyi görür).
 - Telegram `/start` deep-link ile sohbet kimliğini otomatik eşleme (şimdilik elle giriliyor).
 

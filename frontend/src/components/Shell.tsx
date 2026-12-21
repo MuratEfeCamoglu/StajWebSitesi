@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, homeFor, token, type Role, type User } from "@/lib/api";
+import { ChatWidget } from "./ChatWidget";
 
 const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
@@ -16,6 +17,7 @@ const NAV: Partial<Record<Role, { href: string; label: string }[]>> = {
   komisyon: [
     { href: "/komisyon", label: "Başvurular" },
     { href: "/komisyon/gonderimler", label: "Büro gönderimleri" },
+    { href: "/komisyon/sorular", label: "Öğrenci soruları" },
     { href: "/komisyon/ayarlar", label: "Ayarlar" },
   ],
   danisman: [{ href: "/danisman", label: "Tamamlanan stajlar" }],
@@ -78,6 +80,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
       <main className={`mx-auto w-full flex-1 px-5 py-8 ${role === "ogrenci" ? "max-w-4xl" : "max-w-7xl"}`}>
         {children}
       </main>
+      {role === "ogrenci" && <ChatWidget />}
     </UserContext.Provider>
   );
 }

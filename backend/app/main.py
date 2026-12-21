@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .db import init_db
-from .routers import applications, auth, defter, notifications, office
+from .routers import applications, auth, chat, defter, notifications, office
 
 
 @asynccontextmanager
@@ -17,7 +17,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Dijital Staj Otomasyonu",
     description="Ders projesi — yalnız sahte verilerle kullanın.",
-    version="0.7.0",
+    version="0.8.0",
     lifespan=lifespan,
 )
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
@@ -26,6 +26,7 @@ app.include_router(applications.router)
 app.include_router(office.router)
 app.include_router(notifications.router)
 app.include_router(defter.router)
+app.include_router(chat.router)
 
 
 @app.get("/health", tags=["sistem"])

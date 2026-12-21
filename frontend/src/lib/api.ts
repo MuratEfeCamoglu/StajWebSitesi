@@ -57,6 +57,12 @@ export interface NotificationItem {
   delivery: "bekliyor" | "smtp" | "telegram" | "dosya" | "hata"; error: string | null; created_at: string; sent_at: string | null;
 }
 
+export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
+export interface ChatQuestion {
+  id: number; soru: string; yanit: string | null; sss: boolean; created_at: string; answered_at: string | null;
+  ogrenci: StudentInfo | null;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -178,6 +184,13 @@ export const api = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
+
+  // --- Chatbot (Adım 8) ---
+  ask: (soru: string) => json<ChatReply>("/chat", { method: "POST", body: JSON.stringify({ soru }) }),
+  myQuestions: () => json<ChatQuestion[]>("/chat/sorularim"),
+  chatQuestions: (acik: boolean) => json<ChatQuestion[]>(`/chat/sorular?acik=${acik}`),
+  answerQuestion: (id: number, yanit: string, sss_ekle: boolean) =>
+    json<ChatQuestion>(`/chat/sorular/${id}/yanit`, { method: "POST", body: JSON.stringify({ yanit, sss_ekle }) }),
 };
 
 function fileForm(file: File): FormData {
