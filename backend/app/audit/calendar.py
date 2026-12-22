@@ -40,8 +40,8 @@ _OVERRIDES: dict[str, SummerWindow] = {}
 
 def set_overrides(overrides: dict[str, SummerWindow]) -> None:
     """Komisyonun Ayarlar'dan girdiği dönemler (eğitim yılına göre varsayılanı ezer ya da yenisini ekler)."""
-    _OVERRIDES.clear()
-    _OVERRIDES.update(overrides)
+    global _OVERRIDES
+    _OVERRIDES = dict(overrides)  # tek atama: okuyan iş parçacıkları yarım liste görmez
 
 
 def windows() -> list[SummerWindow]:

@@ -3,15 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from pathlib import Path
 from dataclasses import asdict
 from datetime import date
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlmodel import Session, select
 
-from .. import config
+from .. import config, storage
 from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
 from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
@@ -175,7 +173,7 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         if app.status not in REVIEWABLE:
             return  # komisyon bu arada karar verdi
         try:
-            res = run_ai_audit(Path(doc.stored_path).read_bytes(), config.audit_date(doc.uploaded_at.date()), extractor)
+            res = run_ai_audit(storage.read(doc.stored_path), config.audit_date(doc.uploaded_at.date()), extractor)
         except Exception as e:  # noqa: BLE001 - YZ hatası yüklemeyi bozmamalı
             msg = str(e) if isinstance(e, ExtractionError) else f"{type(e).__name__}: {e}"
             transition(session, app, AppStatus.YUKLENDI, actor, f"YZ ön denetimi yapılamadı: {msg}")
@@ -185,21 +183,21 @@ def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: E
         session.commit()
 
 
-async def read_upload(file: UploadFile, doc_type: DocType) -> bytes:
+def read_upload(file: UploadFile, doc_type: DocType) -> bytes:
     """Boyut + dosya imzası kontrolüyle okur (defter taraması için ayrı, daha büyük sınır)."""
     ext, magic = ALLOWED_FILES[doc_type]
     limit = config.MAX_DEFTER_BYTES if doc_type == DocType.DEFTER else config.MAX_UPLOAD_BYTES
-    data = await file.read(limit + 1)
+    data = file.file.read(limit + 1)
     if len(data) > limit:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Dosya çok büyük.")
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"Dosya çok büyük (en fazla {limit // (1024 * 1024)} MB).")
     if not data.startswith(magic):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{doc_type.value} için {ext} dosyası yükleyin.")
     return data
 
 
-async def store_document(session: Session, app: Application, doc_type: DocType, file: UploadFile) -> Document:
-    """Dosyayı doğrular, diske yazar, yeni sürüm olarak ekler (commit çağırana kalır)."""
-    data = await read_upload(file, doc_type)
+def store_document(session: Session, app: Application, doc_type: DocType, file: UploadFile) -> Document:
+    """Dosyayı doğrular, depoya yazar, yeni sürüm olarak ekler (commit çağırana kalır)."""
+    data = read_upload(file, doc_type)
     return save_document(session, app, doc_type, data, file.filename, file.content_type)
 
 
@@ -208,19 +206,25 @@ def save_document(session: Session, app: Application, doc_type: DocType, data: b
     ext, _ = ALLOWED_FILES[doc_type]
 
     prev = latest_documents(session, app.id).get(doc_type)
-    folder = config.STORAGE_DIR / str(app.id)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{uuid.uuid4().hex}{ext}"
-    path.write_bytes(data)
+    content_type = content_type or "application/octet-stream"
+    ref = storage.save(f"{app.id}/{uuid.uuid4().hex}{ext}", data, content_type)
 
     doc = Document(
         application_id=app.id, doc_type=doc_type, version=(prev.version + 1) if prev else 1,
-        original_name=filename or f"{doc_type.value}{ext}", stored_path=str(path),
-        content_type=content_type or "application/octet-stream",
+        original_name=filename or f"{doc_type.value}{ext}", stored_path=ref,
+        content_type=content_type,
         size=len(data), sha256=hashlib.sha256(data).hexdigest(),
     )
     session.add(doc)
     return doc
+
+
+def run_task(background: BackgroundTasks, fn, *args) -> None:
+    """Uzun işi yanıttan sonraya bırakır; Vercel'de (config.INLINE_TASKS) hemen çalıştırır."""
+    if config.INLINE_TASKS:
+        fn(*args)
+    else:
+        background.add_task(fn, *args)
 
 
 # --- Uçlar -------------------------------------------------------------------
@@ -287,7 +291,7 @@ def get_application(app_id: int, user: User = Depends(current_user), session: Se
 
 
 @router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
-async def upload_document(
+def upload_document(
     app_id: int,
     background: BackgroundTasks,
     doc_type: DocType = Form(...),
@@ -304,7 +308,7 @@ async def upload_document(
     if doc_type in (DocType.EK2, DocType.EXCEL) and not app.ucretli:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "EK-2 ve Excel yalnız ücretli stajda istenir.")
 
-    doc = await store_document(session, app, doc_type, file)
+    doc = store_document(session, app, doc_type, file)
     if doc_type == DocType.EK1:
         first = app.status == AppStatus.TASLAK
         transition(session, app, AppStatus.YUKLENDI, user, f"EK-1 yüklendi (sürüm {doc.version}).")
@@ -314,12 +318,12 @@ async def upload_document(
                    application_id=app.id)
     session.commit()
     if doc_type == DocType.EK1 and config.ai_auto():
-        background.add_task(ai_audit_in_background, app.id, doc.id, user.id, extractor)
+        run_task(background, ai_audit_in_background, app.id, doc.id, user.id, extractor)
     session.refresh(app)
     return detail(session, app, user)
 
 
-@router.get("/{app_id}/documents/{doc_id}/file")
+@router.get("/{app_id}/documents/{doc_id}/file", response_class=Response)
 def download_document(app_id: int, doc_id: int, user: User = Depends(current_user),
                       session: Session = Depends(get_session)):
     get_app_for(session, app_id, user)
@@ -327,7 +331,7 @@ def download_document(app_id: int, doc_id: int, user: User = Depends(current_use
     if doc is None or doc.application_id != app_id or (
             user.role == Role.OGRENCI and doc.doc_type in HIDDEN_FROM_STUDENT):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
-    return FileResponse(doc.stored_path, media_type=doc.content_type, filename=doc.original_name)
+    return storage.file_response(doc.stored_path, doc.original_name, doc.content_type)
 
 
 @router.post("/{app_id}/audit/manual", response_model=AuditRunOut)
@@ -377,7 +381,7 @@ def ai_audit(
     if ek1 is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Önce EK-1 yüklenmeli.")
     try:
-        res = run_ai_audit(Path(ek1.stored_path).read_bytes(), yukleme_tarihi or config.audit_date(ek1.uploaded_at.date()), extractor)
+        res = run_ai_audit(storage.read(ek1.stored_path), yukleme_tarihi or config.audit_date(ek1.uploaded_at.date()), extractor)
     except ExtractionError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"YZ ön denetimi yapılamadı: {e}") from e
     run = save_run(session, app, ek1, "yz", res.to_json_dict(), res.results, user)
@@ -447,7 +451,7 @@ def decide(
 
 
 @router.post("/{app_id}/approval-document", response_model=ApplicationDetail, status_code=201)
-async def upload_approval_document(
+def upload_approval_document(
     app_id: int,
     file: UploadFile = File(...),
     user: User = Depends(require_role(Role.KOMISYON)),
@@ -457,7 +461,7 @@ async def upload_approval_document(
     app = get_app_for(session, app_id, user)
     if app.status not in (AppStatus.BUROYA_GONDERILDI, AppStatus.OKUL_ONAYI_VERILDI):
         raise HTTPException(status.HTTP_409_CONFLICT, "Onay belgesi yalnız büroya gönderilmiş başvuruya yüklenir.")
-    doc = await store_document(session, app, DocType.ONAY_BELGESI, file)
+    doc = store_document(session, app, DocType.ONAY_BELGESI, file)
     transition(session, app, AppStatus.OKUL_ONAYI_VERILDI, user,
                f"Okul onay belgesi yüklendi (sürüm {doc.version}). Belgeyi firmaya gösterin; "
                "işe başlamadan e-Devlet'ten sigorta girişinizi kontrol edin.")

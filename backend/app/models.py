@@ -1,4 +1,4 @@
-"""Veritabanı tabloları (SQLite)."""
+"""Veritabanı tabloları (lokalde SQLite, yayında Postgres)."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ class Document(SQLModel, table=True):
     doc_type: DocType
     version: int = 1
     original_name: str
-    stored_path: str
+    stored_path: str                # storage.save() referansı (dosya yolu ya da Blob adresi)
     content_type: str
     size: int
     sha256: str

@@ -4,7 +4,11 @@ from sqlmodel import Session, SQLModel, create_engine
 
 from . import config
 
-engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
+if config.DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    # pre_ping: Neon boştaki bağlantıyı kapatır. prepare_threshold=None: Neon'un havuzu (pgbouncer) ile uyum.
+    engine = create_engine(config.DATABASE_URL, pool_pre_ping=True, connect_args={"prepare_threshold": None})
 
 
 def init_db() -> None:

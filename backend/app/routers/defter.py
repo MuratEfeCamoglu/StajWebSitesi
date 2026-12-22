@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
@@ -12,6 +11,7 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 from sqlmodel import Session, select
 
+from .. import config, storage
 from ..ai.defter import DefterSummarizer, get_summarizer, page_count, replace_pages
 from ..auth import require_role
 from ..db import get_session
@@ -19,7 +19,7 @@ from ..defter import latest_defter, open_revision, summarize, summarize_in_backg
 from ..models import AppStatus, Application, DefterRevision, Document, DocType, Role, StatusHistory, Transfer, User
 from ..schemas import ApplicationDetail, DefterInfo, RevisionIn, TopluAktarIn, TopluAktarOut, TopluHata, TransferOut
 from ..workflow import DEFTER_STAGE, SICIL_STAGE, transition
-from .applications import detail, get_app_for, latest_documents, read_upload, save_document, store_document
+from .applications import detail, get_app_for, latest_documents, read_upload, run_task, save_document, store_document
 from .office import excel_row
 
 router = APIRouter(tags=["defter + final"])
@@ -35,7 +35,7 @@ def _need_defter(session: Session, app: Application):
 
 
 @router.post("/applications/{app_id}/defter", response_model=ApplicationDetail, status_code=201)
-async def upload_defter(
+def upload_defter(
     app_id: int,
     background: BackgroundTasks,
     file: UploadFile = File(...),
@@ -47,7 +47,7 @@ async def upload_defter(
     app = get_app_for(session, app_id, user)
     if app.status not in DEFTER_STAGE:
         raise HTTPException(status.HTTP_409_CONFLICT, "Defter okul onayı verildikten sonra, final onaydan önce yüklenir.")
-    data = await read_upload(file, DocType.DEFTER)
+    data = read_upload(file, DocType.DEFTER)
     try:
         n = page_count(data)
     except Exception:  # noqa: BLE001
@@ -60,12 +60,12 @@ async def upload_defter(
         session.add(rev)
     transition(session, app, AppStatus.DEFTER_YUKLENDI, user, f"Staj defteri yüklendi (sürüm {doc.version}, {n} sayfa).")
     session.commit()
-    background.add_task(summarize_in_background, doc.id, summarizer)
+    run_task(background, summarize_in_background, doc.id, summarizer)
     return detail(session, app, user)
 
 
 @router.post("/applications/{app_id}/defter/pages", response_model=ApplicationDetail, status_code=201)
-async def upload_defter_pages(
+def upload_defter_pages(
     app_id: int,
     background: BackgroundTasks,
     file: UploadFile = File(...),
@@ -80,13 +80,15 @@ async def upload_defter_pages(
         raise HTTPException(status.HTTP_409_CONFLICT, "Yeniden yüklenmesi istenen defter sayfası yok.")
     old = session.get(Document, rev.document_id)
     pages = [int(p) for p in rev.pages.split(",")]
-    data = await read_upload(file, DocType.DEFTER)
+    data = read_upload(file, DocType.DEFTER)
     try:
-        merged = replace_pages(Path(old.stored_path).read_bytes(), pages, data)
+        merged = replace_pages(storage.read(old.stored_path), pages, data)
     except ValueError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     except Exception:  # noqa: BLE001
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "PDF okunamadı.") from None
+    if len(merged) > config.MAX_DEFTER_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Birleşen defter çok büyük; sayfaları daha düşük çözünürlükte tarayın.")
     doc = save_document(session, app, DocType.DEFTER, merged, old.original_name, "application/pdf")
     session.flush()
     rev.resolved_document_id = doc.id
@@ -94,7 +96,7 @@ async def upload_defter_pages(
     transition(session, app, AppStatus.DEFTER_YUKLENDI, user,
                f"Defterin {rev.pages.replace(',', ', ')}. sayfaları yeniden yüklendi (sürüm {doc.version}).")
     session.commit()
-    background.add_task(summarize_in_background, doc.id, summarizer)
+    run_task(background, summarize_in_background, doc.id, summarizer)
     return detail(session, app, user)
 
 
@@ -106,7 +108,7 @@ def request_page_revision(app_id: int, body: RevisionIn, user: User = Depends(ko
     if app.status != AppStatus.DEFTER_YUKLENDI:
         raise HTTPException(status.HTTP_409_CONFLICT, "Sayfa reddi yalnız incelemedeki deftere yapılır.")
     doc = _need_defter(session, app)
-    n = page_count(Path(doc.stored_path).read_bytes())
+    n = page_count(storage.read(doc.stored_path))
     pages = sorted(set(body.sayfalar))
     bad = [p for p in pages if not 1 <= p <= n]
     if bad:
@@ -133,13 +135,13 @@ def rerun_summary(app_id: int, user: User = Depends(komisyon), session: Session 
 
 
 @router.post("/applications/{app_id}/sicil-fisi", response_model=ApplicationDetail, status_code=201)
-async def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: User = Depends(komisyon),
+def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: User = Depends(komisyon),
                             session: Session = Depends(get_session)):
     """Elden gelen mühürlü sicil fişinin taraması (arşiv; öğrenci görmez)."""
     app = get_app_for(session, app_id, user)
     if app.status not in SICIL_STAGE:
         raise HTTPException(status.HTTP_409_CONFLICT, "Sicil fişi okul onayından sonra, final onaydan önce eklenir.")
-    doc = await store_document(session, app, DocType.SICIL_FISI, file)
+    doc = store_document(session, app, DocType.SICIL_FISI, file)
     session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status,
                               actor_id=user.id, note=f"Sicil fişi arşive eklendi (sürüm {doc.version})."))
     session.commit()

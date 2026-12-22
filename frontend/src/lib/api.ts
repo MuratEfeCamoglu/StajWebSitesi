@@ -107,6 +107,7 @@ function errorText(body: unknown, status: number): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) return detail.map((d) => d?.msg ?? String(d)).join("; ");
+  if (status === 413) return "Dosya çok büyük.";  // Vercel sınırı aşılınca yanıt JSON değildir
   return `İstek başarısız (${status}).`;
 }
 
