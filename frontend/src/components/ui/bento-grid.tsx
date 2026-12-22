@@ -43,7 +43,7 @@ function BentoCard({ title, Icon, action, tone = "beyaz", className, children, .
     <motion.section
       variants={{ gizli: { opacity: 0, scale: 0.97 }, acik: { opacity: 1, scale: 1 } }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className={cn("relative flex min-w-0 flex-col rounded-3xl border p-5", TONE[tone], className)}
+      className={cn("relative flex min-w-0 flex-col rounded-[1.25rem] border p-4 sm:rounded-3xl sm:p-5", TONE[tone], className)}
       {...props}
     >
       {title && (
