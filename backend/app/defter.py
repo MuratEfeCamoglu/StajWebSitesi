@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from sqlmodel import Session, select
 
+from . import storage
 from .ai import ExtractionError
 from .ai.defter import DefterSummarizer, page_count
 from .models import DefterRevision, DefterSummary, Document, DocType
@@ -50,7 +50,7 @@ def defter_info(session: Session, app_id: int) -> DefterInfo | None:
                         .order_by(DefterRevision.id)).all()
     acik = next((r for r in reversed(revs) if r.resolved_document_id is None), None)
     return DefterInfo(
-        document_id=doc.id, version=doc.version, sayfa_sayisi=page_count(Path(doc.stored_path).read_bytes()),
+        document_id=doc.id, version=doc.version, sayfa_sayisi=page_count(storage.read(doc.stored_path)),
         ozet=summary_out(summary) if summary else None,
         acik_talep=revision_out(acik) if acik else None,
         talepler=[revision_out(r) for r in revs],
@@ -61,7 +61,7 @@ def summarize(session: Session, doc: Document, summarizer: DefterSummarizer) -> 
     """Özeti çıkarır ve kaydeder (hata da kaydedilir; commit çağırana kalır)."""
     row = DefterSummary(document_id=doc.id, source=summarizer.name)
     try:
-        row.summary_json = summarizer.summarize(Path(doc.stored_path).read_bytes()).model_dump_json()
+        row.summary_json = summarizer.summarize(storage.read(doc.stored_path)).model_dump_json()
     except ExtractionError as e:
         row.error = str(e)
     except Exception as e:  # noqa: BLE001 - özet hatası yüklemeyi bozmamalı

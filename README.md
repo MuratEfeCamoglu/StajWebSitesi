@@ -252,3 +252,27 @@ frontend/src/
   app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar + defter/sicil/aktar), ayarlar, gönderimler
   app/danisman/       tamamlanan stajlar listesi, dönem filtresi, Excel
 ```
+
+## Vercel'de yayınlama
+Kökteki `vercel.json` frontend ve backend'i tek projede, tek adreste yayınlar (Vercel Services, beta): `/api/*` → FastAPI, kalanı → Next.js.
+
+1. vercel.com → **Add New → Project** → bu repo. **Root Directory** repo kökü kalır.
+2. Ortam değişkenleri: `NEXT_PUBLIC_API_URL=/api`. Sahte YZ ile demo için ayrıca `STAJ_LLM_PROVIDER=fake`,
+   `STAJ_FAKE_DIR=data/fake_ek1`, `STAJ_DEMO_TODAY=2026-07-01`, `STAJ_DEMO_BURO=1`. Gerçek YZ için bunlar yerine `ANTHROPIC_API_KEY`.
+3. **Storage**: Postgres (Neon) ve **private** Blob deposu ekleyip projeye bağla; `DATABASE_URL` ve Blob kimliği kendiliğinden gelir.
+4. Yeniden yayınla (**Redeploy**): değişkenler yalnız yeni yayında geçerli olur.
+5. Demo kullanıcıları (bir kez, kendi bilgisayarından; adres Neon panelinden):
+```powershell
+cd backend
+$env:DATABASE_URL = "postgresql://..."
+uv run python -m app.seed
+```
+
+Vercel'deki farklar (`VERCEL` değişkeni görülünce kendiliğinden):
+- Belgeler Blob'da, veriler Postgres'te durur; yerel `staj.db` ve `storage/` taşınmaz.
+- Yükleme sınırı 4 MB (Vercel istek sınırı 4,5 MB); defter taramasını sıkıştır.
+- YZ denetimi ve defter özeti yanıttan önce biter, yani gerçek modelde yükleme uzun sürer.
+- SMTP / Telegram ayarı yoksa iletiler gönderilmez; yalnız sistem içi bildirim görünür.
+- Demo parolası bu dosyada yazılı: siteyi yalnız sahte verilerle kullan.
+
+Testleri Postgres'te koşmak için `STAJ_TEST_DATABASE_URL` (boş veritabanı; tablolar silinir).

@@ -5,16 +5,15 @@ from __future__ import annotations
 import secrets
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
-from .. import config
+from .. import config, storage
 from ..audit.validators import is_valid_email
 from ..auth import require_role
 from ..db import get_session
 from ..models import AppStatus, Application, Batch, BatchItem, DocType, Role, Setting, User, now
-from ..office import MailError, Row, build_demo_approval, build_excel, send_mail
+from ..office import XLSX_MIME, MailError, Row, build_demo_approval, build_excel, send_mail
 from ..schemas import BatchIn, BatchOut, SettingsIn, SettingsOut
 from ..workflow import transition
 from .applications import last_run, run_fields, save_document
@@ -89,10 +88,8 @@ def create_batch(body: BatchIn, user: User = Depends(komisyon), session: Session
     data = build_excel(rows)
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     name = f"onayli-stajlar-{stamp}.xlsx"  # e-postadaki ek adı
-    folder = config.STORAGE_DIR / "batches"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{stamp}-{secrets.token_hex(4)}.xlsx"  # diskte benzersiz: aynı dakikadaki gönderimler ezilmez
-    path.write_bytes(data)
+    # depoda benzersiz ad: aynı dakikadaki gönderimler ezilmez
+    ref = storage.save(f"batches/{stamp}-{secrets.token_hex(4)}.xlsx", data, "/".join(XLSX_MIME))
 
     body_text = (
         "Merhaba,\n\n"
@@ -103,10 +100,10 @@ def create_batch(body: BatchIn, user: User = Depends(komisyon), session: Session
     try:
         delivery = send_mail(recipient, f"Onaylı zorunlu staj listesi ({len(rows)} öğrenci)", body_text, (name, data))
     except MailError as e:
-        path.unlink(missing_ok=True)
+        storage.delete(ref)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
 
-    batch = Batch(recipient=recipient, file_path=str(path), delivery=delivery, created_by=user.id)
+    batch = Batch(recipient=recipient, file_path=ref, delivery=delivery, created_by=user.id)
     session.add(batch)
     session.flush()
     for a, row in zip(apps, rows):
@@ -128,10 +125,9 @@ def list_batches(_: User = Depends(komisyon), session: Session = Depends(get_ses
     return [batch_out(session, b) for b in session.exec(select(Batch).order_by(Batch.id.desc())).all()]
 
 
-@router.get("/batches/{batch_id}/file")
+@router.get("/batches/{batch_id}/file", response_class=Response)
 def download_batch(batch_id: int, _: User = Depends(komisyon), session: Session = Depends(get_session)):
     b = session.get(Batch, batch_id)
     if b is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Gönderim bulunamadı.")
-    return FileResponse(b.file_path, filename=f"gonderim-{b.id}.xlsx",
-                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return storage.file_response(b.file_path, f"gonderim-{b.id}.xlsx", "/".join(XLSX_MIME))
