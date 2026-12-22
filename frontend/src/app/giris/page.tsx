@@ -67,18 +67,20 @@ export default function GirisPage() {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-4 px-4 py-8 lg:grid-cols-[1fr_1.1fr]">
-      <section className="flex flex-col justify-between gap-8 rounded-3xl bg-primary p-7 text-primary-foreground sm:p-9">
+    <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-3 px-3 py-4 sm:gap-4 sm:px-4 sm:py-8 lg:grid-cols-[1fr_1.1fr]">
+      <section className="sayfa-gir relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground sm:gap-8 sm:p-9">
         <div>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight">Staj Otomasyonu</h1>
-          <p className="mt-2 opacity-85">Ders projesi. Yalnız sahte verilerle kullanın.</p>
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Staj Otomasyonu</h1>
+          <p className="mt-1 max-w-[16rem] opacity-85 sm:mt-2 sm:max-w-none">Ders projesi. Yalnız sahte verilerle kullanın.</p>
         </div>
-        <Kase className="hidden size-48 self-center lg:block" />
-        <div className="rounded-2xl bg-nusha-sari p-4 text-foreground">
+        <div className="pointer-events-none absolute -top-5 -right-5 opacity-25 lg:static lg:self-center lg:opacity-100">
+          <Kase className="size-32 lg:size-48" />
+        </div>
+        <div className="relative rounded-2xl bg-nusha-sari p-4 text-foreground">
           <h2 className="font-semibold">Demo hızlı giriş</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {DEMO.map((d) => (
-              <Button key={d.email} variant="outline" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="px-2">
+              <Button key={d.email} variant="outline" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="h-11 px-2 sm:h-9">
                 {d.label}
               </Button>
             ))}
@@ -86,10 +88,10 @@ export default function GirisPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border bg-card p-7 sm:p-9">
+      <section className="sayfa-gir rounded-3xl border bg-card p-5 [animation-delay:60ms] sm:p-9">
       <BackLink href="/">Staj bilgi sayfası</BackLink>
-      <Tabs value={mode} onValueChange={(m) => { setMode(m as typeof mode); setError(null); }} className="mt-6">
-        <TabsList className="w-full group-data-horizontal/tabs:h-10">
+      <Tabs value={mode} onValueChange={(m) => { setMode(m as typeof mode); setError(null); }} className="mt-5 sm:mt-6">
+        <TabsList className="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-10">
           <TabsTrigger value="giris">Giriş</TabsTrigger>
           <TabsTrigger value="kayit">Öğrenci kaydı</TabsTrigger>
         </TabsList>
@@ -110,7 +112,7 @@ export default function GirisPage() {
         </Field>
         {mode === "kayit" && (
           <label className="flex gap-2 text-sm text-foreground">
-            <input name="kvkk" type="checkbox" required className="mt-0.5" />
+            <input name="kvkk" type="checkbox" required className="mt-0.5 size-4 shrink-0" />
             <span>
               Kişisel verilerimin staj işlemleri için işlenmesine onay veriyorum (KVKK aydınlatma metnini okudum).
             </span>
