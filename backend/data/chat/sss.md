@@ -13,7 +13,7 @@ S: Staj başvurusunu ne zaman yapmalıyım?
 C: Başlangıçtan en geç 15, en erken 30 gün önce, bölüm sitesindeki çevrimiçi formla. Yaz stajı başvuruları 1 Haziran – 15 Temmuz arası, dönem içi başvurular her ayın 10'una kadar. E-posta başvurusu kabul edilmez.
 
 S: Staj defterini ne zaman teslim etmeliyim?
-C: Yaz stajında yeni dönem başladıktan sonra 1 ay içinde (2026 yazı için 30 Ekim 2026 Cuma), dönem içi stajda bitişten sonra 1 ay içinde. Defter taranıp tek PDF olarak Teams'e yüklenir.
+C: Yaz stajında yeni dönem başladıktan sonra 1 ay içinde (kesin gün bölüm sayfasında duyurulur), dönem içi stajda bitişten sonra 1 ay içinde. Defter taranıp tek PDF olarak Teams'e yüklenir.
 
 S: Sicil fişini nasıl teslim ederim?
 C: Firma doldurup zarfı kaşe/mühürle kapatır. Zarfın üstüne adınızı, numaranızı, bölümünüzü, staj yerini ve tarihleri yazın; komisyona elden teslim edin, kargo kabul edilmez.

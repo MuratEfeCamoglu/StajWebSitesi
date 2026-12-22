@@ -18,7 +18,7 @@ from tests.conftest import login, register
 from tests.test_api import create_app, upload
 
 BACKEND = Path(__file__).resolve().parent.parent
-UPLOAD = date(2026, 7, 1)
+UPLOAD = date(2026, 12, 22)
 
 
 @pytest.fixture(scope="module")
@@ -203,7 +203,7 @@ def test_ai_endpoint(ai_client, dataset, monkeypatch):
     upload(ai_client, h, a["id"], data=(dataset / "01_gecerli_ilk_surum.pdf").read_bytes())
     assert ai_client.post(url, headers=h).status_code == 403
 
-    r = ai_client.post(url, params={"yukleme_tarihi": "2026-07-01"}, headers=hk)
+    r = ai_client.post(url, params={"yukleme_tarihi": "2027-07-01"}, headers=hk)
     assert r.status_code == 200, r.text
     assert r.json()["overall"] == "uygun"
     assert ai_client.get(f"/applications/{a['id']}", headers=h).json()["status"] == "ON_DENETIM_UYGUN"

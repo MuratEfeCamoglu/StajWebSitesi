@@ -50,6 +50,7 @@ const YETKILI: Alan[] = [
 ];
 const UCRET: Alan[] = [
   { ad: "vergi_no", etiket: "Vergi numarası", max: 11 },
+  { ad: "sgk_no", etiket: "Firma SGK numarası", istege: true, max: 40, ipucu: "Boşsa firma elle yazar" },
   { ad: "vergi_dairesi", etiket: "Vergi dairesi", max: 60 },
   { ad: "firma_adresi", etiket: "Firma adresi", genis: true, max: 160 },
   { ad: "banka", etiket: "Firmanın bankası / şubesi", max: 60 },

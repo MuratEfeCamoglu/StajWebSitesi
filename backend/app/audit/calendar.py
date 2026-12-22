@@ -26,11 +26,8 @@ class SummerWindow:
         return self.guz_baslangic - timedelta(days=1) if self.guz_baslangic else None
 
 
+# Yalnız içinde bulunulan ve sonraki eğitim yılları; sonrakiler Ayarlar'dan ya da buraya eklenir.
 SUMMER_WINDOWS: list[SummerWindow] = [
-    SummerWindow("2022-23", date(2023, 7, 7), date(2023, 10, 2)),
-    SummerWindow("2023-24", date(2024, 6, 14), date(2024, 9, 9)),
-    SummerWindow("2024-25", date(2025, 6, 20), date(2025, 9, 22)),
-    SummerWindow("2025-26", date(2026, 7, 14), date(2026, 9, 14)),
     SummerWindow("2026-27", date(2027, 7, 2), None),
 ]
 
@@ -47,6 +44,11 @@ def set_overrides(overrides: dict[str, SummerWindow]) -> None:
 def windows() -> list[SummerWindow]:
     merged = {w.egitim_yili: w for w in SUMMER_WINDOWS} | _OVERRIDES
     return sorted(merged.values(), key=lambda w: w.egitim_yili)
+
+
+def current_windows(today: date) -> list[SummerWindow]:
+    """Bitmemiş dönemler: geçmiş yılların bilgisi öğrenciye gösterilmez."""
+    return [w for w in windows() if (w.latest_end or date(w.earliest_start.year, 12, 31)) >= today]
 
 
 def is_overridden(egitim_yili: str) -> bool:
@@ -77,14 +79,6 @@ HALF_DAY_HOLIDAYS = {(10, 28): "Cumhuriyet Bayramı arifesi"}  # öğleden sonra
 # 2027'ye kadar Diyanet takvimi; sonrası hesapla bulunan tarihler, resmî takvim yayımlanınca kontrol edilmeli.
 RELIGIOUS_CONFIRMED_UNTIL = 2027
 RELIGIOUS_HOLIDAYS: list[tuple[str, date, date]] = [
-    ("Ramazan Bayramı", date(2023, 4, 21), date(2023, 4, 23)),
-    ("Kurban Bayramı", date(2023, 6, 28), date(2023, 7, 1)),
-    ("Ramazan Bayramı", date(2024, 4, 10), date(2024, 4, 12)),
-    ("Kurban Bayramı", date(2024, 6, 16), date(2024, 6, 19)),
-    ("Ramazan Bayramı", date(2025, 3, 30), date(2025, 4, 1)),
-    ("Kurban Bayramı", date(2025, 6, 6), date(2025, 6, 9)),
-    ("Ramazan Bayramı", date(2026, 3, 20), date(2026, 3, 22)),
-    ("Kurban Bayramı", date(2026, 5, 27), date(2026, 5, 30)),
     ("Ramazan Bayramı", date(2027, 3, 9), date(2027, 3, 11)),
     ("Kurban Bayramı", date(2027, 5, 16), date(2027, 5, 19)),
     ("Ramazan Bayramı", date(2028, 2, 26), date(2028, 2, 28)),
@@ -94,7 +88,6 @@ RELIGIOUS_HOLIDAYS: list[tuple[str, date, date]] = [
     ("Ramazan Bayramı", date(2030, 2, 4), date(2030, 2, 6)),
     ("Kurban Bayramı", date(2030, 4, 13), date(2030, 4, 16)),
 ]
-LAST_HOLIDAY_YEAR = max(end.year for _, _, end in RELIGIOUS_HOLIDAYS)
 
 
 def holiday_weight(d: date) -> float:
@@ -117,16 +110,17 @@ class Holiday:
 
 
 def upcoming_holidays(today: date) -> list[Holiday]:
-    """Bugünden (dahil) listenin son yılına kadar, tarih sırasıyla bütün tatiller."""
+    """Bugünden (dahil) başlayarak önümüzdeki bir yılın tatilleri, tarih sırasıyla."""
+    limit = today + timedelta(days=365)
     out = []
-    for year in range(today.year, LAST_HOLIDAY_YEAR + 1):
+    for year in range(today.year, limit.year + 1):
         out += [Holiday(ad, d := date(year, m, g), d, tur) for (m, g), (ad, tur) in FIXED_HOLIDAYS.items()]
         out += [Holiday(ad, d := date(year, m, g), d, "millî", True) for (m, g), ad in HALF_DAY_HOLIDAYS.items()]
     for ad, a, b in RELIGIOUS_HOLIDAYS:
         kesin = a.year <= RELIGIOUS_CONFIRMED_UNTIL
         arife = a - timedelta(days=1)
         out += [Holiday(f"{ad} arifesi", arife, arife, "dinî", True, kesin), Holiday(ad, a, b, "dinî", False, kesin)]
-    return sorted((h for h in out if h.bitis >= today), key=lambda h: (h.baslangic, h.bitis))
+    return sorted((h for h in out if h.bitis >= today and h.baslangic <= limit), key=lambda h: (h.baslangic, h.bitis))
 
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",

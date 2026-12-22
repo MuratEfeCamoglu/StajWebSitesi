@@ -55,6 +55,6 @@ def demo_buro() -> bool:
 
 def audit_date(uploaded: date) -> date:
     """Denetimde kullanılan yükleme tarihi. STAJ_DEMO_TODAY=YYYY-MM-DD sahte EK-1'lerle sunum içindir
-    (21. madde: belge staj başlangıcından 20 gün önce yüklenmeli; sahte belgeler 2026 yazı için)."""
+    (21. madde: belge staj başlangıcından 20 gün önce yüklenmeli; sahte belgelerin stajı 02.08.2027'de başlar)."""
     demo = os.getenv("STAJ_DEMO_TODAY", "")
     return date.fromisoformat(demo) if demo else uploaded

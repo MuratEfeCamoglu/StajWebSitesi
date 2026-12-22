@@ -23,7 +23,7 @@ cd backend && STAJ_DATABASE_URL=sqlite:///demo_data/staj.db STAJ_STORAGE_DIR=dem
 
 Terminal 1 — backend:
 ```bash
-cd backend && STAJ_DATABASE_URL=sqlite:///demo_data/staj.db STAJ_STORAGE_DIR=demo_data/storage STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1 STAJ_DEMO_TODAY=2026-07-01 uv run uvicorn app.main:app
+cd backend && STAJ_DATABASE_URL=sqlite:///demo_data/staj.db STAJ_STORAGE_DIR=demo_data/storage STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1 uv run uvicorn app.main:app
 ```
 Terminal 2 — frontend:
 ```bash
@@ -49,7 +49,6 @@ $env:STAJ_DATABASE_URL = "sqlite:///demo_data/staj.db"
 $env:STAJ_STORAGE_DIR = "demo_data/storage"
 $env:STAJ_LLM_PROVIDER = "fake"
 $env:STAJ_FAKE_DIR = "data/fake_ek1"
-$env:STAJ_DEMO_TODAY = "2026-07-01"
 uv run uvicorn app.main:app
 ```
 Terminal 2 — frontend (proje kökünden):
@@ -59,8 +58,8 @@ npm install
 npm run dev
 ```
 
-`STAJ_DEMO_TODAY=2026-07-01` neden: sahte EK-1'ler 2026 yazı için. Bugünün tarihiyle yüklenince 21. madde
-("staj başlangıcından 20 gün önce teslim") her belgede hatalı çıkar. Bu değişken denetimde yükleme tarihini sabitler.
+Sahte EK-1'ler 2027 yaz stajı içindir ve 13.07.2027'ye kadar bugünün tarihiyle yüklenebilir. Daha sonra sunulacaksa
+`STAJ_DEMO_TODAY=2027-07-01` ekle; yoksa 21. madde (20 gün önce teslim) her belgede hatalı çıkar.
 
 ## 2. Tarayıcı düzeni
 
@@ -85,9 +84,10 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 3. **Staj başvurusu yap** → önce kimlik doğrulama: TC `10000000146` (sahte ama algoritmaya uygun), parola `demo1234`
    → **Kimliğimi doğrula**.
    - Söyle: TC yalnız hash olarak saklanır; yanlış TC/parola 403. Doğrulama 15 dk geçerli, tek kullanımlık.
-4. Form: dönem `2025-26`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 03.08.2026 – 28.08.2026 → **Başvuruyu oluştur**.
-5. EK-1 yükle: `01_gecerli_ilk_surum.pdf` → sistem içi bildirim "Başvurunuz gönderildi" (menüde okunmamış sayısı).
-6. Birkaç saniye → durum **Ön denetim uygun**, 25 maddenin hepsi doğru.
+4. Form: dönem `2026-27`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 02.08.2027 – 27.08.2027 → **Başvuruyu oluştur**.
+5. EK-1 yükle: `02_gecerli_guncel_surum.pdf` → sistem içi bildirim "Başvurunuz gönderildi" (menüde okunmamış sayısı).
+6. Birkaç saniye → durum **Ön denetim uygun**. 26. madde *belirsiz* kalır: 2027 güz takvimi henüz yayımlanmadı.
+   Takvim yayımlanınca **Ayarlar → Yaz stajı dönemleri**'nden güz başlangıcı girilir, madde kesinleşir.
    - Söyle: 18 madde kodla (kural motoru), 7 madde YZ ile (imza, kaşe, form sürümü…).
 
 ### Sahne 2 — Hatalı belge, itiraz, düzeltme (A → B → A)
@@ -132,7 +132,7 @@ A'da öğrenci ekranı, sağ alt **Soru sor**:
 | Soru | Beklenen |
 |---|---|
 | Staj kaç iş günü olmalı? | yönergeden yanıt: 20 iş günü |
-| 15.07.2026 ile 21.07.2026 arası kaç iş günü? | 4 iş günü (kural motorunun iş günü fonksiyonu) |
+| 15.07.2027 ile 21.07.2027 arası kaç iş günü? | 4 iş günü (kural motorunun iş günü fonksiyonu) |
 | Yarın hava nasıl olacak? | "Bu konu dışı…" |
 | Staj yerim yurt dışında olursa vize masrafını kim karşılar? | "komisyona iletildi" |
 

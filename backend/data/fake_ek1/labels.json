@@ -1,5 +1,5 @@
 {
- "yukleme_tarihi": "2026-07-01",
+ "yukleme_tarihi": "2026-12-22",
  "belgeler": {
   "01_gecerli_ilk_surum.pdf": {
    "aciklama": "Her şey doğru, formun ilk sürümü.",
@@ -28,7 +28,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "02_gecerli_guncel_surum.pdf": {
@@ -58,7 +58,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "03_ek1a_donem_ici.pdf": {
@@ -88,7 +88,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "04_baslik_karisik.pdf": {
@@ -118,7 +118,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "yanlış",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "05_firma_telefon_yok.pdf": {
@@ -148,7 +148,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "06_muhendis_yalniz_sayi.pdf": {
@@ -178,7 +178,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "07_calisan_yaziyla.pdf": {
@@ -208,7 +208,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "08_kase_yapistirilmis.pdf": {
@@ -238,7 +238,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "09_imza_seffaf_png.pdf": {
@@ -268,7 +268,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "10_ogrenci_imza_yok.pdf": {
@@ -298,7 +298,7 @@
     "21": "doğru",
     "22": "yanlış",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "11_yetkili_imza_yok.pdf": {
@@ -328,7 +328,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   },
   "12_gun_sayisi_25.pdf": {
@@ -388,7 +388,7 @@
     "21": "doğru",
     "22": "doğru",
     "25": "doğru",
-    "26": "doğru"
+    "26": "belirsiz"
    }
   }
  }

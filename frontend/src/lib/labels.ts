@@ -54,7 +54,7 @@ export function trDate(iso: string): string {
 export function donemSecenekleri(today = new Date()): string[] {
   const y = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1; // Eylül'de yeni yıl
   const ad = (x: number) => `${x}-${String(x + 1).slice(2)}`;
-  return [ad(y), ad(y + 1), ad(y - 1)]; // ilk seçenek varsayılan; geçen yıl geç başvuru/demo için
+  return [ad(y), ad(y + 1)]; // ilk seçenek varsayılan; geçmiş yıla başvurulmaz
 }
 
 export function trDay(iso: string): string {

@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, Protocol
 
-from ..audit.calendar import gun_ay, upcoming_holidays, windows
+from ..audit.calendar import current_windows, gun_ay, upcoming_holidays
 from ..audit.workdays import count_workdays
 from .extractor import MODEL, ExtractionError
 from .schema import Strict
@@ -35,7 +35,7 @@ class ChatBot(Protocol):
 
 def donem_text() -> str:
     lines = ["Yaz stajı dönemleri (staj bütünleme bitişinden sonra başlar, güz başlangıcından önce biter):"]
-    for w in windows():
+    for w in current_windows(date.today()):
         end = f"{gun_ay(w.latest_end)} {w.latest_end.year}" if w.latest_end else "takvim henüz yayımlanmadı"
         start = f"{gun_ay(w.earliest_start)} {w.earliest_start.year}"
         lines.append(f"- {w.egitim_yili}: en erken başlama {start}, en geç bitiş {end}")

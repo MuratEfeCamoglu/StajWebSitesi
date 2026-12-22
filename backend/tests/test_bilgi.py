@@ -8,7 +8,7 @@ def test_bilgi_public(client):
     assert "40 iş günü" in b["yonerge"] and b["sss"][0]["soru"] == "Staj kaç iş günü olmalı?"
     assert "Yaz stajı dönemleri" in b["takvim"]
     dosyalar = {x["dosya"] for x in b["belgeler"]}
-    assert {"staj_yonergesi.pdf", "ek1_yaz_staji_kabul_formu.pdf", "staj_sicil_fisi.docx"} <= dosyalar
+    assert {"staj_yonergesi.pdf", "ek1_yaz_staji_kabul_formu.docx", "staj_sicil_fisi.docx"} <= dosyalar
 
 
 def test_belge_download_and_traversal(client):

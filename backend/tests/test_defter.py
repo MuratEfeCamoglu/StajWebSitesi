@@ -154,7 +154,7 @@ def test_complete_transfers_to_advisor_list(client, users):
     rows = client.get("/transfers", headers=hd).json()
     assert len(rows) == 1
     t = rows[0]
-    assert (t["ogrenci_no"], t["ad_soyad"], t["donem"]) == ("202313709045", "Ayşe Yılmaz", "2025-26")
+    assert (t["ogrenci_no"], t["ad_soyad"], t["donem"]) == ("202313709045", "Ayşe Yılmaz", "2026-27")
     assert t["firma"] and t["baslama"] and t["bitis"]
     assert client.get("/transfers?donem=2024-25", headers=hd).json() == []
     # danışman başvuru ayrıntısına erişemez, yalnız listeyi görür

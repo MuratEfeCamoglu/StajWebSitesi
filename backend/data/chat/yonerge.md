@@ -1,7 +1,7 @@
 # Zorunlu Staj Kuralları — BAÜN Bilgisayar Mühendisliği
 
 Kaynaklar (Aralık 2026'da indirildi, ayrıntı: `backend/data/kaynak/README.md`): BAÜN Mühendislik-Mimarlık Fakültesi
-Staj Yönergesi, Bölüm Staj El Kitabı (2025), https://ceng.balikesir.edu.tr/staj duyuruları, bölüm "staj süreci" sayfası,
+Staj Yönergesi, Bölüm Staj El Kitabı, https://ceng.balikesir.edu.tr/staj duyuruları, bölüm "staj süreci" sayfası,
 EK-1 Zorunlu Staj Kabul Formu (KDYS.FR.0296). Resmî metin ile çelişki varsa resmî metin geçerlidir.
 
 ## Süre ve dönem
@@ -46,7 +46,7 @@ EK-1 Zorunlu Staj Kabul Formu (KDYS.FR.0296). Resmî metin ile çelişki varsa r
 
 ## Teslim ve değerlendirme
 
-26. Yaz stajı evrakı yeni dönem başladıktan sonra 1 ay içinde, dönem içi staj evrakı staj bitiminden sonra 1 ay içinde teslim edilir. 2026 yaz stajları için son gün: 30 Ekim 2026 Cuma, mesai bitimi. (Fakülte yönergesi: stajı izleyen yarıyılın ilk 30 günü; gecikirse dosya kabul edilmez.)
+26. Yaz stajı evrakı yeni dönem başladıktan sonra 1 ay içinde, dönem içi staj evrakı staj bitiminden sonra 1 ay içinde teslim edilir. 2027 yaz stajları için kesin son gün, güz dönemi başlayınca bölüm sayfasında duyurulur. (Fakülte yönergesi: stajı izleyen yarıyılın ilk 30 günü; gecikirse dosya kabul edilmez.)
 27. İki staj yapıldıysa ikisi birlikte teslim edilebilir. Mezun durumundaki öğrenci defterini hemen teslim edip hızlı değerlendirme isteyebilir.
 28. Komisyon defterleri belirli aralıklarla değerlendirir; kabul ya da red kararı verir, stajın bir kısmının tekrarını isteyebilir. Sorun varsa öğrenciyle e-posta/Teams üzerinden iletişime geçilir.
 29. Sonuçlar, dosyanın teslim edildiği yarıyılın sonu sınavlarından en geç 15 gün önce ilan edilir. İtiraz, ilandan itibaren 5 iş günü içinde bölüm başkanlığına dilekçeyle yapılır.

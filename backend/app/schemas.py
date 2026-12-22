@@ -49,7 +49,7 @@ class KimlikOut(BaseModel):
 
 
 class ApplicationIn(BaseModel):
-    donem: str = Field(examples=["2025-26"])
+    donem: str = Field(examples=["2026-27"])
     ucretli: bool
     firma_adi: str = Field(min_length=2, max_length=200, examples=["Örnek Yazılım A.Ş."])
     baslama_tarihi: date
@@ -87,6 +87,7 @@ class FormVerisi(BaseModel):
     onay_tarihi: date
     # Yalnız ücretli stajda (EK-2 / EK-3)
     vergi_no: str = Field(default="", max_length=11)
+    sgk_no: str = Field(default="", max_length=40)   # boşsa firma elle yazar
     vergi_dairesi: str = Field(default="", max_length=60)
     firma_adresi: str = Field(default="", max_length=160)
     banka: str = Field(default="", max_length=60)

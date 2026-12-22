@@ -5,7 +5,7 @@
       "name": "backend",
       "runtimeExecutable": "uv",
       "runtimeArgs": ["run", "--directory", "backend", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
-      "env": { "STAJ_LLM_PROVIDER": "fake", "STAJ_FAKE_DIR": "data/fake_ek1", "STAJ_DEMO_TODAY": "2026-07-01", "STAJ_DEMO_BURO": "1" },
+      "env": { "STAJ_LLM_PROVIDER": "fake", "STAJ_FAKE_DIR": "data/fake_ek1", "STAJ_DEMO_BURO": "1" },
       "port": 8000
     },
     {

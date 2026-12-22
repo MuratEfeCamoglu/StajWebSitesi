@@ -20,7 +20,7 @@ BURO = "staj-burosu@ornek.edu.tr"
 def approved_app(client, h, hk, ucretli=False):
     a = create_app(client, h, ucretli=ucretli)
     upload(client, h, a["id"])
-    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2026-07-01", json=asdict(VALID), headers=hk)
+    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=asdict(VALID), headers=hk)
     assert r.status_code == 200, r.text
     r = client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=hk)
     assert r.status_code == 200, r.text
@@ -41,7 +41,7 @@ def test_list_shows_student_and_audit_summary(client):
     a = create_app(client, h)
     upload(client, h, a["id"])
     fields = asdict(VALID) | {"ogrenci_telefon": None}
-    client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2026-07-01", json=fields, headers=hk)
+    client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=fields, headers=hk)
     rows = client.get("/applications", headers=hk).json()
     assert rows[0]["ogrenci"]["ad_soyad"] == "Ayşe Yılmaz"
     assert rows[0]["hatali_maddeler"] and rows[0]["itiraz_sayisi"] == 0

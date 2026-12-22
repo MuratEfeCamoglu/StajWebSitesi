@@ -23,7 +23,7 @@ const ADIMLAR = [
   [Upload, "Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Formlar yapay zekâ ile ön denetimden geçer."],
   [ShieldCheck, "Onay ve SGK", "Komisyon onaylar, fakülte SGK girişini yapar. Başlamadan 3 gün önce e-Devlet'te 4A belgesini kontrol et."],
   [NotebookPen, "Staj, defter, vlog", "Her gün için en az 1 defter sayfası (işyeri imzalı), en az 10 dakikalık vlog."],
-  [PackageCheck, "Teslim", "Defter tek PDF olarak yüklenir; sicil fişi kapalı zarfla elden. Yaz stajı için son gün 30 Ekim 2026."],
+  [PackageCheck, "Teslim", "Defter tek PDF olarak yüklenir; sicil fişi kapalı zarfla elden. Yaz stajında yeni dönem başladıktan sonra 1 ay içinde."],
 ] as const;
 
 type Bolum = { baslik: string; maddeler: string[]; paragraf: string[] };
@@ -96,8 +96,8 @@ export default function StajSayfasi() {
 
           <BentoCard tone="sari" title="Defter ve sicil fişi teslimi" Icon={CalendarClock} className="justify-between lg:col-span-2">
             <div>
-              <p className="text-5xl font-extrabold leading-none tracking-tight">30 Ekim</p>
-              <p className="mt-3 text-sm">2026 yaz stajı için son gün, mesai bitimine kadar.</p>
+              <p className="text-5xl font-extrabold leading-none tracking-tight">1 ay içinde</p>
+              <p className="mt-3 text-sm">2027 yaz stajı evrakı, güz dönemi başladıktan sonra 1 ay içinde teslim edilir. Kesin gün bölüm sayfasında duyurulur.</p>
             </div>
           </BentoCard>
 
@@ -217,7 +217,7 @@ export default function StajSayfasi() {
 
 const AY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
 const tarih = (iso: string) => AY.format(new Date(`${iso}T00:00:00`));
-/** ISO tarihleri ve "a-b" aralıklarını okunur yazar: 2023-06-27-2023-07-01 → 27 Haz 2023 – 1 Tem 2023. */
+/** ISO tarihleri ve "a-b" aralıklarını okunur yazar: 2027-07-03-2027-08-01 → 3 Tem 2027 – 1 Ağu 2027. */
 const okunur = (t: string) =>
   t.replace(/(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})/g, (_, a, b) => `${tarih(a)} – ${tarih(b)}`)
    .replace(/\d{4}-\d{2}-\d{2}/g, tarih);
@@ -240,12 +240,12 @@ function Takvim({ metin }: { metin: string }) {
   );
 }
 
-/** İleriye dönük tatiller, yıl yıl ("23 Nisan", "9–11 Mart"). */
+/** Önümüzdeki bir yılın tatilleri, yıl yıl ("23 Nisan", "9–11 Mart"). */
 function Tatiller({ liste }: { liste: Tatil[] }) {
   const yillar = [...new Set(liste.map((t) => t.yil))];
   return (
     <>
-      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="space-y-6">
         {yillar.map((y) => {
           const gunler = liste.filter((t) => t.yil === y);
           return (
@@ -253,9 +253,9 @@ function Tatiller({ liste }: { liste: Tatil[] }) {
               <h3 className="text-xl font-bold tracking-tight">
                 {y}{gunler.some((t) => !t.kesin) && <span className="text-muted-foreground">*</span>}
               </h3>
-              <ul className="mt-2 divide-y divide-border text-sm">
+              <ul className="mt-2 grid gap-x-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 {gunler.map((t) => (
-                  <li key={t.tarih + t.ad} className="py-2">
+                  <li key={t.tarih + t.ad} className="border-t py-2">
                     <p className="font-semibold tabular-nums">{t.tarih}{!t.kesin && "*"}</p>
                     <p>{t.ad}</p>
                     <p className="text-xs text-muted-foreground">{t.tur} tatil{t.yarim_gun && ", yarım gün"}</p>

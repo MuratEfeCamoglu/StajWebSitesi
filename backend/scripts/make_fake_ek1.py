@@ -28,7 +28,7 @@ from app.ai.pdf import render_pages  # noqa: E402
 from app.ai.schema import EK1Extraction  # noqa: E402
 from app.audit import AuditContext, EK1Fields, evaluate_all  # noqa: E402
 
-UPLOAD_DATE = date(2026, 7, 1)
+UPLOAD_DATE = date(2026, 12, 22)
 A4 = pymupdf.paper_rect("a4")
 INK = (0.12, 0.2, 0.65)       # mavi tükenmez
 STAMP = (0.45, 0.2, 0.6)      # mor ıstampa
@@ -41,10 +41,10 @@ BASE = EK1Fields(
     firma_adi="Örnek Yazılım A.Ş.", faaliyet_alani="Yazılım geliştirme",
     firma_telefon="0216 234 34 10", firma_eposta="info@ornekyazilim.com",
     calisan_sayisi="50", muhendis_sayisi="10 Bilgisayar", yurt_disi="H",
-    baslama_tarihi="03.08.2026", bitis_tarihi="28.08.2026", cumartesi="H", ucret="E", staj_gun_sayisi="20",
+    baslama_tarihi="02.08.2027", bitis_tarihi="27.08.2027", cumartesi="H", ucret="E", staj_gun_sayisi="20",
     yetkili_ad_soyad="Hüseyin Güneş", yetkili_unvan="Genel Müdür",
     yetkili_eposta="huseyin@ornekyazilim.com", yetkili_telefon="0216 234 34 10",
-    yetkili_kase_metni="ÖRNEK YAZILIM A.Ş.", ogrenci_onay_tarihi="01.07.2026",
+    yetkili_kase_metni="ÖRNEK YAZILIM A.Ş.", ogrenci_onay_tarihi="21.12.2026",
 )
 
 
@@ -54,7 +54,7 @@ class Case:
     about: str
     fields: EK1Fields = field(default_factory=lambda: BASE)
     ek: str = "EK-1"                       # "EK-1A" → madde 0 yanlış
-    header: dict = field(default_factory=lambda: dict(FORM_VERSIONS["ilk sürüm"]))
+    header: dict = field(default_factory=lambda: dict(FORM_VERSIONS["güncel sürüm"]))
     kase: str = "islak"                    # islak | yapistirilmis | yok
     yetkili_imza: str = "islak"            # islak | yapistirilmis | seffaf_png | yok
     ogrenci_imza: str = "islak"
@@ -65,9 +65,9 @@ class Case:
 
 
 CASES = [
-    Case("01_gecerli_ilk_surum", "Her şey doğru, formun ilk sürümü."),
-    Case("02_gecerli_guncel_surum", "Her şey doğru, formun güncel sürümü.",
-         header=dict(FORM_VERSIONS["güncel sürüm"])),
+    Case("01_gecerli_ilk_surum", "Her şey doğru, formun ilk sürümü.",
+         header=dict(FORM_VERSIONS["ilk sürüm"])),
+    Case("02_gecerli_guncel_surum", "Her şey doğru, formun güncel sürümü."),
     Case("03_ek1a_donem_ici", "Yanlış form: EK-1A dönem içi.", ek="EK-1A",
          model={0: ("yanlış", "Sağ üstte EK-1A ve başlıkta Dönem İçi yazıyor.")}),
     Case("04_baslik_karisik", "Başlık kutusu iki sürümün karışımı.",
@@ -311,7 +311,7 @@ def main() -> None:
     for case in CASES:
         meta["belgeler"][f"{case.name}.pdf"] = build(case, out)
     (out / "labels.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{len(CASES)} sahte EK-1 → {out}")
+    print(f"{len(CASES)} sahte EK-1: {out}")
 
 
 if __name__ == "__main__":

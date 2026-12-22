@@ -65,7 +65,7 @@ class AuthToken(SQLModel, table=True):
 class Application(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="user.id", index=True)
-    donem: str                      # ör. "2025-26"
+    donem: str                      # ör. "2026-27"
     ucretli: bool
     firma_adi: str = ""             # başvuru formu (EK-1'den bağımsız, öğrencinin beyanı)
     baslama_tarihi: date | None = None

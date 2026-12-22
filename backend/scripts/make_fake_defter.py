@@ -21,17 +21,17 @@ BOLD = pymupdf.Font("notosbo")
 FIRMA = "Örnek Yazılım Teknolojileri A.Ş."
 
 DAYS = [
-    ("1. gün — 06.07.2026", "Firmaya giriş yaptım, iş güvenliği eğitimi aldım. Ekip lideri projeleri ve "
+    ("1. gün — 02.08.2027", "Firmaya giriş yaptım, iş güvenliği eğitimi aldım. Ekip lideri projeleri ve "
      "kullanılan teknolojileri (Python, FastAPI, PostgreSQL, Git) tanıttı. Geliştirme ortamımı kurdum."),
-    ("2. gün — 07.07.2026", "Şirketin stok takip uygulamasının kod yapısını inceledim. Katmanlı mimari, "
+    ("2. gün — 03.08.2027", "Şirketin stok takip uygulamasının kod yapısını inceledim. Katmanlı mimari, "
      "servis ve depo sınıfları üzerine notlar aldım; birim testlerini yerelde çalıştırdım."),
-    ("3. gün — 08.07.2026", "Ürün listeleme ucuna sayfalama ekleme görevi aldım. Sorgu parametrelerini "
+    ("3. gün — 04.08.2027", "Ürün listeleme ucuna sayfalama ekleme görevi aldım. Sorgu parametrelerini "
      "doğrulayan şemayı yazdım, iki yeni birim testi ekledim ve kod incelemesine gönderdim."),
-    ("4. gün — 09.07.2026", "Kod incelemesindeki yorumları düzelttim. Veritabanı sorgusunun yavaş olduğunu "
+    ("4. gün — 05.08.2027", "Kod incelemesindeki yorumları düzelttim. Veritabanı sorgusunun yavaş olduğunu "
      "fark edip ürün adı sütununa indeks önerdim; EXPLAIN çıktısıyla farkı ölçtüm."),
-    ("5. gün — 10.07.2026", "Hata kayıtlarını toplayan servisin Docker ile çalıştırılmasını öğrendim. "
+    ("5. gün — 06.08.2027", "Hata kayıtlarını toplayan servisin Docker ile çalıştırılmasını öğrendim. "
      "docker compose dosyasına sağlık kontrolü ekledim ve ekip toplantısında sundum."),
-    ("6. gün — 13.07.2026", "Haftalık değerlendirme yaptık. Yaptığım değişiklikler ana dala alındı. "
+    ("6. gün — 09.08.2027", "Haftalık değerlendirme yaptık. Yaptığım değişiklikler ana dala alındı. "
      "Sonraki hafta için raporlama ekranındaki Excel dışa aktarma görevini planladık."),
 ]
 
@@ -92,7 +92,7 @@ def main() -> None:
     p.insert_font(fontname="nr", fontbuffer=FONT.buffer)
     p.insert_font(fontname="nb", fontbuffer=BOLD.buffer)
     p.insert_text((150, 80), "ÖĞRENCİ STAJ SİCİL FİŞİ (SAHTE ÖRNEK)", fontsize=13, fontname="nb")
-    lines = [f"Staj yeri: {FIRMA}", "Staj tarihleri: 06.07.2026 – 14.08.2026",
+    lines = [f"Staj yeri: {FIRMA}", "Staj tarihleri: 02.08.2027 – 27.08.2027",
              "Devam durumu: Tam", "Genel değerlendirme: Çok iyi",
              "Yetkili: Deniz Örnek, Yazılım Ekip Lideri"]
     for k, line in enumerate(lines):

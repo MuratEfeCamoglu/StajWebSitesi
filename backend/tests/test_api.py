@@ -17,8 +17,8 @@ def kimlik(client, h, password="parola123", tc=TC):
 
 
 def create_app(client, h, ucretli=False, password="parola123"):
-    body = {"donem": "2025-26", "ucretli": ucretli, "firma_adi": "Örnek Yazılım A.Ş.",
-            "baslama_tarihi": "2026-07-06", "bitis_tarihi": "2026-07-31",
+    body = {"donem": "2026-27", "ucretli": ucretli, "firma_adi": "Örnek Yazılım A.Ş.",
+            "baslama_tarihi": "2027-07-05", "bitis_tarihi": "2027-07-30",
             "dogrulama": kimlik(client, h, password)}
     r = client.post("/applications", json=body, headers=h)
     assert r.status_code == 201, r.text
@@ -159,7 +159,7 @@ def test_manual_audit_valid(client):
     a = create_app(client, h)
     upload(client, h, a["id"])
     hk = login(client, "komisyon@test.com")
-    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2026-07-01",
+    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01",
                     json=asdict(VALID), headers=hk)
     assert r.status_code == 200, r.text
     assert r.json()["overall"] == "uygun"
@@ -176,7 +176,7 @@ def test_manual_audit_errors_then_reupload(client):
     upload(client, h, a["id"])
     hk = login(client, "komisyon@test.com")
     fields = asdict(VALID) | {"ogrenci_telefon": None, "firma_telefon": "612 1400"}
-    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2026-07-01", json=fields, headers=hk)
+    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=fields, headers=hk)
     wrong = [x["rule_no"] for x in r.json()["results"] if x["verdict"] == "yanlış"]
     assert wrong == [4, 7]
 

@@ -1,7 +1,6 @@
 """Sitede doldurulan bilgilerden resmî EK-1, EK-2 (PDF) ve EK-3 (Excel) üretimi.
 
-Resmî şablonlar (data/kaynak) değiştirilmeden kullanılır: form alanlarının yerine metin yazılır, alanlar kaldırılır.
-Şablondaki alan adları anlamsız (fill_2, gg…); eşleme her alanın sayfadaki yerine bakılarak çıkarıldı.
+Resmî şablonların (data/kaynak) boş PDF'i üstüne, tablo hücrelerinin yerine metin yazılır.
 İmza/kaşe kutuları ve firmanın imza tarihi elle doldurulmak üzere boş kalır.
 """
 
@@ -112,35 +111,64 @@ def _write(page: pymupdf.Page, font: pymupdf.Font, rect: pymupdf.Rect, text: str
         y += size * 1.1
 
 
-def _fill(template: str, values: dict[str, str], centered: frozenset[str] = frozenset()) -> bytes:
+def _fill(template: str, values: dict[str, str], cells: dict[str, tuple], erase: tuple = (),
+          centered: frozenset[str] = frozenset()) -> bytes:
+    """values: alan → metin; cells: alan → sayfadaki dikdörtgen; erase: üstüne yazılacak noktalı yer tutucular."""
     font = pymupdf.Font(FONT)
     with pymupdf.open(KAYNAK / template) as doc:
         page = doc[0]
-        rects = {}
-        widget = page.first_widget
-        while widget:
-            rects[widget.field_name] = pymupdf.Rect(widget.rect)
-            widget = page.delete_widget(widget)
+        for r in erase:
+            page.add_redact_annot(pymupdf.Rect(r), fill=False)
+        if erase:
+            page.apply_redactions(graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
         page.insert_font(fontname="staj", fontbuffer=font.buffer)
         for name, text in values.items():
             if text:
-                _write(page, font, rects[name], text, name in centered)
+                _write(page, font, pymupdf.Rect(cells[name]), text, name in centered)
         return doc.tobytes(garbage=3, deflate=True)
+
+
+# Alan yerleri (pt): KDYS.FR.0296 rev. 01 ve KDYS.FR.0298 rev. 02. Şablon yenilenirse bunlar da kontrol edilmeli.
+_A, _B, _C, _D, _E = (158, 277), (400, 559), (143, 260), (433, 559), (121, 382)
+EK1_ALAN = {
+    "bolum": (108, 164, 162, 176),
+    **{ad: (x0, y0, x1, y1) for ad, (x0, x1), y0, y1 in (
+        ("tc", _A, 234, 248), ("ad", _A, 248, 263), ("dogum", _A, 263, 286), ("no", _A, 287, 301),
+        ("onceki", _B, 234, 286), ("iletisim", _B, 287, 301),
+        ("firma", _C, 313, 332), ("faaliyet", _C, 332, 346), ("firma_tel", _C, 347, 361), ("faks", _C, 362, 376),
+        ("firma_eposta", _C, 376, 391), ("calisan", _C, 391, 405), ("muhendis", _C, 406, 429),
+        ("yurt_disi", _D, 313, 332), ("baslama", _D, 332, 346), ("bitis", _D, 347, 361), ("tur", _D, 362, 391),
+        ("cumartesi", _D, 391, 405), ("ucret", _D, 406, 429),
+        ("yetkili", (121, 559), 441, 455), ("unvan", _E, 456, 470), ("yetkili_eposta", _E, 471, 485),
+        ("yetkili_tel", _E, 485, 500), ("onay", (64, 140), 637, 649))},
+}
+_S, _W = (215, 540), (253, 540)
+EK2_ALAN = {
+    "aralik": (419, 107, 512, 119), "eposta": (353, 287, 540, 299), "telefon": (215, 287, 317, 299),
+    "ogrenci_imza": (292, 311, 541, 324), "ogrenci_tarih": (292, 324, 541, 335), "firma_imza": (292, 348, 541, 361),
+    "ucret": (253, 650, 436, 676), "baslama": (265, 677, 325, 703), "bitis": (346, 677, 406, 703),
+    "stajyer": (61, 743, 287, 757),
+    **{ad: (x0, y0, x1, y1) for ad, (x0, x1), y0, y1 in (
+        ("ad", _S, 220, 232), ("tc", _S, 232, 244), ("dogum", _S, 244, 262), ("no", _S, 262, 274), ("bolum", _S, 274, 286),
+        ("vergi_no", _W, 411, 436), ("sgk_no", _W, 437, 463), ("vergi_dairesi", _W, 464, 490), ("firma", _W, 490, 516),
+        ("calisan", _W, 517, 543), ("tel", _W, 543, 570), ("adres", _W, 570, 596), ("banka", _W, 597, 623),
+        ("iban", _W, 623, 649), ("gun", _W, 703, 729))},
+}
 
 
 def ek1_pdf(f: FormVerisi, user: User, tc: str, ucretli: bool) -> bytes:
     e = ek1_fields(f, user, tc, ucretli)
     return _fill("ek1_yaz_staji_kabul_formu.pdf", {
-        "fill_2": f"{tc} / {f.uyruk}", "fill_4": e.ad_soyad, "fill_5": f"{f.dogum_tarihi:%d-%m-%Y}",
-        "fill_3": f.onceki_stajlar or "Yok", "fill_6": e.ogrenci_no or "",
-        "EPosta Adresi Telefon No": f"{e.ogrenci_eposta} / {e.ogrenci_telefon}",
-        "fill_8": e.firma_adi, "fill_9": e.yurt_disi, "fill_10": e.faaliyet_alani, "fill_11": e.baslama_tarihi,
-        "Telefon No": e.firma_telefon, "fill_13": e.bitis_tarihi, "Faks No": f.firma_faks,
-        "EPosta Adresi": e.firma_eposta, "fill_15": f"{f.staj_turu} / {f.staj_gun_sayisi} gün",
-        "fill_17": e.calisan_sayisi, "fill_18": e.cumartesi, "fill_19": e.muhendis_sayisi, "fill_20": e.ucret,
-        "fill_21": e.yetkili_ad_soyad, "fill_22": e.yetkili_unvan, "EPosta adresi": e.yetkili_eposta,
-        "Telefon No_2": e.yetkili_telefon, "rregrgr": e.ogrenci_onay_tarihi,
-    })
+        "bolum": BOLUM.split()[0], "tc": f"{tc} / {f.uyruk}", "ad": e.ad_soyad, "dogum": f"{f.dogum_tarihi:%d-%m-%Y}",
+        "onceki": f.onceki_stajlar or "Yok", "no": e.ogrenci_no or "",
+        "iletisim": f"{e.ogrenci_eposta} / {e.ogrenci_telefon}",
+        "firma": e.firma_adi, "yurt_disi": e.yurt_disi, "faaliyet": e.faaliyet_alani, "baslama": e.baslama_tarihi,
+        "firma_tel": e.firma_telefon, "bitis": e.bitis_tarihi, "faks": f.firma_faks,
+        "firma_eposta": e.firma_eposta, "tur": f"{f.staj_turu} / {f.staj_gun_sayisi} gün",
+        "calisan": e.calisan_sayisi, "cumartesi": e.cumartesi, "muhendis": e.muhendis_sayisi, "ucret": e.ucret,
+        "yetkili": e.yetkili_ad_soyad, "unvan": e.yetkili_unvan, "yetkili_eposta": e.yetkili_eposta,
+        "yetkili_tel": e.yetkili_telefon, "onay": e.ogrenci_onay_tarihi,
+    }, EK1_ALAN, erase=((49, 166, 160, 174),), centered=frozenset({"bolum"}))
 
 
 def _tl(value: float) -> str:
@@ -148,22 +176,19 @@ def _tl(value: float) -> str:
 
 
 def ek2_pdf(f: FormVerisi, user: User, tc: str) -> bytes:
-    a, b = f.baslama_tarihi, f.bitis_tarihi
+    a, b = _t(f.baslama_tarihi), _t(f.bitis_tarihi)
     iban = iban_duzenle(f.iban)
     return _fill("ek2_issizlik_fonu_bilgi_formu.pdf", {
-        "Text1": f"{a:%d}", "Text2": f"{a:%m}", "Text3": f"{a:%y}",
-        "Text111": f"{b:%d}", "Text222": f"{b:%m}", "Text333": f"{b:%y}",
-        "fill_3": user.ad_soyad, "TC Kimlik No": tc, "fill_5": f"{f.dogum_tarihi:%d-%m-%Y}",
-        "fill_6": user.ogrenci_no or "", "Bölüm": BOLUM, "Telefon ve EPosta": f"{f.telefon} / {user.email}",
-        "Öğrenci Ad Soyad İmza": user.ad_soyad, "gg": _t(f.onay_tarihi),
-        "Firma Kaşe–Yetkili Ad Soyad İmza": f.yetkili_ad_soyad, "nıbgb": "…/…/20…",
-        "fill_9": f.vergi_no, "Vergi Dairesi": f.vergi_dairesi, "fill_11": f.firma_adi,
-        "fill_12": str(f.calisan_sayisi), "TelFax": " / ".join(filter(None, (f.firma_telefon, f.firma_faks))),
-        "Adres": f.firma_adresi, "fill_15": f.banka, "İBAN": " ".join(iban[i:i + 4] for i in range(0, len(iban), 4)),
-        "TL Rakamla": _tl(f.ucret or 0), "Tarih32_af_date": _t(a), "Tarih33_af_date": _t(b),
-        "fill_2": str(f.staj_gun_sayisi), "fill_24": user.ad_soyad, "Tarih_2": "…/…/20…",
-    }, frozenset({"Öğrenci Ad Soyad İmza", "gg", "Firma Kaşe–Yetkili Ad Soyad İmza", "nıbgb", "fill_24", "Tarih_2",
-                  "Text1", "Text2", "Text3", "Text111", "Text222", "Text333"}))
+        "aralik": f"{a} - {b}", "ad": user.ad_soyad, "tc": tc, "dogum": f"{f.dogum_tarihi:%d-%m-%Y}",
+        "no": user.ogrenci_no or "", "bolum": BOLUM, "telefon": f.telefon, "eposta": user.email,
+        "ogrenci_imza": user.ad_soyad, "ogrenci_tarih": _t(f.onay_tarihi), "firma_imza": f.yetkili_ad_soyad,
+        "vergi_no": f.vergi_no, "sgk_no": f.sgk_no, "vergi_dairesi": f.vergi_dairesi, "firma": f.firma_adi,
+        "calisan": str(f.calisan_sayisi), "tel": " / ".join(filter(None, (f.firma_telefon, f.firma_faks))),
+        "adres": f.firma_adresi, "banka": f.banka, "iban": " ".join(iban[i:i + 4] for i in range(0, len(iban), 4)),
+        "ucret": _tl(f.ucret or 0), "baslama": a, "bitis": b, "gun": str(f.staj_gun_sayisi), "stajyer": user.ad_soyad,
+    }, EK2_ALAN, erase=((421, 110, 509, 117), (399, 326, 434, 333), (254, 625, 280, 648), (258, 660, 435, 667),
+                        (267, 687, 311, 694), (347, 687, 392, 694)),
+        centered=frozenset({"aralik", "ogrenci_imza", "ogrenci_tarih", "firma_imza", "stajyer"}))
 
 
 # --- Excel --------------------------------------------------------------------

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
 from .. import config
-from ..audit.calendar import window_for, windows
+from ..audit.calendar import current_windows, window_for
 from ..auth import require_role
 from ..db import get_session
 from ..models import AppStatus as S
@@ -46,8 +46,7 @@ def _dates(app: Application | None) -> list[TarihOut]:
     if app and app.bitis_tarihi:
         out.append(TarihOut(ad="Staj bitişi", tarih=app.bitis_tarihi))
     today = config.audit_date(date.today())
-    w = window_for(app.baslama_tarihi) if app and app.baslama_tarihi else next(
-        (w for w in windows() if w.latest_end is None or w.latest_end >= today), None)
+    w = window_for(app.baslama_tarihi) if app and app.baslama_tarihi else next(iter(current_windows(today)), None)
     if w:
         out.append(TarihOut(ad=f"{w.egitim_yili} yaz stajı en erken başlama", tarih=w.earliest_start))
         if w.latest_end:

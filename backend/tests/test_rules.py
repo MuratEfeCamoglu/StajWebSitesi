@@ -4,9 +4,18 @@ from datetime import date
 import pytest
 
 from app.audit import AuditContext, EK1Fields, Verdict, evaluate_all
+from app.audit import calendar
 from app.audit.workdays import count_workdays
 
-CTX = AuditContext(upload_date=date(2026, 7, 1), current_year=2026)
+
+@pytest.fixture(autouse=True)
+def guz_2027(monkeypatch):
+    """Güz 2027 takvimi henüz yayımlanmadı; bitiş sınırı kuralı varsayımsal bir tarihle denenir."""
+    w = calendar.SummerWindow("2026-27", date(2027, 7, 2), date(2027, 9, 20))
+    monkeypatch.setattr(calendar, "_OVERRIDES", {w.egitim_yili: w})
+
+
+CTX = AuditContext(upload_date=date(2027, 7, 1), current_year=2027)
 
 VALID = EK1Fields(
     ogrenci_no="202313709045",
@@ -21,8 +30,8 @@ VALID = EK1Fields(
     calisan_sayisi="50",
     muhendis_sayisi="10 Bilgisayar",
     yurt_disi="H",
-    baslama_tarihi="03.08.2026",
-    bitis_tarihi="28.08.2026",
+    baslama_tarihi="02.08.2027",
+    bitis_tarihi="27.08.2027",
     cumartesi="H",
     ucret="E",
     staj_gun_sayisi="20",
@@ -30,7 +39,7 @@ VALID = EK1Fields(
     yetkili_unvan="Genel Müdür",
     yetkili_eposta="huseyin@ornekyazilim.com",
     yetkili_telefon="0216 234 34 10",
-    ogrenci_onay_tarihi="01.07.2026",
+    ogrenci_onay_tarihi="01.07.2027",
 )
 
 
@@ -94,7 +103,7 @@ def test_ornek10_13_14_abroad_blank(value):
 
 
 def test_dates_order():
-    check(12, Verdict.YANLIS, baslama_tarihi="28.08.2026", bitis_tarihi="03.08.2026")
+    check(12, Verdict.YANLIS, baslama_tarihi="27.08.2027", bitis_tarihi="02.08.2027")
     check(12, Verdict.YANLIS, bitis_tarihi=None)
 
 
@@ -112,38 +121,38 @@ def test_ornek16_authority_phone_blank_no_stamp():
 
 
 def test_rule21_upload_too_late():
-    late = AuditContext(upload_date=date(2026, 7, 20), current_year=2026)
+    late = AuditContext(upload_date=date(2027, 7, 20), current_year=2027)
     assert verdicts(VALID, late)[21] == Verdict.YANLIS
 
 
 def test_rule21_approval_after_upload():
-    check(21, Verdict.YANLIS, ogrenci_onay_tarihi="05.07.2026")
+    check(21, Verdict.YANLIS, ogrenci_onay_tarihi="05.07.2027")
 
 
 # --- Kural 26 ----------------------------------------------------------------
 
 def test_workdays_doc_examples():
-    assert count_workdays(date(2026, 8, 3), date(2026, 8, 28)) == 20
-    assert count_workdays(date(2026, 7, 20), date(2026, 8, 21)) == 25
+    assert count_workdays(date(2027, 8, 2), date(2027, 8, 27)) == 20
+    assert count_workdays(date(2027, 7, 19), date(2027, 8, 20)) == 25
 
 
 def test_workdays_skip_holiday_and_saturday():
-    # 15 Temmuz 2026 Çarşamba tatil
-    assert count_workdays(date(2026, 7, 13), date(2026, 7, 17)) == 4
-    assert count_workdays(date(2026, 7, 13), date(2026, 7, 18), saturday=True) == 5
+    # 15 Temmuz 2027 Perşembe tatil
+    assert count_workdays(date(2027, 7, 12), date(2027, 7, 16)) == 4
+    assert count_workdays(date(2027, 7, 12), date(2027, 7, 17), saturday=True) == 5
 
 
 def test_ornek19_25_workdays():
-    check(26, Verdict.YANLIS, baslama_tarihi="20.07.2026", bitis_tarihi="21.08.2026")
+    check(26, Verdict.YANLIS, baslama_tarihi="19.07.2027", bitis_tarihi="20.08.2027")
 
 
 def test_ornek01_overlaps_fall_semester():
-    # 21.09–16.10.2026 = 20 iş günü ama güz 14.09.2026'da başlıyor
-    check(26, Verdict.YANLIS, baslama_tarihi="21.09.2026", bitis_tarihi="16.10.2026")
+    # 20.09–15.10.2027 = 20 iş günü ama güz (fixture) 20.09.2027'de başlıyor
+    check(26, Verdict.YANLIS, baslama_tarihi="20.09.2027", bitis_tarihi="15.10.2027")
 
 
 def test_starts_before_makeup_exams_end():
-    check(26, Verdict.YANLIS, baslama_tarihi="01.07.2026", bitis_tarihi="28.07.2026")
+    check(26, Verdict.YANLIS, baslama_tarihi="28.06.2027", bitis_tarihi="26.07.2027")
 
 
 def test_day_count_field_must_be_20():
@@ -151,11 +160,12 @@ def test_day_count_field_must_be_20():
 
 
 def test_saturday_counts():
-    # Cumartesi dahil 03.08–25.08.2026: 20 iş günü
-    check(26, Verdict.DOGRU, cumartesi="E", baslama_tarihi="03.08.2026", bitis_tarihi="25.08.2026")
+    # Cumartesi dahil 02.08–24.08.2027: 20 iş günü
+    check(26, Verdict.DOGRU, cumartesi="E", baslama_tarihi="02.08.2027", bitis_tarihi="24.08.2027")
 
 
-def test_2027_unknown_fall_calendar():
+def test_2027_unknown_fall_calendar(monkeypatch):
+    monkeypatch.setattr(calendar, "_OVERRIDES", {})
     ctx = AuditContext(upload_date=date(2027, 6, 1), current_year=2027)
     f = replace(VALID, baslama_tarihi="05.07.2027", bitis_tarihi="02.08.2027", ogrenci_onay_tarihi="01.06.2027")
     assert verdicts(f, ctx)[26] == Verdict.BELIRSIZ

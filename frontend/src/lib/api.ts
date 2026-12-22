@@ -69,7 +69,7 @@ export interface FormVerisi {
   calisan_sayisi: number; muhendis_sayisi: number; muhendis_alani: string; yurt_disi: boolean; cumartesi: boolean;
   baslama_tarihi: string; bitis_tarihi: string; staj_turu: string; staj_gun_sayisi: number;
   yetkili_ad_soyad: string; yetkili_unvan: string; yetkili_eposta: string; yetkili_telefon: string; onay_tarihi: string;
-  vergi_no: string; vergi_dairesi: string; firma_adresi: string; banka: string; iban: string; ucret: number | null;
+  vergi_no: string; sgk_no: string; vergi_dairesi: string; firma_adresi: string; banka: string; iban: string; ucret: number | null;
 }
 export interface OgrenciPanel {
   basvuru: ApplicationDetail | null; basvuru_sayisi: number; sicil_fisi_alindi: boolean; yapilacaklar: string[];

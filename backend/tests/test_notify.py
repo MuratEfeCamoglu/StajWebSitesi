@@ -101,7 +101,7 @@ def test_failed_audit_lists_rules(client):
     upload(client, h, a["id"])
     hk = login(client, "komisyon@test.com")
     fields = asdict(VALID) | {"ogrenci_telefon": None}
-    client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2026-07-01", json=fields, headers=hk)
+    client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=fields, headers=hk)
     n = notes(client, h)[0]
     assert n["event"] == "ON_DENETIM_HATALI"
     assert "eksiklikler tespit edilmiştir" in n["body"] and "\n• 4. " in n["body"]

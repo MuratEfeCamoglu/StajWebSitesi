@@ -9,8 +9,8 @@ KOM = {"email": "komisyon@test.com"}
 
 
 def form(client, h, **kw):
-    body = {"donem": "2025-26", "ucretli": False, "firma_adi": "Örnek A.Ş.", "baslama_tarihi": "2026-07-06",
-            "bitis_tarihi": "2026-07-31", **kw}
+    body = {"donem": "2026-27", "ucretli": False, "firma_adi": "Örnek A.Ş.", "baslama_tarihi": "2027-07-05",
+            "bitis_tarihi": "2027-07-30", **kw}
     return client.post("/applications", json=body, headers=h)
 
 
@@ -27,14 +27,14 @@ def test_identity_check_gates_application_form(client):
     tok = kimlik(client, h)
     r = form(client, h, dogrulama=tok)
     assert r.status_code == 201, r.text
-    assert (r.json()["firma_adi"], r.json()["baslama_tarihi"]) == ("Örnek A.Ş.", "2026-07-06")
+    assert (r.json()["firma_adi"], r.json()["baslama_tarihi"]) == ("Örnek A.Ş.", "2027-07-05")
     assert form(client, h, dogrulama=tok).status_code == 403  # tek kullanımlık
 
     # ilk doğrulamada TC hesaba bağlandı; başka TC kabul edilmez
     r = client.post("/auth/kimlik-dogrula", json={"password": "parola123", "tc_kimlik_no": "10000000078"}, headers=h)
     assert r.status_code == 403 and "eşleşmiyor" in r.json()["detail"]
     # tarih kontrolü
-    assert form(client, h, dogrulama=kimlik(client, h), bitis_tarihi="2026-07-01").status_code == 422
+    assert form(client, h, dogrulama=kimlik(client, h), bitis_tarihi="2027-07-01").status_code == 422
 
 
 def test_identity_check_only_for_students(client):
@@ -62,7 +62,7 @@ def test_student_panel(client):
     assert p["okunmamis"] == 1 and p["son_bildirimler"][0]["event"] == "BASVURU_GONDERILDI"
     assert p["sicil_fisi_alindi"] is False
     ad = {t["ad"]: t["tarih"] for t in p["onemli_tarihler"]}
-    assert ad["Staj başlangıcı"] == "2026-07-06" and ad["2025-26 yaz stajı en erken başlama"] == "2026-07-15"
+    assert ad["Staj başlangıcı"] == "2027-07-05" and ad["2026-27 yaz stajı en erken başlama"] == "2027-07-03"
     assert client.get("/panel/komisyon", headers=h).status_code == 403
 
 

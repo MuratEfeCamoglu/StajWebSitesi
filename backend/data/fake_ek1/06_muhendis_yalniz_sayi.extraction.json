@@ -1,5 +1,5 @@
 {
- "pdf_sha256": "3f68c7c369f338f24a846f91c6876fe889d988b9b04a460a305c72150234f06c",
+ "pdf_sha256": "b36aa50c7b6a0effe9185d855153b51479ce62522bcab9356bf947175b8886cd",
  "extraction": {
   "alanlar": {
    "ogrenci_no": "202313709045",
@@ -16,8 +16,8 @@
    "muhendis_sayisi": "18",
    "firma_kase_metni": null,
    "yurt_disi": "H",
-   "baslama_tarihi": "03.08.2026",
-   "bitis_tarihi": "28.08.2026",
+   "baslama_tarihi": "02.08.2027",
+   "bitis_tarihi": "27.08.2027",
    "cumartesi": "H",
    "ucret": "E",
    "staj_gun_sayisi": "20",
@@ -26,7 +26,7 @@
    "yetkili_eposta": "huseyin@ornekyazilim.com",
    "yetkili_telefon": "0216 234 34 10",
    "yetkili_kase_metni": "ÖRNEK YAZILIM A.Ş.",
-   "ogrenci_onay_tarihi": "01.07.2026"
+   "ogrenci_onay_tarihi": "21.12.2026"
   },
   "kural_0_belge_turu": {
    "karar": "doğru",
@@ -47,8 +47,8 @@
   "baslik_kutusu": {
    "dokuman_no": "KDYS.FR.0296",
    "ilk_yayin_tarihi": "19.03.2025",
-   "revizyon_tarihi": null,
-   "revizyon_no": "00",
+   "revizyon_tarihi": "08.07.2026",
+   "revizyon_no": "01",
    "sayfa_no": "1/1"
   },
   "yetkili_kase": {

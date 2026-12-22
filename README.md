@@ -100,8 +100,8 @@ http://localhost:3000 — girişsiz staj bilgi sayfası (yönerge, SSS, belgeler
 Backend adresi farklıysa `frontend/.env.local` içine `NEXT_PUBLIC_API_URL=...` (örnek: `frontend/.env.example`).
 Backend izinli kökenler: `STAJ_CORS_ORIGINS` (varsayılan `http://localhost:3000,http://127.0.0.1:3000`).
 
-Not: sahte EK-1'ler 2026 yaz stajı için hazırlandı; bugünün tarihiyle yüklenince 21. madde (zamanında teslim) hatalı çıkar.
-Sunumda backend'i `STAJ_DEMO_TODAY=2026-07-01` ile başlat: denetim yükleme tarihini bu gün sayar.
+Not: sahte EK-1'ler 2027 yaz stajı içindir (02–27.08.2027); 13.07.2027'ye kadar bugünün tarihiyle yüklenebilir.
+Daha sonraki bir sunumda backend'i `STAJ_DEMO_TODAY=2027-07-01` ile başlat: denetim yükleme tarihini bu gün sayar.
 
 ## Komisyon paneli + staj bürosu (Adım 5)
 Demo kullanıcısı: `cd backend && uv run python -m app.seed` → `komisyon@ornek.edu.tr` / `demo1234`.
@@ -207,7 +207,7 @@ Komisyon `/komisyon/sorular` ekranında yanıtlar ya da yanıtı düzeltir (`POS
 
 Demo (sahte sağlayıcı): "Staj kaç iş günü olmalı?" → yanıt; "Yarın hava nasıl olacak?" → konu dışı;
 "Staj yerim yurt dışında olursa vize masrafını kim karşılar?" → komisyona iletildi;
-"15.07.2026 ile 21.07.2026 arası kaç iş günü?" → 4 iş günü.
+"15.07.2027 ile 21.07.2027 arası kaç iş günü?" → 4 iş günü.
 
 | Değişken | Varsayılan | |
 |---|---|---|
@@ -267,7 +267,7 @@ Kökteki `vercel.json` frontend ve backend'i tek projede, tek adreste yayınlar 
 
 1. vercel.com → **Add New → Project** → bu repo. **Root Directory** repo kökü kalır.
 2. Ortam değişkenleri: `NEXT_PUBLIC_API_URL=/api`. Sahte YZ ile demo için ayrıca `STAJ_LLM_PROVIDER=fake`,
-   `STAJ_FAKE_DIR=data/fake_ek1`, `STAJ_DEMO_TODAY=2026-07-01`, `STAJ_DEMO_BURO=1`. Gerçek YZ için bunlar yerine `ANTHROPIC_API_KEY`.
+   `STAJ_FAKE_DIR=data/fake_ek1`, `STAJ_DEMO_BURO=1`. Gerçek YZ için bunlar yerine `ANTHROPIC_API_KEY`.
 3. **Storage**: Postgres (Neon) ve **private** Blob deposu ekleyip projeye bağla; `DATABASE_URL` ve Blob kimliği kendiliğinden gelir.
 4. Yeniden yayınla (**Redeploy**): değişkenler yalnız yeni yayında geçerli olur.
 5. Demo kullanıcıları (bir kez, kendi bilgisayarından; adres Neon panelinden):

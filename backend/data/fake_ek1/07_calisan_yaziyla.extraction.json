@@ -1,5 +1,5 @@
 {
- "pdf_sha256": "41deaad36d3ebba08d3eb4dc89e8987cecb3e93c4dc8e09bcb7d80d2a1f0b1b0",
+ "pdf_sha256": "24e25d6a769b68a5783bf7ddbe96476c416213a2e2073ee9751929df24dd6c9c",
  "extraction": {
   "alanlar": {
    "ogrenci_no": "202313709045",
@@ -16,8 +16,8 @@
    "muhendis_sayisi": "10 Bilgisayar",
    "firma_kase_metni": null,
    "yurt_disi": "H",
-   "baslama_tarihi": "03.08.2026",
-   "bitis_tarihi": "28.08.2026",
+   "baslama_tarihi": "02.08.2027",
+   "bitis_tarihi": "27.08.2027",
    "cumartesi": "H",
    "ucret": "E",
    "staj_gun_sayisi": "20",
@@ -26,7 +26,7 @@
    "yetkili_eposta": "huseyin@ornekyazilim.com",
    "yetkili_telefon": "0216 234 34 10",
    "yetkili_kase_metni": "ÖRNEK YAZILIM A.Ş.",
-   "ogrenci_onay_tarihi": "01.07.2026"
+   "ogrenci_onay_tarihi": "21.12.2026"
   },
   "kural_0_belge_turu": {
    "karar": "doğru",
@@ -47,8 +47,8 @@
   "baslik_kutusu": {
    "dokuman_no": "KDYS.FR.0296",
    "ilk_yayin_tarihi": "19.03.2025",
-   "revizyon_tarihi": null,
-   "revizyon_no": "00",
+   "revizyon_tarihi": "08.07.2026",
+   "revizyon_no": "01",
    "sayfa_no": "1/1"
   },
   "yetkili_kase": {

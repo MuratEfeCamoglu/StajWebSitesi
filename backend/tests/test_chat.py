@@ -33,8 +33,8 @@ def test_demo_three_questions(client):
 
 def test_workday_question_uses_rule_engine(client):
     h = register(client)
-    # 2026-07-15 (bayram) dahil: 15–21 Temmuz 2026 → Çar(tatil) Per Cum Pzt Sal = 4 iş günü
-    r = ask(client, h, "15.07.2026 ile 21.07.2026 arası stajım kaç iş günü?")
+    # 2027-07-15 (bayram) dahil: 15–21 Temmuz 2027 → Per(tatil) Cum Pzt Sal Çar = 4 iş günü
+    r = ask(client, h, "15.07.2027 ile 21.07.2027 arası stajım kaç iş günü?")
     assert r["tur"] == "cevap" and "4 iş günü" in r["yanit"]
 
 
@@ -128,7 +128,7 @@ def test_claude_bot_tool_loop(monkeypatch):
         calls.append(kw)
         if len(calls) == 1:
             return NS(stop_reason="tool_use", content=[NS(type="tool_use", id="t1", name="is_gunu_say",
-                                                         input={"baslangic": "2026-07-15", "bitis": "2026-07-21",
+                                                         input={"baslangic": "2027-07-15", "bitis": "2027-07-21",
                                                                 "cumartesi": False})])
         tool_result = kw["messages"][-1]["content"][0]
         assert tool_result["tool_use_id"] == "t1" and "4 iş günü" in tool_result["content"]
@@ -138,9 +138,9 @@ def test_claude_bot_tool_loop(monkeypatch):
     import anthropic
 
     monkeypatch.setattr(anthropic, "Anthropic", lambda: NS(beta=NS(messages=NS(create=create))))
-    c = chatmod.ClaudeChatBot().answer("15-21 Temmuz 2026 kaç iş günü?", [])
+    c = chatmod.ClaudeChatBot().answer("15-21 Temmuz 2027 kaç iş günü?", [])
     assert c.tur == "cevap" and c.yanit == "4 iş günü." and len(calls) == 2
-    assert "Geçmiş soru-cevaplar" in calls[0]["system"] and "2025-26" in calls[0]["system"]
+    assert "Geçmiş soru-cevaplar" in calls[0]["system"] and "2026-27" in calls[0]["system"]
     assert calls[0]["tools"][0]["name"] == "is_gunu_say"
 
 
