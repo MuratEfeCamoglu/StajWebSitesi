@@ -31,23 +31,20 @@ export default function KomisyonDetay() {
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">{app.ogrenci.ad_soyad}</h1>
-            <p className="text-sm text-muted-foreground">
-              <span className="tabular-nums">{app.ogrenci.ogrenci_no}</span> · {app.ogrenci.email} · {app.donem} ·{" "}
-              {app.ucretli ? "ücretli" : "ücretsiz"}
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
+              <span className="tabular-nums">{app.ogrenci.ogrenci_no}</span>
+              <span className="break-all">{app.ogrenci.email}</span>
+              <span>{app.donem} {app.ucretli ? "ücretli" : "ücretsiz"}</span>
+              {app.firma_adi && <span className="font-medium text-foreground">{app.firma_adi}</span>}
+              {app.baslama_tarihi && app.bitis_tarihi && <span>{trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</span>}
             </p>
-            {app.firma_adi && (
-              <p className="text-sm text-muted-foreground">
-                {app.firma_adi}
-                {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
-              </p>
-            )}
           </div>
           <StatusBadge status={app.status} />
         </div>
       </div>
       <ErrorNote message={error} />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <DocViewer app={app} />
         <div className="space-y-4">
           {(DEFTER_STAGE.has(app.status) || app.status === "DEFTER_KABUL_EDILDI" || app.status === "TAMAMLANDI") && (
@@ -95,14 +92,17 @@ function DocViewer({ app }: { app: ApplicationDetail }) {
     return <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Belge yüklenmemiş.</div>;
   }
   return (
-    <section aria-label="Belge" className="flex min-h-[70vh] flex-col overflow-hidden rounded-3xl border border-border bg-card lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
+    <section aria-label="Belge" className="flex min-h-[55dvh] flex-col overflow-hidden rounded-3xl sm:min-h-[70vh] border border-border bg-card lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <Tabs value={type ?? ""} onValueChange={(t) => setType(t as DocType)}>
           <TabsList>
             {types.map((t) => <TabsTrigger key={t} value={t} aria-controls={undefined} className="px-2.5">{TAB_LABEL[t]}</TabsTrigger>)}
           </TabsList>
         </Tabs>
-        <span className="text-xs text-muted-foreground">sürüm {doc.version} · {trDate(doc.uploaded_at)}</span>
+        <span className="flex items-center gap-3 text-xs text-muted-foreground">
+          sürüm {doc.version}, {trDate(doc.uploaded_at)}
+          {isPdf && url && <a href={url} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">Yeni sekmede aç</a>}
+        </span>
       </div>
       {err && <div className="p-3"><ErrorNote message={err} /></div>}
       {isPdf ? (
@@ -168,7 +168,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
     <section aria-labelledby="defter" className="space-y-3 rounded-3xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="defter" className="font-semibold">Staj defteri</h2>
-        {d && <span className="text-xs text-muted-foreground">sürüm {d.version} · {d.sayfa_sayisi} sayfa</span>}
+        {d && <span className="text-xs text-muted-foreground">sürüm {d.version}, {d.sayfa_sayisi} sayfa</span>}
       </div>
 
       {!d ? (
@@ -197,7 +197,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
               <>
                 <p className="mt-1 text-foreground">{ozet.genel_ozet}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {ozet.source} · {trDate(ozet.created_at)} · {flagged.length ? `${flagged.length} sayfada dikkat notu` : "dikkat notu yok"}
+                  Kaynak: {ozet.source}, {trDate(ozet.created_at)}, {flagged.length ? `${flagged.length} sayfada dikkat notu` : "dikkat notu yok"}
                 </p>
               </>
             )}
@@ -388,7 +388,7 @@ function AuditPanel({ app, onRerun, onError }: { app: ApplicationDetail; onRerun
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            {run.source === "yz" ? "YZ" : "Manuel"} denetimi · {trDate(run.created_at)} · belge #{run.document_id}
+            {run.source === "yz" ? "YZ" : "Manuel"} denetimi, {trDate(run.created_at)}, belge #{run.document_id}
           </p>
           {groups.map((g) => {
             const rs = run.results.filter((r) => r.verdict === g.key);

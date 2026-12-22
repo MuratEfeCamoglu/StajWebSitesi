@@ -67,7 +67,7 @@ export default function YeniBasvuru() {
               özeti hesabınıza bağlanır ve sonraki başvurularda aynı numara istenir.
             </p>
           </div>
-          <p className="text-sm text-foreground">{user?.ad_soyad} · {user?.ogrenci_no}</p>
+          <p className="text-sm text-foreground">{user?.ad_soyad}, {user?.ogrenci_no}</p>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-foreground">TC kimlik numarası</span>
             <Input name="tc" inputMode="numeric" pattern="\d{11}" maxLength={11} required

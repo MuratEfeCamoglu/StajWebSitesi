@@ -68,7 +68,7 @@ export const SUREC: { ad: string; durumlar: AppStatus[] }[] = [
   { ad: "Evrak incelemesi", durumlar: ["YUKLENDI", "ON_DENETIM_UYGUN", "ON_DENETIM_HATALI", "DUZELTME_ISTENDI"] },
   { ad: "Komisyon onayı", durumlar: ["ONAYLANDI"] },
   { ad: "Staj bürosu / sigorta", durumlar: ["BUROYA_GONDERILDI"] },
-  { ad: "Okul onayı · staj", durumlar: ["OKUL_ONAYI_VERILDI"] },
+  { ad: "Okul onayı ve staj", durumlar: ["OKUL_ONAYI_VERILDI"] },
   { ad: "Defter incelemesi", durumlar: ["DEFTER_YUKLENDI", "DEFTER_DUZELTME_ISTENDI", "DEFTER_KABUL_EDILDI"] },
-  { ad: "Tamamlandı · danışman notu", durumlar: ["TAMAMLANDI"] },
+  { ad: "Tamamlandı", durumlar: ["TAMAMLANDI"] },
 ];

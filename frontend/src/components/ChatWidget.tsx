@@ -54,7 +54,7 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
   if (!open)
     return (
       <Button onClick={() => setOpen(true)} aria-label="Staj asistanını aç" size="lg"
-              className="fixed bottom-5 right-5 z-30 rounded-full shadow-lg shadow-primary/25">
+              className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 rounded-full shadow-lg shadow-primary/25 sm:right-5 sm:bottom-5">
         <MessageCircle aria-hidden /> Soru sor
       </Button>
     );
@@ -62,7 +62,7 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
   return (
     <motion.section aria-label="Staj asistanı"
              initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: "easeOut" }}
-             className="fixed bottom-5 right-5 z-30 flex h-[32rem] max-h-[80vh] w-[22rem] max-w-[calc(100vw-2.5rem)] origin-bottom-right flex-col overflow-hidden rounded-3xl border bg-card shadow-xl shadow-primary/20">
+             className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-[75dvh] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[32rem] sm:max-h-[80vh] sm:w-[22rem] origin-bottom-right flex-col overflow-hidden rounded-3xl border bg-card shadow-xl shadow-primary/20">
       <header className="flex items-center justify-between bg-primary py-2 pl-5 pr-2 text-primary-foreground">
         <h2 className="font-semibold">Staj asistanı</h2>
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Kapat" className="hover:bg-white/15 hover:text-primary-foreground"><X /></Button>

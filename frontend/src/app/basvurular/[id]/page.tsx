@@ -41,14 +41,15 @@ export default function BasvuruDetay() {
         <BackLink href="/basvurular">Staj bilgileri</BackLink>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold tracking-tight">
-            {app.donem} yaz stajı <span className="font-normal text-muted-foreground">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
+            {app.donem} yaz stajı
           </h1>
           <StatusBadge status={app.status} />
         </div>
         {app.firma_adi && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {app.firma_adi}
-            {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{app.firma_adi}</span>
+            {app.baslama_tarihi && app.bitis_tarihi && <span>{trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</span>}
+            <span>{app.ucretli ? "Ücretli" : "Ücretsiz"} staj</span>
           </p>
         )}
       </div>
@@ -191,7 +192,7 @@ function DefterSection({ app, onDone, onError }: {
         <div className="min-w-0">
           <p className="font-medium">{DOC.DEFTER.label}</p>
           {d ? (
-            <p className="text-xs text-muted-foreground">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
+            <p className="text-xs text-muted-foreground">sürüm {d.version}, {d.sayfa_sayisi} sayfa</p>
           ) : (
             <p className="text-xs text-amber-700">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
           )}
@@ -260,7 +261,7 @@ function DocSlot({ app, type, editable, onDone, onError }: {
         <p className="font-medium">{meta.label}</p>
         {doc ? (
           <p className="truncate text-xs text-muted-foreground">
-            {doc.original_name} · sürüm {doc.version} · {trDate(doc.uploaded_at)}
+            {doc.original_name}, sürüm {doc.version}, {trDate(doc.uploaded_at)}
           </p>
         ) : (
           <p className="text-xs text-amber-700">Eksik — {meta.hint}</p>
