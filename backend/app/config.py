@@ -30,6 +30,11 @@ def ai_auto() -> bool:
     return os.getenv("STAJ_AI_AUTO", "1") != "0"
 
 
+def demo_buro() -> bool:
+    """STAJ_DEMO_BURO=1: büroya gönderilen başvuru hemen onaylanır (temsilî onay belgesiyle); yalnız sunum için."""
+    return os.getenv("STAJ_DEMO_BURO", "0") == "1"
+
+
 def audit_date(uploaded: date) -> date:
     """Denetimde kullanılan yükleme tarihi. STAJ_DEMO_TODAY=YYYY-MM-DD sahte EK-1'lerle sunum içindir
     (21. madde: belge staj başlangıcından 20 gün önce yüklenmeli; sahte belgeler 2026 yazı için)."""

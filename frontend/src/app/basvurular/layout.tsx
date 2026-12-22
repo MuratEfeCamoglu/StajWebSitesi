@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { Shell } from "@/components/Shell";
+import { Yukleniyor, Shell } from "@/components/Shell";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-10 text-center text-sm text-stone-500">Yükleniyor…</p>}>
+    <Suspense fallback={<Yukleniyor className="mx-auto w-full max-w-7xl px-4 py-24" />}>
       <Shell role="ogrenci">{children}</Shell>
     </Suspense>
   );

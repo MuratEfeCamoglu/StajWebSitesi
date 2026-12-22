@@ -13,16 +13,17 @@ from .. import config
 from ..audit.validators import is_valid_email
 from ..auth import require_role
 from ..db import get_session
-from ..models import AppStatus, Application, Batch, BatchItem, Role, Setting, User, now
-from ..office import MailError, Row, build_excel, send_mail
+from ..models import AppStatus, Application, Batch, BatchItem, DocType, Role, Setting, User, now
+from ..office import MailError, Row, build_demo_approval, build_excel, send_mail
 from ..schemas import BatchIn, BatchOut, SettingsIn, SettingsOut
 from ..workflow import transition
-from .applications import last_run, run_fields
+from .applications import last_run, run_fields, save_document
 
 router = APIRouter(tags=["komisyon"])
 komisyon = require_role(Role.KOMISYON)
 
 BURO_KEY = "buro_eposta"
+DEMO_BURO_EPOSTA = "buro@ornek.edu.tr"
 
 
 def get_setting(session: Session, key: str) -> str | None:
@@ -69,8 +70,10 @@ def excel_row(session: Session, app: Application) -> Row:
 
 @router.post("/batches", response_model=BatchOut, status_code=201)
 def create_batch(body: BatchIn, user: User = Depends(komisyon), session: Session = Depends(get_session)):
-    """Onaylı başvuruları tek Excel'de staj bürosuna e-postalar; başvurular BUROYA_GONDERILDI olur."""
-    recipient = get_setting(session, BURO_KEY)
+    """Onaylı başvuruları tek Excel'de staj bürosuna e-postalar; başvurular BUROYA_GONDERILDI olur.
+    STAJ_DEMO_BURO=1 ise büro onayı da hemen verilir (OKUL_ONAYI_VERILDI)."""
+    demo = config.demo_buro()
+    recipient = get_setting(session, BURO_KEY) or (DEMO_BURO_EPOSTA if demo else None)
     if not recipient:
         raise HTTPException(status.HTTP_409_CONFLICT, "Önce ayarlardan staj bürosu e-posta adresini girin.")
     ids = list(dict.fromkeys(body.application_ids))
@@ -106,10 +109,16 @@ def create_batch(body: BatchIn, user: User = Depends(komisyon), session: Session
     batch = Batch(recipient=recipient, file_path=str(path), delivery=delivery, created_by=user.id)
     session.add(batch)
     session.flush()
-    for a in apps:
+    for a, row in zip(apps, rows):
         session.add(BatchItem(batch_id=batch.id, application_id=a.id))
         transition(session, a, AppStatus.BUROYA_GONDERILDI, user,
                    f"Staj bürosuna gönderildi (gönderim #{batch.id}, {recipient}).")
+        if demo:
+            save_document(session, a, DocType.ONAY_BELGESI, build_demo_approval(row),
+                          "demo-onay-belgesi.pdf", "application/pdf")
+            transition(session, a, AppStatus.OKUL_ONAYI_VERILDI, user,
+                       "Demo: büro onayı otomatik verildi, temsilî onay belgesi eklendi. "
+                       "İşe başlamadan e-Devlet'ten sigorta girişinizi kontrol edin.")
     session.commit()
     return batch_out(session, batch)
 

@@ -3,8 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { ErrorNote, btn } from "@/components/Shell";
+import { ErrorNote } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type AppStatus, type ApplicationListItem, type Batch, type TopluAktarSonuc } from "@/lib/api";
 import { REVIEWABLE, trDate } from "@/lib/labels";
 
@@ -93,39 +97,34 @@ function KomisyonListe() {
   const adOf = (id: number) => apps?.find((a) => a.id === id)?.ogrenci.ad_soyad ?? `#${id}`;
 
   return (
-    <div className="space-y-5">
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); setSelected(new Set()); }} className="gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Staj başvuruları</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Staj başvuruları</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, numara, e-posta, firma ara"
-                 aria-label="Başvurularda ara" className="w-64 rounded-md border border-stone-300 px-3 py-1.5 text-sm" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, numara, e-posta, firma ara"
+                 aria-label="Başvurularda ara" className="w-full sm:w-64" />
           {tab === "onayli" && (
-            <button className={btn} disabled={busy || selected.size === 0} onClick={send}>
+            <Button disabled={busy || selected.size === 0} onClick={send}>
               {busy ? "Gönderiliyor…" : `Seçilenleri büroya gönder (${selected.size})`}
-            </button>
+            </Button>
           )}
           {tab === "hazir" && (
-            <button className={btn} disabled={busy || selected.size === 0} onClick={complete}>
+            <Button disabled={busy || selected.size === 0} onClick={complete}>
               {busy ? "Aktarılıyor…" : `Seçilenleri onayla ve aktar (${selected.size})`}
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-stone-200 text-sm">
-        {TABS.map((t) => {
-          const n = (apps ?? []).filter((a) => t.match(a.status)).length;
-          return (
-            <button key={t.key} role="tab" aria-selected={tab === t.key}
-                    onClick={() => { setTab(t.key); setSelected(new Set()); }}
-                    className={`-mb-px border-b-2 px-3 py-2 ${tab === t.key
-                      ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900"}`}>
-              {t.label} <span className="ml-1 tabular-nums text-stone-400">{n}</span>
-            </button>
-          );
-        })}
-      </div>
+      <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+        {TABS.map((t) => (
+          <TabsTrigger key={t.key} value={t.key} className="flex-none px-3 py-1.5">
+            {t.label} <span className="tabular-nums opacity-70">{(apps ?? []).filter((a) => t.match(a.status)).length}</span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
 
+      <TabsContent value={tab} className="space-y-4">
       {sent && (
         <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Gönderim #{sent.id}: {sent.application_ids.length} başvuru {sent.recipient} adresine
@@ -148,68 +147,69 @@ function KomisyonListe() {
       )}
 
       {apps === null ? (
-        <p className="text-sm text-stone-500">Yükleniyor…</p>
+        <p className="text-sm text-muted-foreground">Yükleniyor…</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-stone-600">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
+        <p className="text-sm text-muted-foreground">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-              <tr>
-                <th className="w-10 px-3 py-2">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
                   {selectable.length > 0 && (
                     <input type="checkbox" aria-label="Tümünü seç" checked={allSelected}
                            onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))} />
                   )}
-                </th>
-                <th className="px-3 py-2">Öğrenci</th>
-                <th className="px-3 py-2">Dönem</th>
-                <th className="px-3 py-2">Firma</th>
-                <th className="px-3 py-2">Durum</th>
-                <th className="px-3 py-2">Ön denetim</th>
-                <th className="px-3 py-2">Güncelleme</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
+                </TableHead>
+                <TableHead>Öğrenci</TableHead>
+                <TableHead>Dönem</TableHead>
+                <TableHead>Firma</TableHead>
+                <TableHead>Durum</TableHead>
+                <TableHead>Ön denetim</TableHead>
+                <TableHead>Güncelleme</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((a) => (
-                <tr key={a.id} className="hover:bg-stone-50">
-                  <td className="px-3 py-2">
+                <TableRow key={a.id} className="hover:bg-muted">
+                  <TableCell>
                     {a.status === bulk && (
                       <input type="checkbox" aria-label={`${a.ogrenci.ad_soyad} seç`}
                              checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
                     )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Link href={`/komisyon/${a.id}`} className="font-medium text-stone-900 hover:underline">
+                  </TableCell>
+                  <TableCell>
+                    <Link href={`/komisyon/${a.id}`} className="font-medium text-foreground hover:underline">
                       {a.ogrenci.ad_soyad}
                     </Link>
-                    <span className="block text-xs tabular-nums text-stone-500">{a.ogrenci.ogrenci_no}</span>
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {a.donem} <span className="text-stone-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
-                  </td>
-                  <td className="px-3 py-2">{a.firma_adi || <span className="text-stone-400">—</span>}</td>
-                  <td className="px-3 py-2"><StatusBadge status={a.status} /></td>
-                  <td className="px-3 py-2"><Summary a={a} /></td>
-                  <td className="px-3 py-2 whitespace-nowrap text-stone-500">{trDate(a.updated_at)}</td>
-                </tr>
+                    <span className="block text-xs tabular-nums text-muted-foreground">{a.ogrenci.ogrenci_no}</span>
+                  </TableCell>
+                  <TableCell>
+                    {a.donem} <span className="text-muted-foreground">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
+                  </TableCell>
+                  <TableCell>{a.firma_adi || <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell><StatusBadge status={a.status} /></TableCell>
+                  <TableCell><Summary a={a} /></TableCell>
+                  <TableCell className="text-muted-foreground">{trDate(a.updated_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 
 function Summary({ a }: { a: ApplicationListItem }) {
-  if (a.status === "TASLAK") return <span className="text-stone-400">EK-1 yok</span>;
+  if (a.status === "TASLAK") return <span className="text-muted-foreground">EK-1 yok</span>;
   const parts = [];
   if (a.hatali_maddeler.length) parts.push(<span key="h" className="text-rose-700">{a.hatali_maddeler.length} hatalı</span>);
   if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-700">{a.belirsiz_maddeler.length} bakılacak</span>);
   if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-800">{a.itiraz_sayisi} itiraz</span>);
   if (!parts.length) {
-    return a.status === "YUKLENDI" ? <span className="text-stone-400">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
+    return a.status === "YUKLENDI" ? <span className="text-muted-foreground">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
   }
   return <span className="flex flex-wrap gap-x-2">{parts}</span>;
 }

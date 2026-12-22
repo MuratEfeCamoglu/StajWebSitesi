@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
+import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
 import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate, trDay } from "@/lib/labels";
@@ -29,23 +30,23 @@ export default function BasvuruDetay() {
   }, [waiting, app, load]);
 
   if (error && !app) return <ErrorNote message={error} />;
-  if (!app) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+  if (!app) return <Yukleniyor />;
 
   const required: DocType[] = app.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
   const editable = STUDENT_EDITABLE.has(app.status);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div>
-        <Link href="/basvurular" className="text-sm text-stone-500 hover:text-stone-900">← Staj bilgileri</Link>
+        <BackLink href="/basvurular">Staj bilgileri</BackLink>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {app.donem} yaz stajı <span className="font-normal text-stone-500">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {app.donem} yaz stajı <span className="font-normal text-muted-foreground">· {app.ucretli ? "ücretli" : "ücretsiz"}</span>
           </h1>
           <StatusBadge status={app.status} />
         </div>
         {app.firma_adi && (
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             {app.firma_adi}
             {app.baslama_tarihi && app.bitis_tarihi && <> · {trDay(app.baslama_tarihi)} – {trDay(app.bitis_tarihi)}</>}
           </p>
@@ -55,7 +56,9 @@ export default function BasvuruDetay() {
       <ErrorNote message={error} />
       <StageNote app={app} />
 
-      <section aria-labelledby="belgeler">
+      <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="space-y-4">
+      <section aria-labelledby="belgeler" className="rounded-3xl border bg-card p-5">
         <h2 id="belgeler" className="font-semibold">Belgeler</h2>
         <ul className="mt-3 space-y-3">
           {required.map((t) => (
@@ -69,22 +72,24 @@ export default function BasvuruDetay() {
       )}
 
       <AuditSection app={app} waiting={waiting} editable={editable} onChange={setApp} />
+      </div>
 
-      <section aria-labelledby="gecmis">
+      <section aria-labelledby="gecmis" className="rounded-3xl border bg-card p-5">
         <h2 id="gecmis" className="font-semibold">Süreç geçmişi</h2>
-        <ol className="mt-3 space-y-3 border-l border-stone-300 pl-5">
+        <ol className="mt-3 space-y-3 border-l border-border pl-5">
           {[...app.history].reverse().map((h, i) => (
             <li key={i} className="relative">
-              <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-stone-400" aria-hidden />
+              <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-primary" aria-hidden />
               <p className="text-sm">
                 <span className="font-medium">{STATUS[h.new_status].label}</span>
-                <span className="ml-2 text-xs text-stone-500">{trDate(h.created_at)}</span>
+                <span className="ml-2 text-xs text-muted-foreground">{trDate(h.created_at)}</span>
               </p>
-              {h.note && <p className="text-sm text-stone-600">{h.note}</p>}
+              {h.note && <p className="text-sm text-muted-foreground">{h.note}</p>}
             </li>
           ))}
         </ol>
       </section>
+      </div>
     </div>
   );
 }
@@ -105,7 +110,7 @@ function latest(app: ApplicationDetail, type: DocType) {
 function StageNote({ app }: { app: ApplicationDetail }) {
   const last = [...app.history].reverse().find((h) => h.new_status === app.status)?.note ?? "";
   const approval = latest(app, "ONAY_BELGESI");
-  const box = "rounded-lg border p-4 text-sm";
+  const box = "rounded-3xl border p-5 text-sm";
   switch (app.status) {
     case "DUZELTME_ISTENDI":
       return (
@@ -125,9 +130,9 @@ function StageNote({ app }: { app: ApplicationDetail }) {
           <p className="font-medium">Okul onay belgeniz hazır</p>
           <p className="mt-1">Belgeyi firmanıza gösterin. İşe başlamadan e-Devlet&apos;ten sigorta (SGK) girişinizin yapıldığını kontrol edin.</p>
           {approval && (
-            <button className={`${btn} mt-3`} onClick={() => api.openDocument(app.id, approval.id)}>
+            <Button className="mt-3" onClick={() => api.openDocument(app.id, approval.id)}>
               Onay belgesini aç (sürüm {approval.version})
-            </button>
+            </Button>
           )}
         </div>
       );
@@ -144,9 +149,9 @@ function StageNote({ app }: { app: ApplicationDetail }) {
       return <p className={`${box} border-emerald-200 bg-emerald-50 text-emerald-900`}>Staj defteriniz komisyonca kabul edildi. Sicil fişi kontrolünden sonra staj süreciniz tamamlanacak.</p>;
     case "TAMAMLANDI":
       return (
-        <div role="status" className={`${box} border-stone-800 bg-stone-900 text-white`}>
+        <div role="status" className={`${box} border-transparent bg-primary text-primary-foreground`}>
           <p className="font-medium">Staj süreciniz tamamlandı</p>
-          <p className="mt-1 text-stone-200">
+          <p className="mt-1 opacity-85">
             Staj süreciniz staj komisyonu tarafından tamamlanmıştır, danışmanınızın not girişi beklenmektedir.
           </p>
         </div>
@@ -180,22 +185,22 @@ function DefterSection({ app, onDone, onError }: {
   }
 
   return (
-    <section aria-labelledby="defter" className="space-y-3">
+    <section aria-labelledby="defter" className="space-y-3 rounded-3xl border bg-card p-5">
       <h2 id="defter" className="font-semibold">Staj defteri</h2>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
         <div className="min-w-0">
           <p className="font-medium">{DOC.DEFTER.label}</p>
           {d ? (
-            <p className="text-xs text-stone-500">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
+            <p className="text-xs text-muted-foreground">sürüm {d.version} · {d.sayfa_sayisi} sayfa</p>
           ) : (
             <p className="text-xs text-amber-700">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
           )}
         </div>
         <div className="flex gap-2">
           {d && (
-            <button className={btnGhost} onClick={() => api.openDocument(app.id, d.document_id).catch((e) => onError(e.message))}>
+            <Button variant="outline" onClick={() => api.openDocument(app.id, d.document_id).catch((e) => onError(e.message))}>
               Aç
-            </button>
+            </Button>
           )}
           {canFull && (
             <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
@@ -208,12 +213,12 @@ function DefterSection({ app, onDone, onError }: {
       </div>
 
       {fixing && (
-        <div className="rounded-lg border border-amber-300 bg-white p-4 text-sm">
+        <div className="rounded-lg border border-amber-300 bg-card p-4 text-sm">
           <p className="font-medium text-amber-950">
             Kabul edilmeyen sayfalar: <span className="tabular-nums">{talep.sayfalar.join(", ")}</span>
           </p>
-          <p className="mt-1 text-stone-700">Komisyon notu: {talep.aciklama}</p>
-          <p className="mt-2 text-stone-600">
+          <p className="mt-1 text-foreground">Komisyon notu: {talep.aciklama}</p>
+          <p className="mt-2 text-muted-foreground">
             Yükleyeceğiniz PDF tam {talep.sayfalar.length} sayfa olmalı; sistem bunları defterdeki yerlerine koyar.
           </p>
           <label className={`${btn} mt-3 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
@@ -250,11 +255,11 @@ function DocSlot({ app, type, editable, onDone, onError }: {
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
       <div className="min-w-0">
         <p className="font-medium">{meta.label}</p>
         {doc ? (
-          <p className="truncate text-xs text-stone-500">
+          <p className="truncate text-xs text-muted-foreground">
             {doc.original_name} · sürüm {doc.version} · {trDate(doc.uploaded_at)}
           </p>
         ) : (
@@ -263,9 +268,9 @@ function DocSlot({ app, type, editable, onDone, onError }: {
       </div>
       <div className="flex gap-2">
         {doc && (
-          <button className={btnGhost} onClick={() => api.openDocument(app.id, doc.id).catch((e) => onError(e.message))}>
+          <Button variant="outline" onClick={() => api.openDocument(app.id, doc.id).catch((e) => onError(e.message))}>
             Aç
-          </button>
+          </Button>
         )}
         {editable && (
           <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
@@ -297,10 +302,10 @@ function AuditSection({ app, waiting, editable, onChange }: {
   const itirazli = new Set(app.itirazlar.filter((o) => o.run_id === run.id).map((o) => o.rule_no));
 
   return (
-    <section aria-labelledby="denetim" className="space-y-4">
+    <section aria-labelledby="denetim" className="space-y-4 rounded-3xl border bg-card p-5">
       <div className="flex items-baseline justify-between">
         <h2 id="denetim" className="font-semibold">Ön denetim sonucu</h2>
-        <span className="text-xs text-stone-500">{trDate(run.created_at)}</span>
+        <span className="text-xs text-muted-foreground">{trDate(run.created_at)}</span>
       </div>
 
       {hatali.length === 0 ? (
@@ -308,13 +313,13 @@ function AuditSection({ app, waiting, editable, onChange }: {
           Hatalı madde bulunmadı.{belirsiz.length > 0 && ` ${belirsiz.length} maddeye komisyon bakacak.`}
         </p>
       ) : (
-        <div className="rounded-lg border border-rose-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-rose-200">
           <p className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-900">
             {editable
               ? <>Düzeltmeniz gereken {hatali.length} madde — düzeltip EK-1&apos;in yeni sürümünü yükleyin.</>
               : <>Ön denetimde {hatali.length} madde hatalı bulundu; kararı komisyon verdi.</>}
           </p>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-border">
             {hatali.map((r) => (
               <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
@@ -323,11 +328,11 @@ function AuditSection({ app, waiting, editable, onChange }: {
       )}
 
       {belirsiz.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-amber-200">
           <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900">
             Komisyonun elle bakacağı maddeler (sizden işlem beklenmiyor)
           </p>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-border">
             {belirsiz.map((r) => (
               <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
             ))}
@@ -335,13 +340,13 @@ function AuditSection({ app, waiting, editable, onChange }: {
         </div>
       )}
 
-      <details className="rounded-lg border border-stone-200 bg-white">
-        <summary className="cursor-pointer px-4 py-2 text-sm text-stone-700">Tüm maddeler ({run.results.length})</summary>
+      <details className="rounded-xl border">
+        <summary className="cursor-pointer px-4 py-2 text-sm text-foreground">Tüm maddeler ({run.results.length})</summary>
         <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-border">
             {run.results.map((r) => (
               <tr key={r.rule_no}>
-                <td className="w-10 px-4 py-2 align-top tabular-nums text-stone-500">{r.rule_no}</td>
+                <td className="w-10 px-4 py-2 align-top tabular-nums text-muted-foreground">{r.rule_no}</td>
                 <td className="py-2 pr-4 align-top">{r.title}</td>
                 <td className={`whitespace-nowrap py-2 pr-4 align-top font-medium ${VERDICT[r.verdict].tone}`}>
                   {VERDICT[r.verdict].label}
@@ -379,23 +384,22 @@ function RuleRow({ appId, r, objected, editable, onChange }: {
   return (
     <li className="px-4 py-3 text-sm">
       <p className="font-medium">
-        <span className="mr-2 tabular-nums text-stone-400">{r.rule_no}.</span>{r.title}
+        <span className="mr-2 tabular-nums text-muted-foreground">{r.rule_no}.</span>{r.title}
       </p>
-      {r.reason && <p className="mt-0.5 text-stone-600">{r.reason}</p>}
+      {r.reason && <p className="mt-0.5 text-muted-foreground">{r.reason}</p>}
       {objected && <p className="mt-1 text-xs font-medium text-sky-800">İtiraz edildi — komisyon belgeyi inceleyecek.</p>}
       {canObject && !open && (
-        <button className="mt-2 text-xs font-medium text-stone-700 underline underline-offset-4" onClick={() => setOpen(true)}>
+        <button className="mt-2 text-xs font-medium text-foreground underline underline-offset-4" onClick={() => setOpen(true)}>
           İmza/kaşe ıslak, itiraz et
         </button>
       )}
       {canObject && open && (
         <form onSubmit={submit} className="mt-2 space-y-2">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2}
-                    className={input} placeholder="Kısa açıklama (isteğe bağlı)" aria-label="İtiraz açıklaması" />
+          <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2} placeholder="Kısa açıklama (isteğe bağlı)" aria-label="İtiraz açıklaması" />
           <ErrorNote message={error} />
           <div className="flex gap-2">
-            <button className={btn} disabled={busy}>İtirazı gönder</button>
-            <button type="button" className={btnGhost} onClick={() => setOpen(false)}>Vazgeç</button>
+            <Button disabled={busy}>İtirazı gönder</Button>
+            <Button variant="outline" type="button" onClick={() => setOpen(false)}>Vazgeç</Button>
           </div>
         </form>
       )}

@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { motion } from "motion/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { api, type ChatQuestion, type ChatReply } from "@/lib/api";
 
 type Msg = { from: "ben" | "bot"; text: string; tur?: ChatReply["tur"] };
 
 const TONE: Record<ChatReply["tur"], string> = {
-  cevap: "bg-stone-100 text-stone-900",
-  konu_disi: "bg-stone-100 text-stone-500 italic",
+  cevap: "bg-muted text-foreground",
+  konu_disi: "bg-muted text-muted-foreground italic",
   bilinmiyor: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
 };
 
@@ -49,39 +53,40 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
 
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} aria-label="Staj asistanını aç"
-              className="fixed bottom-5 right-5 rounded-full bg-stone-900 px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-stone-700">
-        Soru sor
-      </button>
+      <Button onClick={() => setOpen(true)} aria-label="Staj asistanını aç" size="lg"
+              className="fixed bottom-5 right-5 z-30 rounded-full shadow-lg shadow-primary/25">
+        <MessageCircle aria-hidden /> Soru sor
+      </Button>
     );
 
   return (
-    <section aria-label="Staj asistanı"
-             className="fixed bottom-5 right-5 flex h-[32rem] max-h-[80vh] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl">
-      <header className="flex items-center justify-between border-b border-stone-200 px-4 py-2.5">
-        <h2 className="text-sm font-semibold">Staj asistanı</h2>
-        <button onClick={() => setOpen(false)} aria-label="Kapat" className="text-stone-500 hover:text-stone-900">✕</button>
+    <motion.section aria-label="Staj asistanı"
+             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: "easeOut" }}
+             className="fixed bottom-5 right-5 z-30 flex h-[32rem] max-h-[80vh] w-[22rem] max-w-[calc(100vw-2.5rem)] origin-bottom-right flex-col overflow-hidden rounded-3xl border bg-card shadow-xl shadow-primary/20">
+      <header className="flex items-center justify-between bg-primary py-2 pl-5 pr-2 text-primary-foreground">
+        <h2 className="font-semibold">Staj asistanı</h2>
+        <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Kapat" className="hover:bg-white/15 hover:text-primary-foreground"><X /></Button>
       </header>
 
       <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3 text-sm" aria-live="polite">
         {msgs.map((m, i) => (
-          <p key={i} className={`max-w-[85%] whitespace-pre-line rounded-lg px-3 py-2 ${
-            m.from === "ben" ? "ml-auto bg-stone-900 text-white" : TONE[m.tur ?? "cevap"]}`}>
+          <p key={i} className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 ${
+            m.from === "ben" ? "ml-auto bg-primary text-primary-foreground" : TONE[m.tur ?? "cevap"]}`}>
             {m.text}
           </p>
         ))}
-        {busy && <p className="text-xs text-stone-400">Yanıt hazırlanıyor…</p>}
+        {busy && <p className="text-xs text-muted-foreground">Yanıt hazırlanıyor…</p>}
         {asked.length > 0 && (
-          <details className="rounded-lg border border-stone-200 px-3 py-2 text-xs">
-            <summary className="cursor-pointer font-medium text-stone-700">
+          <details className="rounded-lg border border-border px-3 py-2 text-xs">
+            <summary className="cursor-pointer font-medium text-foreground">
               Sorduklarım ({asked.filter((q) => q.yanit).length}/{asked.length} yanıtlandı)
             </summary>
             <ul className="mt-2 space-y-2">
               {asked.map((q) => (
                 <li key={q.id}>
-                  <p className="text-stone-500">{q.soru}</p>
-                  <p className={q.yanit ? "text-stone-900" : "italic text-stone-400"}>{q.yanit ?? "Komisyon yanıtı bekleniyor"}</p>
-                  {q.onaylandi_at && <p className="text-emerald-700">✓ Komisyon bu yanıtın doğru olduğunu onayladı</p>}
+                  <p className="text-muted-foreground">{q.soru}</p>
+                  <p className={q.yanit ? "text-foreground" : "italic text-muted-foreground"}>{q.yanit ?? "Komisyon yanıtı bekleniyor"}</p>
+                  {q.onaylandi_at && <p className="text-emerald-700">Komisyon bu yanıtın doğru olduğunu onayladı</p>}
                 </li>
               ))}
             </ul>
@@ -90,16 +95,12 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
         <div ref={end} />
       </div>
 
-      <form onSubmit={send} className="flex gap-2 border-t border-stone-200 p-2">
+      <form onSubmit={send} className="flex gap-2 border-t border-border p-2">
         <label htmlFor="chat-soru" className="sr-only">Sorunuz</label>
-        <input id="chat-soru" value={soru} onChange={(e) => setSoru(e.target.value)} maxLength={500}
-               placeholder="Sorunuzu yazın…" autoComplete="off"
-               className="flex-1 rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900" />
-        <button disabled={busy || !soru.trim()}
-                className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50">
-          Gönder
-        </button>
+        <Input id="chat-soru" value={soru} onChange={(e) => setSoru(e.target.value)} maxLength={500}
+               placeholder="Sorunuzu yazın…" autoComplete="off" />
+        <Button disabled={busy || !soru.trim()} size="icon" aria-label="Gönder"><Send /></Button>
       </form>
-    </section>
+    </motion.section>
   );
 }
