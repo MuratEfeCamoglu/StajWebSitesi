@@ -9,6 +9,7 @@ import { Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
+import { cn } from "@/lib/utils";
 import { api, type ApplicationDetail, type DocType, type OgrenciPanel } from "@/lib/api";
 import { DOC, STATUS, SUREC, trDate, trDay } from "@/lib/labels";
 
@@ -29,20 +30,20 @@ export default function StajBilgileri() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight">Staj bilgileri</h1>
-        <Link href="/basvurular/yeni" className={btn}><FilePlus2 aria-hidden /> Staj başvurusu yap</Link>
+        <Link href="/basvurular/yeni" className={cn(btn, a ? "hidden sm:inline-flex" : "w-full sm:w-auto")}><FilePlus2 aria-hidden /> Staj başvurusu yap</Link>
       </div>
 
       <BentoGrid>
         <BentoCard tone="murekkep" title="Şimdi yapılacak" Icon={ListChecks} className="sm:col-span-2 lg:col-span-4">
-          <ul className="space-y-1.5 text-lg font-medium leading-snug">
+          <ul className="space-y-1.5 text-base font-medium leading-snug sm:text-lg">
             {p.yapilacaklar.map((t) => <li key={t}>{t}</li>)}
           </ul>
         </BentoCard>
-        <BentoCard tone="sari" title="Önemli tarihler" Icon={CalendarClock} className="sm:col-span-2 lg:col-span-2">
+        <BentoCard tone="sari" title="Önemli tarihler" Icon={CalendarClock} className="order-1 sm:col-span-2 lg:order-none lg:col-span-2">
           <ul className="space-y-2 text-sm">
             {p.onemli_tarihler.map((t) => (
               <li key={t.ad} className="flex justify-between gap-3">
-                <span>{t.ad}</span>
+                <span className="min-w-0">{t.ad}</span>
                 <span className="whitespace-nowrap font-semibold tabular-nums">{trDay(t.tarih)}</span>
               </li>
             ))}
@@ -56,7 +57,7 @@ export default function StajBilgileri() {
         )}
 
         <BentoCard title={<>Son bildirimler{p.okunmamis > 0 && <Badge className="bg-rose-700 text-white">{p.okunmamis} yeni</Badge>}</>}
-                   Icon={Bell} className={`sm:col-span-2 ${a && p.basvuru_sayisi < 2 ? "lg:col-span-6" : "lg:col-span-2"}`}
+                   Icon={Bell} className={`order-2 sm:col-span-2 lg:order-none ${a && p.basvuru_sayisi < 2 ? "lg:col-span-6" : "lg:col-span-2"}`}
                    action={<Link href="/basvurular/bildirimler" className="text-sm text-muted-foreground hover:text-foreground">Tümü</Link>}>
           {p.son_bildirimler.length === 0 ? (
             <p className="text-sm text-muted-foreground">Henüz bildirim yok.</p>
@@ -89,27 +90,15 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
     <>
       <BentoCard title={`${a.donem} yaz stajı (${a.ucretli ? "ücretli" : "ücretsiz"})`} Icon={Route} action={<StatusBadge status={a.status} />}
                  className="sm:col-span-2 lg:col-span-6">
-        <ol className="grid gap-3 lg:grid-cols-7 lg:gap-2" aria-label="Süreç adımları">
-          {SUREC.map((s, i) => {
-            const tamam = i < step || bitti;
-            const simdi = i === step && !bitti;
-            return (
-              <li key={s.ad} aria-current={simdi ? "step" : undefined} className="flex items-center gap-3 lg:block">
-                <span className="flex items-center gap-2">
-                  <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums ${tamam
-                    ? "bg-emerald-700 text-white" : simdi ? "bg-primary text-primary-foreground ring-4 ring-nusha-mavi" : "bg-secondary text-muted-foreground"}`}>
-                    {tamam ? <Check className="size-4" aria-label="Tamamlandı" /> : i + 1}
-                  </span>
-                  {i < SUREC.length - 1 && (
-                    <span className={`hidden h-0.5 flex-1 lg:block ${tamam ? "bg-emerald-700" : "bg-secondary"}`} aria-hidden />
-                  )}
-                </span>
-                <span className={`text-sm leading-snug lg:mt-2 lg:block ${simdi ? "font-semibold" : tamam ? "" : "text-muted-foreground"}`}>{s.ad}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <Link href={`/basvurular/${a.id}`} className={`${btnGhost} mt-5 self-start`}>Başvuru ayrıntısını aç</Link>
+        <Ilerleme step={step} bitti={bitti} />
+        <div className="hidden lg:block"><Adimlar step={step} bitti={bitti} /></div>
+        <details className="group mt-3 lg:hidden">
+          <summary className="cursor-pointer list-none text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Tüm adımları göster</span><span className="hidden group-open:inline">Adımları gizle</span>
+          </summary>
+          <div className="mt-3"><Adimlar step={step} bitti={bitti} /></div>
+        </details>
+        <Link href={`/basvurular/${a.id}`} className={`${btnGhost} mt-5 w-full sm:w-auto sm:self-start`}>Başvuru ayrıntısını aç</Link>
       </BentoCard>
 
       <BentoCard title="Firma" Icon={Building2} className="lg:col-span-2">
@@ -159,7 +148,7 @@ function Gecmis() {
   useEffect(() => { api.list().then(setApps).catch(() => setApps([])); }, []);
   if (!apps) return null;
   return (
-    <BentoCard title="Tüm başvurularım" Icon={FileStack} className="sm:col-span-2 lg:col-span-4">
+    <BentoCard title="Tüm başvurularım" Icon={FileStack} className="order-3 sm:col-span-2 lg:order-none lg:col-span-4">
       <ul className="divide-y text-sm">
         {apps.map((x) => (
           <li key={x.id}>
@@ -174,5 +163,48 @@ function Gecmis() {
         ))}
       </ul>
     </BentoCard>
+  );
+}
+
+/** Mobil özet: 7 parçalı ilerleme çubuğu, şu anki ve sıradaki adım. */
+function Ilerleme({ step, bitti }: { step: number; bitti: boolean }) {
+  const simdi = bitti ? SUREC.length - 1 : Math.max(step, 0);
+  const sonraki = !bitti && simdi < SUREC.length - 1 ? SUREC[simdi + 1].ad : null;
+  return (
+    <div className="lg:hidden">
+      <div className="flex gap-1" aria-hidden>
+        {SUREC.map((s, i) => (
+          <span key={s.ad} className={`h-2 flex-1 rounded-full ${i < simdi || bitti ? "bg-emerald-700" : i === simdi ? "bg-primary" : "bg-secondary"}`} />
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">Adım {simdi + 1} / {SUREC.length}</p>
+      <p className="text-lg font-semibold leading-snug">{bitti ? "Staj tamamlandı" : SUREC[simdi].ad}</p>
+      {sonraki && <p className="mt-0.5 text-sm text-muted-foreground">Sıradaki: {sonraki}</p>}
+    </div>
+  );
+}
+
+function Adimlar({ step, bitti }: { step: number; bitti: boolean }) {
+  return (
+    <ol className="grid gap-3 lg:grid-cols-7 lg:gap-2" aria-label="Süreç adımları">
+      {SUREC.map((s, i) => {
+        const tamam = i < step || bitti;
+        const simdi = i === step && !bitti;
+        return (
+          <li key={s.ad} aria-current={simdi ? "step" : undefined} className="flex items-center gap-3 lg:block">
+            <span className="flex items-center gap-2">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums ${tamam
+                ? "bg-emerald-700 text-white" : simdi ? "bg-primary text-primary-foreground ring-4 ring-nusha-mavi" : "bg-secondary text-muted-foreground"}`}>
+                {tamam ? <Check className="size-4" aria-label="Tamamlandı" /> : i + 1}
+              </span>
+              {i < SUREC.length - 1 && (
+                <span className={`hidden h-0.5 flex-1 lg:block ${tamam ? "bg-emerald-700" : "bg-secondary"}`} aria-hidden />
+              )}
+            </span>
+            <span className={`text-sm leading-snug lg:mt-2 lg:block ${simdi ? "font-semibold" : tamam ? "" : "text-muted-foreground"}`}>{s.ad}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
