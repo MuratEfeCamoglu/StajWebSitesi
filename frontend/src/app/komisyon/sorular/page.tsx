@@ -80,12 +80,12 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
   return (
     <li className="rounded-2xl border border-border bg-card p-4">
       <p className="text-xs text-muted-foreground">
-        {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `· ${q.ogrenci.ogrenci_no}`} · {trDate(q.created_at)}
+        {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `(${q.ogrenci.ogrenci_no})`}, {trDate(q.created_at)}
       </p>
       <p className="mt-1 font-medium">{q.soru}</p>
       {q.bot && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Chatbot yanıtladı{q.onaylandi_at && " · onaylandı ✓"}
+          Chatbot yanıtladı{q.onaylandi_at && ", onaylandı"}
         </p>
       )}
       <form onSubmit={(e) => { e.preventDefault(); run(() => api.answerQuestion(q.id, yanit.trim(), sss)); }}

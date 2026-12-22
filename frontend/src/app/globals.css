@@ -88,3 +88,43 @@
     scroll-behavior: smooth;
   }
 }
+
+/* Etkileşim dili: tüm tıklanabilirler aynı hızda renk değiştirir, dokunmatikte gri parlama yok. */
+@layer base {
+  a, summary, [role="tab"], input, textarea, select {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--primary);
+  }
+}
+
+/* Sayfa geçişi: yalnız içerik kısa bir kayma ile gelir; hareketi azalt açıksa hiç oynamaz. */
+@media (prefers-reduced-motion: no-preference) {
+  .sayfa-gir {
+    animation: sayfa-gir 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .sallan {
+    animation: sallan 320ms ease-in-out;
+  }
+}
+@keyframes sayfa-gir {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* Hata notu bir kez yana sallanır: "bu alanı düzeltin". */
+@keyframes sallan {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}

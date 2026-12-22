@@ -81,14 +81,14 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
 
   return (
     <UserContext.Provider value={user}>
-      <header className="mx-auto w-full max-w-7xl px-4 pt-4">
-        <div className="flex items-center gap-3 rounded-3xl border bg-card px-3 py-2">
+      <header className="sticky top-0 z-40 mx-auto w-full max-w-7xl px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="flex items-center gap-3 rounded-3xl border bg-card/90 px-3 py-2 shadow-[0_6px_20px_-14px_rgb(22_29_63/0.35)] backdrop-blur-md">
           <Link href={homeFor(role)} className="shrink-0 px-2 font-bold tracking-tight">Staj Otomasyonu</Link>
           <nav aria-label="Ana menü" className="hidden min-w-0 flex-1 gap-0.5 text-sm lg:flex">
             {links.map(({ href, label, Icon, active, badge }) => (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}
-                    className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-medium ${
-                      active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                    className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-medium transition-colors ${
+                      active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                 {active && (
                   <motion.span layoutId="menu-secili" className="absolute inset-0 rounded-full bg-primary"
                                transition={{ type: "spring", stiffness: 500, damping: 40 }} />
@@ -112,11 +112,14 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
                 <Button variant="ghost" size="icon" aria-label="Menüyü aç" className="lg:hidden"><Menu /></Button>
               </SheetTrigger>
               <SheetContent aria-describedby={undefined}>
-                <SheetHeader><SheetTitle>{user.ad_soyad}</SheetTitle></SheetHeader>
+                <SheetHeader>
+                  <SheetTitle>{user.ad_soyad}</SheetTitle>
+                  {user.ogrenci_no && <p className="text-sm tabular-nums text-muted-foreground">{user.ogrenci_no}</p>}
+                </SheetHeader>
                 <nav aria-label="Mobil menü" className="flex flex-col gap-1 px-3 pb-4">
                   {links.map(({ href, label, Icon, active, badge }) => (
                     <Link key={href} href={href} onClick={() => setMenu(false)} aria-current={active ? "page" : undefined}
-                          className={`flex items-center gap-2.5 rounded-lg px-3 py-3 font-medium ${
+                          className={`flex items-center gap-2.5 rounded-xl px-3 py-3 font-medium transition-colors ${
                             active ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
                       <Icon className="size-4.5" aria-hidden /> {label} {badge}
                     </Link>
@@ -131,7 +134,9 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">{children}</main>
+      <main key={path} className={cn("sayfa-gir mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-8 sm:pt-8", role === "ogrenci" && "pb-28 sm:pb-8")}>
+        {children}
+      </main>
       <footer className="mx-auto w-full max-w-7xl px-6 pb-6 text-sm text-muted-foreground">
         <Link href="/" className="underline-offset-4 hover:underline">Staj bilgi sayfası</Link>
       </footer>
@@ -166,7 +171,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+    <p role="alert" className="sallan rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
       {message}
     </p>
   );

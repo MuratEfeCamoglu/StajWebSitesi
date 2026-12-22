@@ -100,7 +100,7 @@ function KomisyonListe() {
     <Tabs value={tab} onValueChange={(v) => { setTab(v); setSelected(new Set()); }} className="gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight">Staj başvuruları</h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, numara, e-posta, firma ara"
                  aria-label="Başvurularda ara" className="w-full sm:w-64" />
           {tab === "onayli" && (
@@ -116,13 +116,15 @@ function KomisyonListe() {
         </div>
       </div>
 
-      <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <TabsList className="w-max justify-start group-data-horizontal/tabs:h-auto sm:w-auto sm:flex-wrap">
         {TABS.map((t) => (
           <TabsTrigger key={t.key} value={t.key} className="flex-none px-3 py-1.5">
             {t.label} <span className="tabular-nums opacity-70">{(apps ?? []).filter((a) => t.match(a.status)).length}</span>
           </TabsTrigger>
         ))}
       </TabsList>
+      </div>
 
       <TabsContent value={tab} className="space-y-4">
       {sent && (
@@ -151,7 +153,35 @@ function KomisyonListe() {
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <>
+        <ul aria-label="Başvurular" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card md:hidden">
+          {rows.map((a) => (
+            <li key={a.id} className="relative flex gap-3 px-4 py-3.5 transition-colors hover:bg-muted">
+              {a.status === bulk && (
+                <input type="checkbox" aria-label={`${a.ogrenci.ad_soyad} seç`} className="relative z-10 mt-1.5 size-4 shrink-0"
+                       checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/komisyon/${a.id}`} className="font-semibold text-foreground after:absolute after:inset-0 hover:underline">
+                    {a.ogrenci.ad_soyad}
+                  </Link>
+                  <StatusBadge status={a.status} />
+                </div>
+                <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+                  <span className="tabular-nums">{a.ogrenci.ogrenci_no}</span>
+                  <span>{a.donem} {a.ucretli ? "ücretli" : "ücretsiz"}</span>
+                  {a.firma_adi && <span className="min-w-0 truncate">{a.firma_adi}</span>}
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <Summary a={a} />
+                  <span className="text-xs text-muted-foreground">{trDate(a.updated_at)}</span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -185,7 +215,7 @@ function KomisyonListe() {
                     <span className="block text-xs tabular-nums text-muted-foreground">{a.ogrenci.ogrenci_no}</span>
                   </TableCell>
                   <TableCell>
-                    {a.donem} <span className="text-muted-foreground">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
+                    {a.donem} <span className="block text-xs text-muted-foreground">{a.ucretli ? "ücretli" : "ücretsiz"}</span>
                   </TableCell>
                   <TableCell>{a.firma_adi || <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell><StatusBadge status={a.status} /></TableCell>
@@ -196,6 +226,7 @@ function KomisyonListe() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
       </TabsContent>
     </Tabs>
