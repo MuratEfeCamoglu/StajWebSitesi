@@ -71,25 +71,25 @@ export default function StajSayfasi() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4">
         <BentoGrid>
-          <BentoCard className="overflow-hidden p-7 sm:col-span-2 sm:p-10 lg:col-span-4 lg:row-span-2">
+          <BentoCard className="overflow-hidden p-6 pb-44 sm:col-span-2 sm:p-10 lg:col-span-4 lg:row-span-2">
             <div className="flex h-full flex-col justify-between gap-10">
               <div className="max-w-xl space-y-4">
-                <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-balance sm:text-6xl">
+                <h1 className="text-[2.5rem] font-extrabold leading-[1.02] tracking-tight text-balance sm:text-6xl">
                   Zorunlu stajın tamamı, tek sayfada
                 </h1>
-                <p className="max-w-md text-lg text-muted-foreground">
+                <p className="max-w-md text-base text-muted-foreground sm:text-lg">
                   Kuralları oku, formu indir, başvurunu yap. Bilgi almak için giriş gerekmez.
                 </p>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid gap-2 sm:flex sm:flex-wrap">
                     <Button asChild size="lg"><Link href={basvuru}><Upload aria-hidden /> Staj başvurusu yap</Link></Button>
                     <Button asChild size="lg" variant="outline"><a href="#belgeler"><Download aria-hidden /> Formları indir</a></Button>
                   </div>
                   <p className="text-sm text-muted-foreground">Başvuru ve defter yükleme için okul e-postanla giriş yaparsın.</p>
                 </div>
-                <Kase className="size-40 text-primary sm:size-52" />
+                <Kase className="absolute -right-3 -bottom-3 size-40 text-primary sm:static sm:size-52" />
               </div>
             </div>
           </BentoCard>
@@ -131,13 +131,16 @@ export default function StajSayfasi() {
           <BentoCard id="surec" title="Adım adım süreç" Icon={Route} className="scroll-mt-24 sm:col-span-2 lg:col-span-6">
             <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-x-4">
               {ADIMLAR.map(([Icon, b, a], i) => (
-                <li key={b}>
+                <li key={b} className="relative grid grid-cols-[2.5rem_1fr] gap-x-3 lg:block">
+                  {i < ADIMLAR.length - 1 && <span className="absolute top-11 -bottom-5 left-[1.2rem] w-0.5 rounded-full bg-secondary lg:hidden" aria-hidden />}
                   <div className="flex items-center gap-2">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Icon className="size-5" aria-hidden /></span>
                     {i < ADIMLAR.length - 1 && <span className="hidden h-0.5 flex-1 bg-secondary lg:block" aria-hidden />}
                   </div>
-                  <p className="mt-3 font-semibold">{i + 1}. {b}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{a}</p>
+                  <div className="pt-2 lg:pt-0">
+                    <p className="font-semibold lg:mt-3">{i + 1}. {b}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{a}</p>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -170,7 +173,7 @@ export default function StajSayfasi() {
               <p className="mt-3 text-xs text-muted-foreground">Kaynak: ceng.balikesir.edu.tr/staj. Resmî sayfadaki güncel sürüm esastır.</p>
             </BentoCard>
             <BentoCard tone="mavi" title="Takvim ve tatiller" Icon={CalendarDays} className="sm:col-span-2 lg:col-span-2">
-              <p className="whitespace-pre-line text-sm leading-relaxed">{bilgi.takvim}</p>
+              <Takvim metin={bilgi.takvim} />
             </BentoCard>
 
             <BentoCard id="kurallar" title="Kurallar" Icon={Scale} className="scroll-mt-24 sm:col-span-2 lg:col-span-3">
@@ -205,5 +208,30 @@ export default function StajSayfasi() {
       <footer className="py-6 text-center text-sm text-muted-foreground">Dijital Staj Otomasyonu, ders projesi</footer>
       <ChatWidget herkese={!user || user.role !== "ogrenci"} />
     </>
+  );
+}
+
+const AY = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
+const tarih = (iso: string) => AY.format(new Date(`${iso}T00:00:00`));
+/** ISO tarihleri ve "a-b" aralıklarını okunur yazar: 2023-06-27-2023-07-01 → 27 Haz 2023 – 1 Tem 2023. */
+const okunur = (t: string) =>
+  t.replace(/(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})/g, (_, a, b) => `${tarih(a)} – ${tarih(b)}`)
+   .replace(/\d{4}-\d{2}-\d{2}/g, tarih);
+
+/** Takvim metni: "- " ile başlayan satırlar madde, diğerleri ara başlık. */
+function Takvim({ metin }: { metin: string }) {
+  const satirlar = metin.split("\n").map((l) => l.trim()).filter(Boolean);
+  return (
+    <div className="space-y-2 text-sm leading-relaxed">
+      {satirlar.map((l, i) =>
+        l.startsWith("- ") ? (
+          <p key={i} className="rounded-xl bg-card/60 px-3 py-2">
+            {l.includes(": ") ? <><strong className="font-semibold">{l.slice(2, l.indexOf(": "))}</strong>{okunur(l.slice(l.indexOf(": ")))}</> : okunur(l.slice(2))}
+          </p>
+        ) : (
+          <p key={i} className="pt-1 font-medium">{okunur(l)}</p>
+        ),
+      )}
+    </div>
   );
 }
