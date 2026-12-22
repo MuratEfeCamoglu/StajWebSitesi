@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ErrorNote, btn, btnGhost, input } from "@/components/Shell";
+import { ErrorNote } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type ChatQuestion, type QuestionFilter } from "@/lib/api";
 import { trDate } from "@/lib/labels";
 
@@ -14,7 +18,8 @@ const INFO: Record<QuestionFilter, string> = {
 
 /** Öğrenci soruları (Adım 8): yanıtlanamayanları yanıtla, chatbot yanıtlarını onayla/düzelt; öğrenciye bildirim gider. */
 export default function Sorular() {
-  const [durum, setDurum] = useState<QuestionFilter>("acik");
+  const [durum, setDurum] = useState<QuestionFilter>(() =>
+    new URLSearchParams(window.location.search).get("sekme") === "inceleme" ? "inceleme" : "acik");
   const [items, setItems] = useState<ChatQuestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -29,30 +34,27 @@ export default function Sorular() {
   }, [load]);
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Öğrenci soruları</h1>
-        <div className="flex gap-2 text-sm" role="tablist">
-          {TABS.map(([v, label]) => (
-            <button key={v} role="tab" aria-selected={durum === v} onClick={() => { setItems(null); setDurum(v); }}
-                    className={durum === v ? btn : btnGhost}>
-              {label}
-            </button>
-          ))}
-        </div>
+    <Tabs value={durum} onValueChange={(v) => { setItems(null); setDurum(v as QuestionFilter); }} className="gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight">Öğrenci soruları</h1>
+        <TabsList className="h-auto flex-wrap group-data-horizontal/tabs:h-auto">
+          {TABS.map(([v, label]) => <TabsTrigger key={v} value={v} className="px-3 py-1.5">{label}</TabsTrigger>)}
+        </TabsList>
       </div>
-      <p className="text-sm text-stone-500">
+      <TabsContent value={durum} className="space-y-5">
+      <p className="max-w-3xl text-sm text-muted-foreground">
         {INFO[durum]} &ldquo;Bilgi kaynağına ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra bu yanıtla
         verir.
       </p>
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soru ya da yanıtta ara"
-             aria-label="Sorularda ara" className={input} />
+      <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soru ya da yanıtta ara"
+             aria-label="Sorularda ara" />
       <ErrorNote message={error} />
-      {items?.length === 0 && <p className="text-sm text-stone-500">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
-      <ul className="space-y-4">
+      {items?.length === 0 && <p className="text-sm text-muted-foreground">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
+      <ul className="grid items-start gap-4 lg:grid-cols-2">
         {items?.map((q) => <QuestionCard key={q.id} q={q} review={durum === "inceleme"} onDone={load} />)}
       </ul>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -76,36 +78,35 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
   }
 
   return (
-    <li className="rounded-lg border border-stone-200 bg-white p-4">
-      <p className="text-xs text-stone-500">
+    <li className="rounded-2xl border border-border bg-card p-4">
+      <p className="text-xs text-muted-foreground">
         {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `· ${q.ogrenci.ogrenci_no}`} · {trDate(q.created_at)}
       </p>
       <p className="mt-1 font-medium">{q.soru}</p>
       {q.bot && (
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-muted-foreground">
           Chatbot yanıtladı{q.onaylandi_at && " · onaylandı ✓"}
         </p>
       )}
       <form onSubmit={(e) => { e.preventDefault(); run(() => api.answerQuestion(q.id, yanit.trim(), sss)); }}
             className="mt-3 space-y-2">
         <label htmlFor={`yanit-${q.id}`} className="sr-only">Yanıt</label>
-        <textarea id={`yanit-${q.id}`} value={yanit} onChange={(e) => setYanit(e.target.value)} rows={3}
-                  maxLength={2000} required className={input} placeholder="Yanıtınız" />
-        <div className="flex items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-stone-700">
+        <Textarea id={`yanit-${q.id}`} value={yanit} onChange={(e) => setYanit(e.target.value)} rows={3}
+                  maxLength={2000} required placeholder="Yanıtınız" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={sss} onChange={(e) => setSss(e.target.checked)} />
             Chatbot bilgi kaynağına ekle
           </label>
           <div className="flex gap-2">
             {review && (
-              <button type="button" disabled={busy} onClick={() => run(() => api.approveBotAnswer(q.id))} className={btn}>
+              <Button type="button" disabled={busy} onClick={() => run(() => api.approveBotAnswer(q.id))}>
                 Doğru, onayla
-              </button>
+              </Button>
             )}
-            <button disabled={busy || !yanit.trim() || (review && yanit.trim() === q.yanit)}
-                    className={review ? btnGhost : btn}>
+            <Button variant={review ? "outline" : "default"} disabled={busy || !yanit.trim() || (review && yanit.trim() === q.yanit)}>
               {q.yanit ? "Düzelt ve bildir" : "Yanıtla ve bildir"}
-            </button>
+            </Button>
           </div>
         </div>
         <ErrorNote message={error} />

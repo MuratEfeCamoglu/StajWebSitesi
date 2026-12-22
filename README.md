@@ -81,6 +81,8 @@ cd frontend && npm install
 ```bash
 cd frontend && npm run dev
 ```
+Arayüz: Next.js + TypeScript, Tailwind CSS, shadcn/ui, Motion + Magic UI (Bento Grid), Lucide, Recharts.
+
 http://localhost:3000 — girişsiz staj bilgi sayfası (yönerge, SSS, belgeler, takvim: `GET /bilgi`); giriş sayfasında demo hızlı giriş (öğrenci, komisyon, danışman).
 Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
 → belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → ön denetim sonucu otomatik gelir
@@ -102,6 +104,8 @@ Demo kullanıcısı: `cd backend && uv run python -m app.seed` → `komisyon@orn
 - **Ayarlar**: staj bürosu e-posta adresi.
 - **Toplu gönderim**: "Büroya gönderilecek" sekmesinde seç → tek Excel (öğrenci no, ad, TC, firma, tarihler, gün sayısı)
   → büroya e-posta → durum `Staj bürosunda`. Geçmiş + Excel indirme: **Büro gönderimleri**.
+- **Demo büro onayı**: backend `STAJ_DEMO_BURO=1` ile başlarsa büroya gönderilen başvuru hemen `Okul onayı verildi` olur
+  (temsilî onay belgesi eklenir; büro e-postası girilmemişse `buro@ornek.edu.tr` kullanılır).
 - **Onay belgesi**: büro imzalı belgeyi komisyon yükler → `Okul onayı verildi`; öğrenci belgeyi açar,
   e-Devlet'ten sigorta girişini kontrol etmesi hatırlatılır.
 

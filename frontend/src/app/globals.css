@@ -1,5 +1,90 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-body {
-  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-schibsted);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-nusha-sari: var(--nusha-sari);
+  --color-nusha-pembe: var(--nusha-pembe);
+  --color-nusha-mavi: var(--nusha-mavi);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.4);
+}
+
+/* Kaşe mürekkebi + karbon kopyalı form nüshaları (beyaz, sarı, pembe, mavi). */
+:root {
+  --background: #e9edf5;
+  --foreground: #161d3f;
+  --card: #ffffff;
+  --card-foreground: #161d3f;
+  --popover: #ffffff;
+  --popover-foreground: #161d3f;
+  --primary: #2c3a9e;
+  --primary-foreground: #ffffff;
+  --secondary: #dfe5f2;
+  --secondary-foreground: #161d3f;
+  --muted: #f1f4fa;
+  --muted-foreground: #535d7e;
+  --accent: #dfe5f2;
+  --accent-foreground: #161d3f;
+  --destructive: #be123c;
+  --border: #d5dcea;
+  --input: #b4bfd6;
+  --ring: #2c3a9e;
+  --chart-1: #4a5bd0;
+  --nusha-sari: #fdeeb0;
+  --nusha-pembe: #fbd9df;
+  --nusha-mavi: #d3e2fb;
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    accent-color: var(--primary);
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  a:focus-visible, summary:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-ring;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

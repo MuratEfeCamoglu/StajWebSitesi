@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ErrorNote, btn } from "@/components/Shell";
+import {
+  Bell, Building2, CalendarClock, Check, FilePlus2, FileStack, FileText, GraduationCap, ListChecks, NotebookPen, Route, ShieldCheck, Stamp,
+} from "lucide-react";
+import { Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { api, type ApplicationDetail, type DocType, type OgrenciPanel } from "@/lib/api";
 import { DOC, STATUS, SUREC, trDate, trDay } from "@/lib/labels";
 
@@ -17,68 +22,57 @@ export default function StajBilgileri() {
   }, []);
 
   if (error) return <ErrorNote message={error} />;
-  if (!p) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
+  if (!p) return <Yukleniyor />;
   const a = p.basvuru;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Staj bilgileri</h1>
-          <p className="mt-1 text-sm text-stone-600">Staj sürecinizin güncel durumu, yapmanız gerekenler ve bildirimleriniz.</p>
-        </div>
-        <Link href="/basvurular/yeni" className={btn}>Staj başvurusu yap</Link>
+        <h1 className="text-3xl font-extrabold tracking-tight">Staj bilgileri</h1>
+        <Link href="/basvurular/yeni" className={btn}><FilePlus2 aria-hidden /> Staj başvurusu yap</Link>
       </div>
 
-      <section aria-labelledby="yapilacak" className="rounded-lg border border-stone-300 bg-white p-5">
-        <h2 id="yapilacak" className="text-sm font-semibold uppercase tracking-wide text-stone-500">Şimdi yapılacak</h2>
-        <ul className="mt-2 space-y-1.5">
-          {p.yapilacaklar.map((t) => <li key={t} className="text-stone-900">{t}</li>)}
-        </ul>
-      </section>
-
-      {a ? <Durum a={a} sicil={p.sicil_fisi_alindi} /> : (
-        <p className="rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600">
-          Henüz staj başvurunuz yok. Başvuru öncesi soruların için sağ alttaki staj asistanına yazabilirsiniz.
-        </p>
-      )}
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="tarihler">
-          <h2 id="tarihler" className="font-semibold">Önemli tarihler</h2>
-          <ul className="mt-3 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+      <BentoGrid>
+        <BentoCard tone="murekkep" title="Şimdi yapılacak" Icon={ListChecks} className="sm:col-span-2 lg:col-span-4">
+          <ul className="space-y-1.5 text-lg font-medium leading-snug">
+            {p.yapilacaklar.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </BentoCard>
+        <BentoCard tone="sari" title="Önemli tarihler" Icon={CalendarClock} className="sm:col-span-2 lg:col-span-2">
+          <ul className="space-y-2 text-sm">
             {p.onemli_tarihler.map((t) => (
-              <li key={t.ad} className="flex justify-between gap-3 px-4 py-2 text-sm">
-                <span className="text-stone-600">{t.ad}</span>
-                <span className="whitespace-nowrap font-medium tabular-nums">{trDay(t.tarih)}</span>
+              <li key={t.ad} className="flex justify-between gap-3">
+                <span>{t.ad}</span>
+                <span className="whitespace-nowrap font-semibold tabular-nums">{trDay(t.tarih)}</span>
               </li>
             ))}
           </ul>
-        </section>
-        <section aria-labelledby="sonbildirim">
-          <div className="flex items-baseline justify-between">
-            <h2 id="sonbildirim" className="font-semibold">
-              Son bildirimler
-              {p.okunmamis > 0 && <span className="ml-2 rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{p.okunmamis} yeni</span>}
-            </h2>
-            <Link href="/basvurular/bildirimler" className="text-sm text-stone-500 hover:text-stone-900">Tümü →</Link>
-          </div>
+        </BentoCard>
+
+        {a ? <Durum a={a} sicil={p.sicil_fisi_alindi} /> : (
+          <BentoCard title="Henüz staj başvurunuz yok" Icon={FilePlus2} className="sm:col-span-2 lg:col-span-4">
+            <p className="text-sm text-muted-foreground">Başvuru yapınca süreç adımları burada görünür. Sorularınızı sağ alttaki staj asistanına yazabilirsiniz.</p>
+          </BentoCard>
+        )}
+
+        <BentoCard title={<>Son bildirimler{p.okunmamis > 0 && <Badge className="bg-rose-700 text-white">{p.okunmamis} yeni</Badge>}</>}
+                   Icon={Bell} className={`sm:col-span-2 ${a && p.basvuru_sayisi < 2 ? "lg:col-span-6" : "lg:col-span-2"}`}
+                   action={<Link href="/basvurular/bildirimler" className="text-sm text-muted-foreground hover:text-foreground">Tümü</Link>}>
           {p.son_bildirimler.length === 0 ? (
-            <p className="mt-3 text-sm text-stone-500">Henüz bildirim yok.</p>
+            <p className="text-sm text-muted-foreground">Henüz bildirim yok.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+            <ul className="divide-y text-sm">
               {p.son_bildirimler.map((n) => (
-                <li key={n.id} className="px-4 py-2 text-sm">
-                  <p className={n.read_at ? "text-stone-700" : "font-medium text-stone-900"}>{n.subject}</p>
-                  <p className="text-xs text-stone-500">{trDate(n.created_at)}</p>
+                <li key={n.id} className="py-2 first:pt-0 last:pb-0">
+                  <p className={n.read_at ? "" : "font-semibold"}>{n.subject}</p>
+                  <p className="text-xs text-muted-foreground">{trDate(n.created_at)}</p>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-      </div>
-
-      {p.basvuru_sayisi > 1 && <Gecmis />}
+        </BentoCard>
+        {p.basvuru_sayisi > 1 && <Gecmis />}
+      </BentoGrid>
     </div>
   );
 }
@@ -87,79 +81,76 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
   const step = SUREC.findIndex((s) => s.durumlar.includes(a.status));
   const required: DocType[] = a.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
   const hatali = a.son_denetim?.results.filter((r) => r.verdict === "yanlış") ?? [];
+  const eksik = required.some((t) => !a.documents.some((d) => d.doc_type === t));
   const at = (s: string) => a.history.find((h) => h.new_status === s)?.created_at;
+  const bitti = a.status === "TAMAMLANDI";
 
   return (
-    <section aria-labelledby="durum" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="durum" className="font-semibold">
-          {a.donem} yaz stajı <span className="font-normal text-stone-500">· {a.ucretli ? "ücretli" : "ücretsiz"}</span>
-        </h2>
-        <div className="flex items-center gap-3">
-          <StatusBadge status={a.status} />
-          <Link href={`/basvurular/${a.id}`} className="text-sm underline underline-offset-4">Başvuru ayrıntısı</Link>
-        </div>
-      </div>
+    <>
+      <BentoCard title={`${a.donem} yaz stajı (${a.ucretli ? "ücretli" : "ücretsiz"})`} Icon={Route} action={<StatusBadge status={a.status} />}
+                 className="sm:col-span-2 lg:col-span-6">
+        <ol className="grid gap-3 lg:grid-cols-7 lg:gap-2" aria-label="Süreç adımları">
+          {SUREC.map((s, i) => {
+            const tamam = i < step || bitti;
+            const simdi = i === step && !bitti;
+            return (
+              <li key={s.ad} aria-current={simdi ? "step" : undefined} className="flex items-center gap-3 lg:block">
+                <span className="flex items-center gap-2">
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums ${tamam
+                    ? "bg-emerald-700 text-white" : simdi ? "bg-primary text-primary-foreground ring-4 ring-nusha-mavi" : "bg-secondary text-muted-foreground"}`}>
+                    {tamam ? <Check className="size-4" aria-label="Tamamlandı" /> : i + 1}
+                  </span>
+                  {i < SUREC.length - 1 && (
+                    <span className={`hidden h-0.5 flex-1 lg:block ${tamam ? "bg-emerald-700" : "bg-secondary"}`} aria-hidden />
+                  )}
+                </span>
+                <span className={`text-sm leading-snug lg:mt-2 lg:block ${simdi ? "font-semibold" : tamam ? "" : "text-muted-foreground"}`}>{s.ad}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <Link href={`/basvurular/${a.id}`} className={`${btnGhost} mt-5 self-start`}>Başvuru ayrıntısını aç</Link>
+      </BentoCard>
 
-      <ol className="grid gap-2 sm:grid-cols-7" aria-label="Süreç adımları">
-        {SUREC.map((s, i) => (
-          <li key={s.ad} aria-current={i === step ? "step" : undefined}
-              className={`rounded-md border px-2 py-2 text-xs leading-snug ${i < step || a.status === "TAMAMLANDI"
-                ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                : i === step ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white text-stone-400"}`}>
-            <span className="tabular-nums">{i + 1}.</span> {s.ad}
-          </li>
-        ))}
-      </ol>
-
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-stone-200 bg-white p-5 text-sm sm:grid-cols-2">
-        <Satir ad="Firma">{a.firma_adi || "—"}</Satir>
-        <Satir ad="Staj tarihleri">
-          {a.baslama_tarihi && a.bitis_tarihi ? `${trDay(a.baslama_tarihi)} – ${trDay(a.bitis_tarihi)}` : "—"}
-        </Satir>
-        <Satir ad="Başvuru evrakı">
-          <ul>
-            {required.map((t) => {
-              const has = a.documents.some((d) => d.doc_type === t);
-              return <li key={t} className={has ? "" : "text-amber-700"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
-            })}
-          </ul>
-          {hatali.length > 0 && (
-            <p className="mt-1 text-rose-700">Ön denetimde {hatali.length} hatalı madde: {hatali.map((r) => r.rule_no).join(", ")}</p>
-          )}
-        </Satir>
-        <Satir ad="Komisyon onayı / büro">
-          {at("ONAYLANDI") ? `Onaylandı (${trDate(at("ONAYLANDI")!)})` : "Bekleniyor"}
-          {at("BUROYA_GONDERILDI") && <span className="block">Staj bürosuna gönderildi ({trDate(at("BUROYA_GONDERILDI")!)})</span>}
-        </Satir>
-        <Satir ad="Sigorta / okul onayı">
+      <BentoCard title="Firma" Icon={Building2} className="lg:col-span-2">
+        <p className="text-xl font-bold tracking-tight">{a.firma_adi || "Girilmedi"}</p>
+        {a.baslama_tarihi && a.bitis_tarihi && (
+          <p className="mt-1 text-sm text-muted-foreground">{trDay(a.baslama_tarihi)} – {trDay(a.bitis_tarihi)}</p>
+        )}
+      </BentoCard>
+      <BentoCard tone={eksik || hatali.length > 0 ? "pembe" : "beyaz"} title="Başvuru evrakı" Icon={FileText} className="text-sm lg:col-span-2">
+        <ul className="space-y-1">
+          {required.map((t) => {
+            const has = a.documents.some((d) => d.doc_type === t);
+            return <li key={t} className={has ? "" : "font-semibold"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
+          })}
+        </ul>
+        {hatali.length > 0 && (
+          <p className="mt-2 font-semibold">Ön denetimde {hatali.length} hatalı madde: {hatali.map((r) => r.rule_no).join(", ")}</p>
+        )}
+      </BentoCard>
+      <BentoCard title="Komisyon ve büro" Icon={Stamp} className="text-sm lg:col-span-2">
+        <p>{at("ONAYLANDI") ? `Onaylandı (${trDate(at("ONAYLANDI")!)})` : "Komisyon onayı bekleniyor."}</p>
+        {at("BUROYA_GONDERILDI") && <p>Staj bürosuna gönderildi ({trDate(at("BUROYA_GONDERILDI")!)})</p>}
+      </BentoCard>
+      <BentoCard tone={at("OKUL_ONAYI_VERILDI") ? "mavi" : "beyaz"} title="Sigorta ve okul onayı" Icon={ShieldCheck} className="text-sm lg:col-span-2">
+        <p>
           {at("OKUL_ONAYI_VERILDI")
             ? "Okul onay belgesi hazır. İşe başlamadan e-Devlet'ten SGK girişinizi kontrol edin."
             : "Staj bürosu sigorta girişini yapınca okul onay belgesi yüklenir."}
-        </Satir>
-        <Satir ad="Staj defteri">
-          {a.defter
-            ? `${STATUS[a.status].label} · sürüm ${a.defter.version}, ${a.defter.sayfa_sayisi} sayfa`
-              + (a.defter.acik_talep ? ` · düzeltilecek sayfalar: ${a.defter.acik_talep.sayfalar.join(", ")}` : "")
-            : "Staj bitince yüklenecek."}
-        </Satir>
-        <Satir ad="Sicil fişi">
-          {sicil ? "Komisyona ulaştı, arşivlendi." : "Firma mühürlü zarfla elden teslim eder; henüz arşive eklenmedi."}
-        </Satir>
-        <Satir ad="Tamamlanma / danışman">
-          {a.status === "TAMAMLANDI" ? "Staj tamamlandı; danışmanınızın not girişi bekleniyor." : "Süreç devam ediyor."}
-        </Satir>
-      </dl>
-    </section>
-  );
-}
-
-function Satir({ ad, children }: { ad: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{ad}</dt>
-      <dd className="mt-0.5 text-stone-900">{children}</dd>
-    </div>
+        </p>
+      </BentoCard>
+      <BentoCard tone={a.defter?.acik_talep ? "pembe" : "beyaz"} title="Staj defteri" Icon={NotebookPen} className="text-sm lg:col-span-2">
+        <p>
+          {a.defter ? `${STATUS[a.status].label}: sürüm ${a.defter.version}, ${a.defter.sayfa_sayisi} sayfa` : "Staj bitince yüklenecek."}
+        </p>
+        {a.defter?.acik_talep && <p className="font-semibold">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
+      </BentoCard>
+      <BentoCard title="Sicil fişi ve tamamlanma" Icon={GraduationCap} className="text-sm lg:col-span-2">
+        <p>{sicil ? "Sicil fişi komisyona ulaştı, arşivlendi." : "Sicil fişini firma mühürlü zarfla elden teslim eder; henüz arşive eklenmedi."}</p>
+        <p className="mt-1">{bitti ? "Staj tamamlandı; danışmanınızın not girişi bekleniyor." : "Süreç devam ediyor."}</p>
+      </BentoCard>
+    </>
   );
 }
 
@@ -168,21 +159,20 @@ function Gecmis() {
   useEffect(() => { api.list().then(setApps).catch(() => setApps([])); }, []);
   if (!apps) return null;
   return (
-    <section aria-labelledby="tumu">
-      <h2 id="tumu" className="font-semibold">Tüm başvurularım</h2>
-      <ul className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white">
+    <BentoCard title="Tüm başvurularım" Icon={FileStack} className="sm:col-span-2 lg:col-span-4">
+      <ul className="divide-y text-sm">
         {apps.map((x) => (
           <li key={x.id}>
-            <Link href={`/basvurular/${x.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-stone-50">
+            <Link href={`/basvurular/${x.id}`} className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-muted">
               <span>
-                {x.donem} · {x.firma_adi || "firma girilmedi"}
-                <span className="block text-xs text-stone-500">Son güncelleme {trDate(x.updated_at)}</span>
+                <span className="font-medium">{x.donem}, {x.firma_adi || "firma girilmedi"}</span>
+                <span className="block text-xs text-muted-foreground">Son güncelleme {trDate(x.updated_at)}</span>
               </span>
               <StatusBadge status={x.status} />
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </BentoCard>
   );
 }

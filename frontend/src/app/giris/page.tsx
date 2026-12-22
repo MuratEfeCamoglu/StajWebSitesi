@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ErrorNote, btn, input } from "@/components/Shell";
+import { BackLink, ErrorNote } from "@/components/Shell";
+import { Kase } from "@/components/Kase";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, homeFor, token, type Role } from "@/lib/api";
 
 /** ?next=/basvurular gibi bir iç adres verildiyse oraya, yoksa rolün ana sayfasına. */
@@ -64,52 +67,49 @@ export default function GirisPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-12">
-      <Link href="/" className="mb-6 text-sm text-stone-500 hover:text-stone-900">← Staj bilgi sayfası</Link>
-      <h1 className="text-2xl font-semibold tracking-tight">Staj Otomasyonu</h1>
-      <p className="mt-1 text-sm text-stone-500">Ders projesi — yalnız sahte verilerle kullanın.</p>
-
-      <section className="mt-8 rounded-md border border-amber-300 bg-amber-50 p-3" aria-label="Demo girişi">
-        <p className="text-sm font-medium text-amber-900">Demo girişi</p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {DEMO.map((d) => (
-            <button key={d.email} type="button" disabled={busy} onClick={() => demoLogin(d.email)}
-                    className="rounded border border-amber-400 bg-white px-2 py-1.5 text-sm text-amber-900 hover:bg-amber-100 disabled:opacity-50">
-              {d.label}
-            </button>
-          ))}
+    <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-4 px-4 py-8 lg:grid-cols-[1fr_1.1fr]">
+      <section className="flex flex-col justify-between gap-8 rounded-3xl bg-primary p-7 text-primary-foreground sm:p-9">
+        <div>
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight">Staj Otomasyonu</h1>
+          <p className="mt-2 opacity-85">Ders projesi. Yalnız sahte verilerle kullanın.</p>
+        </div>
+        <Kase className="hidden size-48 self-center lg:block" />
+        <div className="rounded-2xl bg-nusha-sari p-4 text-foreground">
+          <h2 className="font-semibold">Demo hızlı giriş</h2>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {DEMO.map((d) => (
+              <Button key={d.email} variant="outline" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="px-2">
+                {d.label}
+              </Button>
+            ))}
+          </div>
         </div>
       </section>
 
-      <div className="mt-6 grid grid-cols-2 rounded-md border border-stone-300 bg-white p-1 text-sm" role="tablist">
-        {(["giris", "kayit"] as const).map((m) => (
-          <button
-            key={m} role="tab" aria-selected={mode === m} type="button"
-            onClick={() => { setMode(m); setError(null); }}
-            className={`rounded px-3 py-1.5 ${mode === m ? "bg-stone-900 text-white" : "text-stone-600"}`}
-          >
-            {m === "giris" ? "Giriş" : "Öğrenci kaydı"}
-          </button>
-        ))}
-      </div>
-
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <section className="rounded-3xl border bg-card p-7 sm:p-9">
+      <BackLink href="/">Staj bilgi sayfası</BackLink>
+      <Tabs value={mode} onValueChange={(m) => { setMode(m as typeof mode); setError(null); }} className="mt-6">
+        <TabsList className="w-full group-data-horizontal/tabs:h-10">
+          <TabsTrigger value="giris">Giriş</TabsTrigger>
+          <TabsTrigger value="kayit">Öğrenci kaydı</TabsTrigger>
+        </TabsList>
+        <TabsContent value={mode}>
+      <form onSubmit={submit} className="mt-4 space-y-4">
         {mode === "kayit" && (
           <>
-            <Field label="Ad Soyad"><input name="ad_soyad" required className={input} autoComplete="name" /></Field>
+            <Field label="Ad Soyad"><Input name="ad_soyad" required autoComplete="name" /></Field>
             <Field label="Öğrenci No">
-              <input name="ogrenci_no" required inputMode="numeric" pattern="\d{4}13709\d{3}" title="YYYY13709NNN biçiminde, ör. 202313709001"
-                     className={input} placeholder="202313709001" />
+              <Input name="ogrenci_no" required inputMode="numeric" pattern="\d{4}13709\d{3}" title="YYYY13709NNN biçiminde, ör. 202313709001" placeholder="202313709001" />
             </Field>
           </>
         )}
-        <Field label="E-posta"><input name="email" type="email" required className={input} autoComplete="email" /></Field>
+        <Field label="E-posta"><Input name="email" type="email" required autoComplete="email" /></Field>
         <Field label="Parola">
-          <input name="password" type="password" required minLength={6} className={input}
+          <Input name="password" type="password" required minLength={6}
                  autoComplete={mode === "giris" ? "current-password" : "new-password"} />
         </Field>
         {mode === "kayit" && (
-          <label className="flex gap-2 text-sm text-stone-700">
+          <label className="flex gap-2 text-sm text-foreground">
             <input name="kvkk" type="checkbox" required className="mt-0.5" />
             <span>
               Kişisel verilerimin staj işlemleri için işlenmesine onay veriyorum (KVKK aydınlatma metnini okudum).
@@ -117,10 +117,13 @@ export default function GirisPage() {
           </label>
         )}
         <ErrorNote message={error} />
-        <button className={`${btn} w-full`} disabled={busy}>
+        <Button size="lg" className="w-full" disabled={busy}>
           {busy ? "Bekleyin…" : mode === "giris" ? "Giriş yap" : "Kayıt ol"}
-        </button>
+        </Button>
       </form>
+        </TabsContent>
+      </Tabs>
+      </section>
     </main>
   );
 }
@@ -128,7 +131,7 @@ export default function GirisPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block font-medium text-stone-700">{label}</span>
+      <span className="mb-1 block font-medium text-foreground">{label}</span>
       {children}
     </label>
   );

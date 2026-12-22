@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ErrorNote, btn, input } from "@/components/Shell";
+import { Download } from "lucide-react";
+import { ErrorNote } from "@/components/Shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, type Transfer } from "@/lib/api";
 import { donemSecenekleri, trDate } from "@/lib/labels";
 
@@ -25,62 +30,62 @@ export default function DanismanPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Tamamlanan stajlar</h1>
-          <p className="text-sm text-stone-500">Komisyonun aktardığı öğrenciler. Notları OBS&apos;ye bu listeden girin.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight">Tamamlanan stajlar</h1>
+          <p className="text-sm text-muted-foreground">Komisyonun aktardığı öğrenciler. Notları OBS&apos;ye bu listeden girin.</p>
         </div>
-        <button className={btn} disabled={!shown.length} onClick={() => api.downloadTransfers(donem || undefined).catch((e) => setError(e.message))}>
-          Excel indir
-        </button>
+        <Button disabled={!shown.length} onClick={() => api.downloadTransfers(donem || undefined).catch((e) => setError(e.message))}>
+          <Download aria-hidden /> Excel indir
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <label className="text-sm">
-          <span className="mb-1 block text-stone-600">Dönem</span>
-          <select value={donem} onChange={(e) => setDonem(e.target.value)} className={`${input} w-40`}>
+          <span className="mb-1 block text-muted-foreground">Dönem</span>
+          <NativeSelect value={donem} onChange={(e) => setDonem(e.target.value)} className="w-40">
             <option value="">Tümü</option>
             {donemler.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-stone-600">Ara</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} className={`${input} w-64`} placeholder="Ad soyad veya öğrenci no" />
+          <span className="mb-1 block text-muted-foreground">Ara</span>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} className="w-64" placeholder="Ad soyad veya öğrenci no" />
         </label>
       </div>
 
       <ErrorNote message={error} />
 
       {rows === null ? (
-        <p className="text-sm text-stone-500">Yükleniyor…</p>
+        <p className="text-sm text-muted-foreground">Yükleniyor…</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-stone-600">Listede öğrenci yok.</p>
+        <p className="text-sm text-muted-foreground">Listede öğrenci yok.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-              <tr>
-                <th className="px-3 py-2">Öğrenci No</th>
-                <th className="px-3 py-2">Ad Soyad</th>
-                <th className="px-3 py-2">Dönem</th>
-                <th className="px-3 py-2">Firma</th>
-                <th className="px-3 py-2">Başlama</th>
-                <th className="px-3 py-2">Bitiş</th>
-                <th className="px-3 py-2">Aktarım</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Öğrenci No</TableHead>
+                <TableHead>Ad Soyad</TableHead>
+                <TableHead>Dönem</TableHead>
+                <TableHead>Firma</TableHead>
+                <TableHead>Başlama</TableHead>
+                <TableHead>Bitiş</TableHead>
+                <TableHead>Aktarım</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {shown.map((r) => (
-                <tr key={r.application_id}>
-                  <td className="px-3 py-2 tabular-nums">{r.ogrenci_no}</td>
-                  <td className="px-3 py-2 font-medium">{r.ad_soyad}</td>
-                  <td className="px-3 py-2">{r.donem}</td>
-                  <td className="px-3 py-2">{r.firma}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{r.baslama}</td>
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap">{r.bitis}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-stone-500">{trDate(r.created_at)}</td>
-                </tr>
+                <TableRow key={r.application_id}>
+                  <TableCell className="tabular-nums">{r.ogrenci_no}</TableCell>
+                  <TableCell className="font-medium">{r.ad_soyad}</TableCell>
+                  <TableCell>{r.donem}</TableCell>
+                  <TableCell>{r.firma}</TableCell>
+                  <TableCell className="tabular-nums">{r.baslama}</TableCell>
+                  <TableCell className="tabular-nums">{r.bitis}</TableCell>
+                  <TableCell className="text-muted-foreground">{trDate(r.created_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

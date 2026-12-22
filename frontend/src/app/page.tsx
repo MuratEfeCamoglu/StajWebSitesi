@@ -2,27 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  CalendarClock, CalendarDays, CircleHelp, Download, FileText, Mail, NotebookPen, PackageCheck, PenLine, Route, Scale,
+  Search, ShieldCheck, Upload,
+} from "lucide-react";
 import { ChatWidget } from "@/components/ChatWidget";
+import { Kase } from "@/components/Kase";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api, homeFor, token, type Bilgi, type User } from "@/lib/api";
 
 /** Herkese açık staj sayfası: öğrenci, danışman, komisyon giriş yapmadan her bilgiye ulaşır.
  *  Giriş yalnız başvuru yapmak / panel için gerekir. */
 
 const ADIMLAR = [
-  ["Staj yeri bul", "Yazılım/donanım alanında çalışan ve sorumlu mühendisi olan bir işyeri. Uygunluğa komisyon karar verir."],
-  ["Formları doldur", "EK-1 (yaz) ya da EK-1A (dönem içi); ücretliyse EK-2 ve EK-3. İşyeri ıslak imza + kaşe basar."],
-  ["Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Formlar yapay zekâ ile ön denetimden geçer."],
-  ["Onay ve SGK", "Komisyon onaylar, fakülte SGK girişini yapar. Başlamadan 3 gün önce e-Devlet'te 4A belgesini kontrol et."],
-  ["Staj, defter, vlog", "Her gün için en az 1 defter sayfası (işyeri imzalı), en az 10 dakikalık vlog."],
-  ["Teslim", "Defter tek PDF olarak yüklenir; sicil fişi kapalı zarfla elden. Yaz stajı için son gün 30 Ekim 2026."],
-];
-
-const TARIHLER = [
-  ["1 Haziran – 15 Temmuz", "Yaz stajı başvuruları"],
-  ["Her ayın 10'u", "Dönem içi staj başvurusu son günü"],
-  ["Başlangıçtan 15–30 gün önce", "Başvuru penceresi"],
-  ["30 Ekim 2026, mesai bitimi", "2026 yaz stajı defter + sicil fişi teslimi"],
-];
+  [Search, "Staj yeri bul", "Yazılım/donanım alanında çalışan ve sorumlu mühendisi olan bir işyeri. Uygunluğa komisyon karar verir."],
+  [PenLine, "Formları doldur", "EK-1 (yaz) ya da EK-1A (dönem içi); ücretliyse EK-2 ve EK-3. İşyeri ıslak imza + kaşe basar."],
+  [Upload, "Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Formlar yapay zekâ ile ön denetimden geçer."],
+  [ShieldCheck, "Onay ve SGK", "Komisyon onaylar, fakülte SGK girişini yapar. Başlamadan 3 gün önce e-Devlet'te 4A belgesini kontrol et."],
+  [NotebookPen, "Staj, defter, vlog", "Her gün için en az 1 defter sayfası (işyeri imzalı), en az 10 dakikalık vlog."],
+  [PackageCheck, "Teslim", "Defter tek PDF olarak yüklenir; sicil fişi kapalı zarfla elden. Yaz stajı için son gün 30 Ekim 2026."],
+] as const;
 
 type Bolum = { baslik: string; maddeler: string[]; paragraf: string[] };
 
@@ -39,8 +41,6 @@ function bolumler(md: string): Bolum[] {
   return out;
 }
 
-const kart = "rounded-xl border border-stone-200 bg-white p-5";
-
 export default function StajSayfasi() {
   const [bilgi, setBilgi] = useState<Bilgi | null>(null);
   const [hata, setHata] = useState<string | null>(null);
@@ -55,136 +55,154 @@ export default function StajSayfasi() {
 
   return (
     <>
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
-          <span className="font-semibold tracking-tight">BAÜN Bilgisayar Müh. · Staj</span>
-          <nav className="flex items-center gap-5 text-sm">
-            {[["#surec", "Süreç"], ["#belgeler", "Belgeler"], ["#kurallar", "Kurallar"], ["#sss", "SSS"]].map(([h, l]) => (
-              <a key={h} href={h} className="hidden text-stone-500 hover:text-stone-900 sm:inline">{l}</a>
+      <header className="sticky top-0 z-20 mx-auto w-full max-w-7xl px-4 pt-4">
+        <div className="flex items-center justify-between gap-4 rounded-3xl border bg-card py-2 pl-5 pr-2">
+          <span className="font-bold tracking-tight">BAÜN Bilgisayar Müh. Staj</span>
+          <nav aria-label="Sayfa bölümleri" className="flex items-center gap-1 text-sm">
+            {[["#surec", "Süreç"], ["#belgeler", "Belgeler"], ["#kurallar", "Kurallar"], ["#sss", "Sorular"]].map(([h, l]) => (
+              <a key={h} href={h} className="hidden rounded-full px-3 py-2 font-medium text-muted-foreground hover:text-foreground md:inline">{l}</a>
             ))}
-            {user ? (
-              <Link href={homeFor(user.role)} className="font-medium text-stone-900">Panelim ({user.ad_soyad})</Link>
-            ) : (
-              <Link href="/giris" className="font-medium text-stone-900">Giriş yap</Link>
-            )}
+            <Button asChild className="rounded-full">
+              {user ? <Link href={homeFor(user.role)}>Panelime git</Link> : <Link href="/giris">Giriş yap</Link>}
+            </Button>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-14 px-5 py-10">
-        <section className="grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-center">
-          <div className="space-y-4">
-            <h1 className="text-3xl font-semibold tracking-tight">Zorunlu staj: bilmeniz gereken her şey</h1>
-            <p className="text-stone-600">
-              Toplam <strong>40 iş günü</strong>: her biri 20 iş günü olan 2 staj. Kurallar, formlar, tarihler ve sık
-              sorulan sorular bu sayfada; giriş gerekmez. Sağ alttaki asistana da sorabilirsiniz.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href={basvuru}
-                    className="rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-700">
-                Staj başvurusu yap
-              </Link>
-              <a href="#belgeler" className="rounded-md border border-stone-300 px-4 py-2.5 text-sm font-medium hover:bg-stone-100">
-                Formları indir
-              </a>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4">
+        <BentoGrid>
+          <BentoCard className="overflow-hidden p-7 sm:col-span-2 sm:p-10 lg:col-span-4 lg:row-span-2">
+            <div className="flex h-full flex-col justify-between gap-10">
+              <div className="max-w-xl space-y-4">
+                <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-balance sm:text-6xl">
+                  Zorunlu stajın tamamı, tek sayfada
+                </h1>
+                <p className="max-w-md text-lg text-muted-foreground">
+                  Kuralları oku, formu indir, başvurunu yap. Bilgi almak için giriş gerekmez.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-end justify-between gap-6">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild size="lg"><Link href={basvuru}><Upload aria-hidden /> Staj başvurusu yap</Link></Button>
+                    <Button asChild size="lg" variant="outline"><a href="#belgeler"><Download aria-hidden /> Formları indir</a></Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Başvuru ve defter yükleme için okul e-postanla giriş yaparsın.</p>
+                </div>
+                <Kase className="size-40 text-primary sm:size-52" />
+              </div>
             </div>
-            <p className="text-xs text-stone-500">Başvuru, takip ve defter yükleme için okul e-postanızla giriş yapmanız istenir.</p>
+          </BentoCard>
+
+          <BentoCard tone="sari" title="Defter ve sicil fişi teslimi" Icon={CalendarClock} className="justify-between lg:col-span-2">
+            <div>
+              <p className="text-5xl font-extrabold leading-none tracking-tight">30 Ekim</p>
+              <p className="mt-3 text-sm">2026 yaz stajı için son gün, mesai bitimine kadar.</p>
+            </div>
+          </BentoCard>
+
+          <BentoCard tone="mavi" title="Ne zaman başvurmalı?" Icon={CalendarDays} className="justify-between lg:col-span-2">
+            <div>
+            <p className="mb-4 text-2xl font-bold tracking-tight">Başlangıçtan 15–30 gün önce</p>
+            <div aria-hidden>
+              <div className="flex h-4 gap-0.5 overflow-hidden rounded-full">
+                <span className="flex-1 bg-card" /><span className="flex-1 bg-primary" /><span className="flex-1 bg-card" />
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 text-xs font-medium">
+                <span>45 gün</span><span>30 gün</span><span className="flex justify-between"><span>15 gün</span><span>Staj</span></span>
+              </div>
+            </div>
+            </div>
+          </BentoCard>
+
+          <BentoCard tone="pembe" title="Yaz stajı başvuruları" Icon={CalendarDays} className="lg:col-span-2">
+            <p className="text-2xl font-bold tracking-tight">1 Haziran – 15 Temmuz</p>
+          </BentoCard>
+          <BentoCard title="Dönem içi staj başvurusu" Icon={CalendarDays} className="lg:col-span-2">
+            <p className="text-2xl font-bold tracking-tight">Her ayın 10&apos;una kadar</p>
+          </BentoCard>
+          <BentoCard tone="murekkep" title="İletişim" Icon={Mail} className="sm:col-span-2 lg:col-span-2">
+            <ul className="space-y-1 text-sm">
+              <li>Staj komisyonu: Hüseyin Güneş, Hüseyin Ezirmik</li>
+              <li>SGK ve sigorta: <a className="font-medium underline underline-offset-4" href="mailto:mfstaj@balikesir.edu.tr">mfstaj@balikesir.edu.tr</a></li>
+            </ul>
+          </BentoCard>
+
+          <BentoCard id="surec" title="Adım adım süreç" Icon={Route} className="scroll-mt-24 sm:col-span-2 lg:col-span-6">
+            <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-x-4">
+              {ADIMLAR.map(([Icon, b, a], i) => (
+                <li key={b}>
+                  <div className="flex items-center gap-2">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Icon className="size-5" aria-hidden /></span>
+                    {i < ADIMLAR.length - 1 && <span className="hidden h-0.5 flex-1 bg-secondary lg:block" aria-hidden />}
+                  </div>
+                  <p className="mt-3 font-semibold">{i + 1}. {b}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{a}</p>
+                </li>
+              ))}
+            </ol>
+          </BentoCard>
+        </BentoGrid>
+
+        {hata && <p role="alert" className="mt-4 rounded-3xl bg-nusha-pembe px-5 py-4 text-sm">Bilgiler yüklenemedi: {hata}</p>}
+        {!bilgi && !hata && (
+          <div role="status" className="mt-4 grid gap-4 lg:grid-cols-2">
+            <span className="sr-only">Yükleniyor…</span>
+            <Skeleton className="h-64 rounded-3xl bg-secondary" /><Skeleton className="h-64 rounded-3xl bg-secondary" />
           </div>
-          <ul className={`${kart} space-y-3`} aria-label="Önemli tarihler">
-            {TARIHLER.map(([t, a]) => (
-              <li key={a}>
-                <p className="text-sm font-semibold">{t}</p>
-                <p className="text-sm text-stone-500">{a}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="surec" className="scroll-mt-20 space-y-4">
-          <h2 className="text-xl font-semibold tracking-tight">Adım adım süreç</h2>
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ADIMLAR.map(([b, a], i) => (
-              <li key={b} className={kart}>
-                <p className="text-xs font-semibold text-stone-400">{i + 1}. adım</p>
-                <p className="mt-1 font-medium">{b}</p>
-                <p className="mt-1 text-sm text-stone-600">{a}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {hata && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">Bilgiler yüklenemedi: {hata}</p>}
-        {!bilgi && !hata && <p className="text-sm text-stone-500">Yükleniyor…</p>}
+        )}
 
         {bilgi && (
-          <>
-            <section id="belgeler" className="scroll-mt-20 space-y-4">
-              <h2 className="text-xl font-semibold tracking-tight">Belgeler ve formlar</h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
+          <BentoGrid className="mt-3 lg:mt-4">
+            <BentoCard id="belgeler" title="Belgeler ve formlar" Icon={FileText} className="scroll-mt-24 sm:col-span-2 lg:col-span-4">
+              <ul className="grid gap-2 md:grid-cols-2">
                 {bilgi.belgeler.map((b) => (
                   <li key={b.dosya}>
                     <a href={api.belgeUrl(b.dosya)}
-                       className="flex items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm hover:border-stone-400">
-                      <span>{b.ad}</span>
-                      <span className="shrink-0 rounded bg-stone-100 px-2 py-0.5 text-xs uppercase text-stone-500">
-                        {b.dosya.split(".").pop()}
-                      </span>
+                       className="group flex h-full items-center gap-3 rounded-xl bg-muted px-4 py-3 text-sm font-medium transition-colors hover:bg-nusha-mavi">
+                      <Download className="size-4 shrink-0 text-primary" aria-hidden />
+                      <span className="flex-1">{b.ad}</span>
+                      <span className="shrink-0 text-xs font-normal text-muted-foreground">{b.dosya.split(".").pop()?.toUpperCase()}</span>
                     </a>
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-stone-500">
-                Kaynak: ceng.balikesir.edu.tr/staj. Resmî sayfadaki güncel sürüm esastır.
-              </p>
-            </section>
+              <p className="mt-3 text-xs text-muted-foreground">Kaynak: ceng.balikesir.edu.tr/staj. Resmî sayfadaki güncel sürüm esastır.</p>
+            </BentoCard>
+            <BentoCard tone="mavi" title="Takvim ve tatiller" Icon={CalendarDays} className="sm:col-span-2 lg:col-span-2">
+              <p className="whitespace-pre-line text-sm leading-relaxed">{bilgi.takvim}</p>
+            </BentoCard>
 
-            <section id="kurallar" className="scroll-mt-20 space-y-4">
-              <h2 className="text-xl font-semibold tracking-tight">Kurallar</h2>
-              <div className="space-y-3">
+            <BentoCard id="kurallar" title="Kurallar" Icon={Scale} className="scroll-mt-24 sm:col-span-2 lg:col-span-3">
+              <Accordion type="single" collapsible defaultValue="0">
                 {bolumler(bilgi.yonerge).map((b, i) => (
-                  <details key={b.baslik} open={i === 0} className={`${kart} group`}>
-                    <summary className="cursor-pointer font-medium">{b.baslik}</summary>
-                    {b.paragraf.map((p) => <p key={p} className="mt-2 text-sm text-stone-600">{p}</p>)}
-                    <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-stone-700">
-                      {b.maddeler.map((m) => <li key={m}>{m}</li>)}
-                    </ul>
-                  </details>
+                  <AccordionItem key={b.baslik} value={String(i)}>
+                    <AccordionTrigger>{b.baslik}</AccordionTrigger>
+                    <AccordionContent>
+                      {b.paragraf.map((p) => <p key={p} className="text-muted-foreground">{p}</p>)}
+                      <ul className="list-disc space-y-1.5 pl-5">
+                        {b.maddeler.map((m) => <li key={m}>{m}</li>)}
+                      </ul>
+                    </AccordionContent>
+                  </AccordionItem>
                 ))}
-              </div>
-            </section>
-
-            <section id="sss" className="scroll-mt-20 space-y-4">
-              <h2 className="text-xl font-semibold tracking-tight">Sık sorulan sorular</h2>
-              <div className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+              </Accordion>
+            </BentoCard>
+            <BentoCard id="sss" title="Sık sorulan sorular" Icon={CircleHelp} className="scroll-mt-24 sm:col-span-2 lg:col-span-3">
+              <Accordion type="single" collapsible>
                 {bilgi.sss.map((q) => (
-                  <details key={q.soru} className="px-5 py-3">
-                    <summary className="cursor-pointer text-sm font-medium">{q.soru}</summary>
-                    <p className="mt-2 text-sm text-stone-600">{q.yanit}</p>
-                  </details>
+                  <AccordionItem key={q.soru} value={q.soru}>
+                    <AccordionTrigger>{q.soru}</AccordionTrigger>
+                    <AccordionContent className="text-muted-foreground">{q.yanit}</AccordionContent>
+                  </AccordionItem>
                 ))}
-              </div>
-            </section>
-
-            <section className="grid gap-4 md:grid-cols-2">
-              <div className={kart}>
-                <h2 className="font-semibold">Takvim ve tatiller</h2>
-                <p className="mt-2 whitespace-pre-line text-sm text-stone-600">{bilgi.takvim}</p>
-              </div>
-              <div className={kart}>
-                <h2 className="font-semibold">İletişim</h2>
-                <ul className="mt-2 space-y-1.5 text-sm text-stone-600">
-                  <li>Staj komisyonu: Hüseyin Güneş, Hüseyin Ezirmik</li>
-                  <li>SGK / sigorta: <a className="underline" href="mailto:mfstaj@balikesir.edu.tr">mfstaj@balikesir.edu.tr</a></li>
-                  <li>Asistanın yanıtlayamadığı sorular, giriş yaptıysanız komisyona iletilir.</li>
-                </ul>
-              </div>
-            </section>
-          </>
+              </Accordion>
+              <p className="mt-auto pt-4 text-sm text-muted-foreground">Yanıtı bulamadın mı? Sağ alttaki asistana yaz.</p>
+            </BentoCard>
+          </BentoGrid>
         )}
       </main>
-      <footer className="border-t border-stone-200 py-6 text-center text-xs text-stone-400">
-        Dijital Staj Otomasyonu — ders projesi
-      </footer>
+      <footer className="py-6 text-center text-sm text-muted-foreground">Dijital Staj Otomasyonu, ders projesi</footer>
       <ChatWidget herkese={!user || user.role !== "ogrenci"} />
     </>
   );

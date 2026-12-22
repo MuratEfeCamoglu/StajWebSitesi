@@ -2,69 +2,77 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ErrorNote } from "@/components/Shell";
-import { api, type AppStatus, type KomisyonPanel } from "@/lib/api";
-import { STATUS } from "@/lib/labels";
+import {
+  BadgeCheck, Bot, ChartBar, FileWarning, FileSearch, MessageCircleQuestion, NotebookPen, Send, Stamp, type LucideIcon,
+} from "lucide-react";
+import { DurumGrafigi } from "@/components/DurumGrafigi";
+import { ErrorNote, Yukleniyor } from "@/components/Shell";
+import { BentoCard, BentoGrid, type Tone } from "@/components/ui/bento-grid";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { api, type KomisyonPanel } from "@/lib/api";
 
-/** Komisyon ana paneli (§3.5): bekleyen işler tek bakışta, her kart ilgili listeye götürür. */
+/** Komisyon ana paneli (§3.5): bekleyen işler tek bakışta, her kutu ilgili listeye götürür. */
 export default function KomisyonAna() {
   const [p, setP] = useState<KomisyonPanel | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.panelKomisyon().then(setP).catch((e) => setError(e.message)); }, []);
 
   if (error) return <ErrorNote message={error} />;
-  if (!p) return <p className="text-sm text-stone-500">Yükleniyor…</p>;
-
-  const cards: { label: string; n: number; href: string; hint: string }[] = [
-    { label: "İnceleme bekleyen", n: p.bekleyen_inceleme, href: "/komisyon/basvurular?sekme=karar", hint: "EK-1 yüklendi, karar verilmedi" },
-    { label: "Eksik evrak", n: p.eksik_evrak, href: "/komisyon/basvurular?sekme=hepsi", hint: "Taslak, hatalı ya da düzeltmede" },
-    { label: "Büroya gönderilecek", n: p.buroya_gonderilecek, href: "/komisyon/basvurular?sekme=onayli", hint: "Onaylandı, Excel bekliyor" },
-    { label: "Okul onayı bekleyen", n: p.okul_onayi_bekleyen, href: "/komisyon/basvurular?sekme=buro", hint: "Büroya gönderildi" },
-    { label: "Defter incelemesi", n: p.defter_bekleyen, href: "/komisyon/basvurular?sekme=defter", hint: "Öğrenci defter yükledi" },
-    { label: "Tamamlanmaya hazır", n: p.tamamlanmaya_hazir, href: "/komisyon/basvurular?sekme=hazir", hint: "Defter kabul, sicil fişi var" },
-    { label: "Yanıt bekleyen soru", n: p.chat_bekleyen, href: "/komisyon/sorular", hint: "Chatbot yanıtlayamadı" },
-    { label: "İncelenecek bot yanıtı", n: p.chat_inceleme, href: "/komisyon/sorular", hint: "Chatbot yanıtı onay bekliyor" },
-  ];
-  const durumlar = (Object.entries(p.durumlar) as [AppStatus, number][]).filter(([, n]) => n > 0);
+  if (!p) return <Yukleniyor />;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Komisyon paneli</h1>
-        <p className="text-sm text-stone-500">
-          {p.toplam} başvuru{p.okunmamis > 0 && <> · <Link href="/komisyon/bildirimler" className="underline">{p.okunmamis} okunmamış bildirim</Link></>}
-        </p>
+        <h1 className="text-3xl font-extrabold tracking-tight">Komisyon paneli</h1>
+        {p.okunmamis > 0 && (
+          <Link href="/komisyon/bildirimler" className="text-sm font-medium underline underline-offset-4">{p.okunmamis} okunmamış bildirim</Link>
+        )}
       </div>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((c) => (
-          <li key={c.label}>
-            <Link href={c.href}
-                  className={`block rounded-lg border bg-white p-4 hover:border-stone-400 ${c.n > 0 ? "border-stone-300" : "border-stone-200"}`}>
-              <span className={`block text-2xl font-semibold tabular-nums ${c.n > 0 ? "text-stone-900" : "text-stone-300"}`}>{c.n}</span>
-              <span className="block text-sm font-medium text-stone-800">{c.label}</span>
-              <span className="block text-xs text-stone-500">{c.hint}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <BentoGrid>
+        <Kutu buyuk n={p.bekleyen_inceleme} label="İnceleme bekleyen" hint="EK-1 yüklendi, karar verilmedi" Icon={FileSearch}
+              href="/komisyon/basvurular?sekme=karar" tone="murekkep" className="sm:col-span-2 lg:row-span-2" />
+        <Kutu n={p.eksik_evrak} label="Eksik evrak" hint="Taslak, hatalı ya da düzeltmede" Icon={FileWarning}
+              href="/komisyon/basvurular?sekme=hepsi" tone="pembe" className="lg:col-span-2" />
+        <Kutu n={p.buroya_gonderilecek} label="Büroya gönderilecek" hint="Onaylandı, Excel bekliyor" Icon={Send}
+              href="/komisyon/basvurular?sekme=onayli" tone="sari" className="lg:col-span-2" />
+        <Kutu n={p.okul_onayi_bekleyen} label="Okul onayı bekleyen" hint="Büroya gönderildi" Icon={Stamp}
+              href="/komisyon/basvurular?sekme=buro" tone="mavi" className="lg:col-span-2" />
+        <Kutu n={p.defter_bekleyen} label="Defter incelemesi" hint="Öğrenci defter yükledi" Icon={NotebookPen}
+              href="/komisyon/basvurular?sekme=defter" tone="mavi" className="lg:col-span-2" />
 
-      <section aria-labelledby="durumlar" className="rounded-lg border border-stone-200 bg-white p-4">
-        <h2 id="durumlar" className="font-semibold">Durumlara göre başvurular</h2>
-        {durumlar.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">Henüz başvuru yok.</p>
-        ) : (
-          <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            {durumlar.map(([s, n]) => (
-              <div key={s} className="flex justify-between border-b border-stone-100 py-1">
-                <dt className="text-stone-600">{STATUS[s].label}</dt>
-                <dd className="tabular-nums font-medium">{n}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <Link href="/komisyon/basvurular" className="mt-3 inline-block text-sm underline">Tüm başvurular →</Link>
-      </section>
+        <BentoCard title="Durumlara göre başvurular" Icon={ChartBar} className="sm:col-span-2 lg:col-span-4 lg:row-span-3"
+                   action={<Link href="/komisyon/basvurular" className="text-sm font-medium underline underline-offset-4">Tüm başvurular</Link>}>
+          <p className="mb-3 text-sm text-muted-foreground">Toplam {p.toplam} başvuru</p>
+          {p.toplam === 0 ? <p className="text-sm">Henüz başvuru yok.</p> : <DurumGrafigi durumlar={p.durumlar} />}
+        </BentoCard>
+        <Kutu n={p.tamamlanmaya_hazir} label="Tamamlanmaya hazır" hint="Defter kabul edildi, sicil fişi var" Icon={BadgeCheck}
+              href="/komisyon/basvurular?sekme=hazir" tone="sari" className="lg:col-span-2" />
+        <Kutu n={p.chat_bekleyen} label="Yanıt bekleyen soru" hint="Chatbot yanıtlayamadı" Icon={MessageCircleQuestion}
+              href="/komisyon/sorular" tone="pembe" className="lg:col-span-2" />
+        <Kutu n={p.chat_inceleme} label="İncelenecek bot yanıtı" hint="Chatbot yanıtı onay bekliyor" Icon={Bot}
+              href="/komisyon/sorular?sekme=inceleme" tone="mavi" className="sm:col-span-2 lg:col-span-2" />
+      </BentoGrid>
     </div>
+  );
+}
+
+/** İş varsa renkli, yoksa beyaz: göz doğrudan bekleyen işe gider. */
+function Kutu({ n, label, hint, href, Icon, tone, buyuk = false, className }: {
+  n: number; label: string; hint: string; href: string; Icon: LucideIcon; tone: Tone; buyuk?: boolean; className?: string;
+}) {
+  return (
+    <BentoCard tone={n > 0 ? tone : "beyaz"} className={`justify-between gap-4 transition-shadow hover:ring-2 hover:ring-primary has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className={buyuk ? "text-xl font-semibold" : "font-semibold"}>
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none">{label}</Link>
+        </h2>
+        <Icon className={buyuk ? "size-7 opacity-70" : "size-5 opacity-70"} aria-hidden />
+      </div>
+      <div className={buyuk ? "" : "flex items-end justify-between gap-3"}>
+        <NumberTicker value={n} className={`font-extrabold leading-none tracking-tight ${buyuk ? "text-8xl sm:text-9xl" : "text-4xl"}`} />
+        <p className={buyuk ? "mt-3" : "text-right text-sm opacity-80"}>{hint}</p>
+      </div>
+    </BentoCard>
   );
 }
