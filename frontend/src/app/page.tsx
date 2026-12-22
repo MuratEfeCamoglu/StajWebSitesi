@@ -12,14 +12,14 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, homeFor, token, type Bilgi, type User } from "@/lib/api";
+import { api, homeFor, token, type Bilgi, type Tatil, type User } from "@/lib/api";
 
 /** Herkese açık staj sayfası: öğrenci, danışman, komisyon giriş yapmadan her bilgiye ulaşır.
  *  Giriş yalnız başvuru yapmak / panel için gerekir. */
 
 const ADIMLAR = [
   [Search, "Staj yeri bul", "Yazılım/donanım alanında çalışan ve sorumlu mühendisi olan bir işyeri. Uygunluğa komisyon karar verir."],
-  [PenLine, "Formları doldur", "EK-1 (yaz) ya da EK-1A (dönem içi); ücretliyse EK-2 ve EK-3. İşyeri ıslak imza + kaşe basar."],
+  [PenLine, "Formları doldur", "Yaz stajında EK-1'i, ücretliyse EK-2 ve EK-3'ü sitede doldur, PDF'i indir. İşyeri ıslak imza + kaşe basar."],
   [Upload, "Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Formlar yapay zekâ ile ön denetimden geçer."],
   [ShieldCheck, "Onay ve SGK", "Komisyon onaylar, fakülte SGK girişini yapar. Başlamadan 3 gün önce e-Devlet'te 4A belgesini kontrol et."],
   [NotebookPen, "Staj, defter, vlog", "Her gün için en az 1 defter sayfası (işyeri imzalı), en az 10 dakikalık vlog."],
@@ -59,7 +59,7 @@ export default function StajSayfasi() {
         <div className="flex items-center justify-between gap-4 rounded-3xl border bg-card py-2 pl-5 pr-2">
           <span className="font-bold tracking-tight">BAÜN Bilgisayar Müh. Staj</span>
           <nav aria-label="Sayfa bölümleri" className="flex items-center gap-1 text-sm">
-            {[["#surec", "Süreç"], ["#belgeler", "Belgeler"], ["#kurallar", "Kurallar"], ["#sss", "Sorular"]].map(([h, l]) => (
+            {[["#surec", "Süreç"], ["#belgeler", "Belgeler"], ["#tatiller", "Tatiller"], ["#kurallar", "Kurallar"], ["#sss", "Sorular"]].map(([h, l]) => (
               <a key={h} href={h} className="hidden rounded-full px-3 py-2 font-medium text-muted-foreground hover:text-foreground md:inline">{l}</a>
             ))}
             <Button asChild className="rounded-full">
@@ -172,8 +172,12 @@ export default function StajSayfasi() {
               </ul>
               <p className="mt-3 text-xs text-muted-foreground">Kaynak: ceng.balikesir.edu.tr/staj. Resmî sayfadaki güncel sürüm esastır.</p>
             </BentoCard>
-            <BentoCard tone="mavi" title="Takvim ve tatiller" Icon={CalendarDays} className="sm:col-span-2 lg:col-span-2">
+            <BentoCard tone="mavi" title="Yaz stajı dönemleri" Icon={CalendarDays} className="sm:col-span-2 lg:col-span-2">
               <Takvim metin={bilgi.takvim} />
+            </BentoCard>
+
+            <BentoCard id="tatiller" title="Resmî, millî ve dinî tatiller" Icon={CalendarDays} className="scroll-mt-24 sm:col-span-2 lg:col-span-6">
+              <Tatiller liste={bilgi.tatiller} />
             </BentoCard>
 
             <BentoCard id="kurallar" title="Kurallar" Icon={Scale} className="scroll-mt-24 sm:col-span-2 lg:col-span-3">
@@ -233,5 +237,40 @@ function Takvim({ metin }: { metin: string }) {
         ),
       )}
     </div>
+  );
+}
+
+/** İleriye dönük tatiller, yıl yıl ("23 Nisan", "9–11 Mart"). */
+function Tatiller({ liste }: { liste: Tatil[] }) {
+  const yillar = [...new Set(liste.map((t) => t.yil))];
+  return (
+    <>
+      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        {yillar.map((y) => {
+          const gunler = liste.filter((t) => t.yil === y);
+          return (
+            <section key={y} aria-label={`${y} tatilleri`}>
+              <h3 className="text-xl font-bold tracking-tight">
+                {y}{gunler.some((t) => !t.kesin) && <span className="text-muted-foreground">*</span>}
+              </h3>
+              <ul className="mt-2 divide-y divide-border text-sm">
+                {gunler.map((t) => (
+                  <li key={t.tarih + t.ad} className="py-2">
+                    <p className="font-semibold tabular-nums">{t.tarih}{!t.kesin && "*"}</p>
+                    <p>{t.ad}</p>
+                    <p className="text-xs text-muted-foreground">{t.tur} tatil{t.yarim_gun && ", yarım gün"}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {liste.some((t) => !t.kesin) && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          * Dinî bayram tarihleri hesaplamaya dayanır; Diyanet o yılın takvimini yayımlayınca kesinleşir.
+        </p>
+      )}
+    </>
   );
 }

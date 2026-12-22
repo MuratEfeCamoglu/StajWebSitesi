@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
@@ -61,6 +62,14 @@ export default function BasvuruDetay() {
       <div className="space-y-4">
       <section aria-labelledby="belgeler" className="rounded-3xl border bg-card p-5">
         <h2 id="belgeler" className="font-semibold">Belgeler</h2>
+        {editable && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-nusha-mavi px-4 py-3">
+            <p className="min-w-0 flex-1 basis-64 text-sm">
+              {app.ucretli ? "EK-1, EK-2 ve Excel'i" : "EK-1'i"} sitede doldurun, PDF&apos;i imza ve kaşe için indirin, imzalı halini aşağıdan yükleyin.
+            </p>
+            <Link href={`/basvurular/${app.id}/form`} className={btn}>Formları doldur</Link>
+          </div>
+        )}
         <ul className="mt-3 space-y-3">
           {required.map((t) => (
             <DocSlot key={t} app={app} type={t} editable={editable} onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />

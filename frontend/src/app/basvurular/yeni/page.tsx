@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { donemSecenekleri } from "@/lib/labels";
+import { dogrulananTc } from "@/lib/tc";
 
 /** Staj başvurusu (gereksinim §3.3): önce kimlik doğrulama, başarılıysa başvuru formu. */
 export default function YeniBasvuru() {
@@ -25,6 +26,7 @@ export default function YeniBasvuru() {
     setError(null);
     try {
       setKod((await api.kimlikDogrula(String(f.get("password")), String(f.get("tc")))).dogrulama);
+      dogrulananTc.set(String(f.get("tc")));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -42,7 +44,7 @@ export default function YeniBasvuru() {
         donem: String(f.get("donem")), ucretli: f.get("ucretli") === "evet", firma_adi: String(f.get("firma")),
         baslama_tarihi: String(f.get("baslama")), bitis_tarihi: String(f.get("bitis")), dogrulama: kod!,
       });
-      router.push(`/basvurular/${a.id}`);
+      router.push(`/basvurular/${a.id}/form`);
     } catch (err) {
       const m = (err as Error).message;
       if (m.includes("kimlik doğrulaması")) setKod(null);  // süresi dolmuş: yeniden doğrula
@@ -114,8 +116,8 @@ export default function YeniBasvuru() {
             </label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Staj en az 20 iş günü olmalı ve akademik takvimdeki yaz dönemine sığmalı. Sonraki adımda EK-1 formunu
-            yüklersiniz; ücretli stajda EK-2 ve Excel tablosu da istenir.
+            Staj en az 20 iş günü olmalı ve akademik takvimdeki yaz dönemine sığmalı. Sonraki adımda EK-1&apos;i,
+            ücretli stajda EK-2 ve Excel tablosunu da sitede doldurursunuz; imza ve kaşe için PDF&apos;i indirirsiniz.
           </p>
           <ErrorNote message={error} />
           <Button disabled={busy}>{busy ? "Gönderiliyor…" : "Başvuruyu oluştur"}</Button>

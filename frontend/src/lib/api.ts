@@ -62,6 +62,15 @@ export interface NotificationItem {
 export interface ApplicationForm {
   donem: string; ucretli: boolean; firma_adi: string; baslama_tarihi: string; bitis_tarihi: string; dogrulama: string;
 }
+/** EK-1 / EK-2 / EK-3 için sitede doldurulan bilgiler (TC ayrıca gönderilir, saklanmaz). */
+export interface FormVerisi {
+  uyruk: string; dogum_tarihi: string; telefon: string; onceki_stajlar: string;
+  firma_adi: string; faaliyet_alani: string; firma_telefon: string; firma_faks: string; firma_eposta: string;
+  calisan_sayisi: number; muhendis_sayisi: number; muhendis_alani: string; yurt_disi: boolean; cumartesi: boolean;
+  baslama_tarihi: string; bitis_tarihi: string; staj_turu: string; staj_gun_sayisi: number;
+  yetkili_ad_soyad: string; yetkili_unvan: string; yetkili_eposta: string; yetkili_telefon: string; onay_tarihi: string;
+  vergi_no: string; vergi_dairesi: string; firma_adresi: string; banka: string; iban: string; ucret: number | null;
+}
 export interface OgrenciPanel {
   basvuru: ApplicationDetail | null; basvuru_sayisi: number; sicil_fisi_alindi: boolean; yapilacaklar: string[];
   onemli_tarihler: { ad: string; tarih: string }[]; son_bildirimler: NotificationItem[]; okunmamis: number;
@@ -82,8 +91,9 @@ export interface Kullanici extends User { created_at: string }
 export interface ChatReply { tur: "cevap" | "konu_disi" | "bilinmiyor"; yanit: string; soru_id: number | null }
 export interface Bilgi {
   yonerge: string; sss: { soru: string; yanit: string }[]; takvim: string;
-  belgeler: { dosya: string; ad: string; kaynak: string }[];
+  belgeler: { dosya: string; ad: string; kaynak: string }[]; tatiller: Tatil[];
 }
+export interface Tatil { yil: number; tarih: string; ad: string; tur: "resmî" | "millî" | "dinî"; yarim_gun: boolean; kesin: boolean }
 export type QuestionFilter = "acik" | "inceleme" | "yanitlanan";
 export interface ChatQuestion {
   id: number; soru: string; yanit: string | null; sss: boolean; bot: boolean; onaylandi_at: string | null;
@@ -156,6 +166,16 @@ export const api = {
     fd.append("doc_type", docType);
     fd.append("file", file);
     return json<ApplicationDetail>(`/applications/${id}/documents`, { method: "POST", body: fd });
+  },
+  form: (id: number) => json<{ kayitli: boolean; veri: Partial<FormVerisi> }>(`/applications/${id}/form`),
+  saveForm: (id: number, body: Record<string, unknown>) =>
+    json<{ uyarilar: string[]; basvuru: ApplicationDetail }>(`/applications/${id}/form`, { method: "PUT", body: JSON.stringify(body) }),
+  /** İmza ve kaşe için doldurulmuş PDF. */
+  downloadForm: async (id: number, tur: "EK1" | "EK2", tc_kimlik_no: string) => {
+    const res = await raw(`/applications/${id}/form/${tur}`, { method: "POST", body: JSON.stringify({ tc_kimlik_no }) });
+    const url = URL.createObjectURL(await res.blob());
+    Object.assign(document.createElement("a"), { href: url, download: `${tur === "EK1" ? "EK-1" : "EK-2"}_imzalanacak.pdf` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
   object: (id: number, rule_no: number, aciklama: string) =>
     json<ApplicationDetail>(`/applications/${id}/objections`, {

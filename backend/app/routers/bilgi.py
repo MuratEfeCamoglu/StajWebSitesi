@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from ..ai.chat import DATA_DIR, calendar_text, parse_sss
+from ..ai.chat import DATA_DIR, donem_text, parse_sss
+from ..audit.calendar import gun_ay, upcoming_holidays
 from ..db import get_session
 from ..kaynak import kaynak
 from .chat import approved_sss
@@ -29,10 +31,20 @@ class SSS(BaseModel):
     yanit: str
 
 
+class Tatil(BaseModel):
+    yil: int
+    tarih: str          # "23 Nisan", "9–11 Mart"
+    ad: str
+    tur: str            # resmî | millî | dinî
+    yarim_gun: bool
+    kesin: bool         # False: Diyanet takvimi henüz yayımlanmadı
+
+
 class BilgiOut(BaseModel):
     yonerge: str        # markdown
     sss: list[SSS]
     takvim: str
+    tatiller: list[Tatil]   # bugünden ileriye
     belgeler: list[Belge]
 
 
@@ -47,7 +59,9 @@ def belgeler() -> list[Belge]:
 def bilgi(session: Session = Depends(get_session)):
     sss = parse_sss(kaynak("sss")) + approved_sss(session)
     return BilgiOut(yonerge=kaynak("yonerge"),
-                    sss=[SSS(soru=s, yanit=c) for s, c in sss], takvim=calendar_text(), belgeler=belgeler())
+                    sss=[SSS(soru=s, yanit=c) for s, c in sss], takvim=donem_text(), belgeler=belgeler(),
+                    tatiller=[Tatil(yil=h.baslangic.year, tarih=gun_ay(h.baslangic, h.bitis), ad=h.ad, tur=h.tur,
+                                    yarim_gun=h.yarim_gun, kesin=h.kesin) for h in upcoming_holidays(date.today())])
 
 
 @router.get("/belge/{dosya}")

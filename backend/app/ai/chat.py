@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, Protocol
 
-from ..audit.calendar import FIXED_HOLIDAYS, HALF_DAY_HOLIDAYS, RELIGIOUS_HOLIDAYS, windows
+from ..audit.calendar import gun_ay, upcoming_holidays, windows
 from ..audit.workdays import count_workdays
 from .extractor import MODEL, ExtractionError
 from .schema import Strict
@@ -33,14 +33,21 @@ class ChatBot(Protocol):
     def answer(self, soru: str, extra_sss: list[tuple[str, str]]) -> ChatCevap: ...
 
 
-def calendar_text() -> str:
+def donem_text() -> str:
     lines = ["Yaz stajı dönemleri (staj bütünleme bitişinden sonra başlar, güz başlangıcından önce biter):"]
     for w in windows():
-        end = w.latest_end.isoformat() if w.latest_end else "takvim henüz yayımlanmadı"
-        lines.append(f"- {w.egitim_yili}: en erken başlama {w.earliest_start.isoformat()}, en geç bitiş {end}")
-    lines.append("Sabit tatiller (gün.ay): " + ", ".join(f"{d}.{m}" for m, d in FIXED_HOLIDAYS)
-                 + "; yarım gün: " + ", ".join(f"{d}.{m}" for m, d in HALF_DAY_HOLIDAYS))
-    lines.append("Dinî bayramlar: " + ", ".join(f"{a.isoformat()}–{b.isoformat()}" for a, b in RELIGIOUS_HOLIDAYS))
+        end = f"{gun_ay(w.latest_end)} {w.latest_end.year}" if w.latest_end else "takvim henüz yayımlanmadı"
+        start = f"{gun_ay(w.earliest_start)} {w.earliest_start.year}"
+        lines.append(f"- {w.egitim_yili}: en erken başlama {start}, en geç bitiş {end}")
+    return "\n".join(lines)
+
+
+def calendar_text() -> str:
+    """Chatbot için: staj dönemleri + ileriye dönük tatiller."""
+    lines = [donem_text(), "Resmî, millî ve dinî tatiller:"]
+    for h in upcoming_holidays(date.today()):
+        notes = [n for n, on in (("yarım gün", h.yarim_gun), ("tahminî, Diyanet takvimi bekleniyor", not h.kesin)) if on]
+        lines.append(f"- {gun_ay(h.baslangic, h.bitis)} {h.bitis.year}: {h.ad}" + (f" ({', '.join(notes)})" if notes else ""))
     return "\n".join(lines)
 
 
@@ -70,7 +77,7 @@ def workdays_tool(baslangic: str, bitis: str, cumartesi: bool) -> str:
 TOOLS = [{
     "name": "is_gunu_say",
     "description": ("İki tarih arasındaki iş günü sayısını resmî takvime göre hesaplar (iki uç dahil; bayramlar "
-                    "düşülür, 28 Ekim yarım gün). Staj süresi / iş günü sorularında kendin sayma, bunu çağır."),
+                    "düşülür, arifeler ve 28 Ekim yarım gün). Staj süresi / iş günü sorularında kendin sayma, bunu çağır."),
     "strict": True,
     "input_schema": {
         "type": "object",

@@ -156,7 +156,7 @@ def test_settings_calendar_override(client):
     body = {"egitim_yili": "2026-27", "butunleme_bitis": "2027-07-02", "guz_baslangic": "2027-09-20"}
     ds = {d["egitim_yili"]: d for d in client.put("/ayarlar/donemler", json=body, headers=hk).json()}
     assert ds["2026-27"]["ozel"] and ds["2026-27"]["en_gec_bitis"] == "2027-09-19"
-    assert "en geç bitiş 2027-09-19" in client.get("/bilgi").json()["takvim"]
+    assert "en geç bitiş 19 Eylül 2027" in client.get("/bilgi").json()["takvim"]
     ds = {d["egitim_yili"]: d for d in client.delete("/ayarlar/donemler/2026-27", headers=hk).json()}
     assert ds["2026-27"]["guz_baslangic"] is None and not ds["2026-27"]["ozel"]
 

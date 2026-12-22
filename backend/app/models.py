@@ -88,6 +88,14 @@ class Document(SQLModel, table=True):
     uploaded_at: datetime = Field(default_factory=now)
 
 
+class FormTaslak(SQLModel, table=True):
+    """Sitede doldurulan EK-1/EK-2/EK-3 bilgileri (TC kimlik no hariç; o her indirmede sorulur)."""
+
+    application_id: int = Field(foreign_key="application.id", primary_key=True)
+    data_json: str
+    updated_at: datetime = Field(default_factory=now)
+
+
 class StatusHistory(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     application_id: int = Field(foreign_key="application.id", index=True)

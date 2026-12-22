@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .db import init_db
 from .kaynak import load_calendar
-from .routers import applications, auth, ayarlar, bilgi, chat, defter, notifications, office, panel
+from .routers import applications, auth, ayarlar, bilgi, chat, defter, formlar, notifications, office, panel
 
 
 @asynccontextmanager
@@ -27,6 +27,7 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(auth.router)
 app.include_router(applications.router)
+app.include_router(formlar.router)
 app.include_router(office.router)
 app.include_router(notifications.router)
 app.include_router(defter.router)

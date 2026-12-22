@@ -44,6 +44,15 @@ Demo akışı (Swagger'da sağ üstten **Authorize** ile token girilir):
    `POST /applications/{id}/audit/manual` (alanları elle gir)
 6. `GET /applications/{id}` → belgeler, durum geçmişi, son denetim (25 madde + gerekçe)
 
+## Formları sitede doldurma
+Öğrenci başvuruyu oluşturunca `/basvurular/{id}/form` açılır; bilgiler bir kez girilir:
+`PUT /applications/{id}/form` (kaydet + kural denetimi), `POST /applications/{id}/form/EK1|EK2` (dolu resmî PDF).
+Öğrenci PDF'i yazdırıp imzalatır/kaşeletir ve taramasını yükler. Ücretli stajda EK-3 Excel'i başvuruya kendiliğinden eklenir.
+TC kimlik no taslakta saklanmaz, her seferinde sorulur (EK-3 Excel'inin içinde yer alır).
+
+Tatiller `backend/app/audit/calendar.py` içindedir; 2028 ve sonrası dinî bayramlar hesaplamaya dayanır, Diyanet takvimi
+yayımlanınca kontrol edip `RELIGIOUS_CONFIRMED_UNTIL` değerini artırın.
+
 ## YZ ön denetimi (Adım 3)
 Gerçek model (Claude API) için kimlik bilgisi:
 ```bash

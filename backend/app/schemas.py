@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .models import AppStatus, DocType, Role
 
@@ -55,6 +55,56 @@ class ApplicationIn(BaseModel):
     baslama_tarihi: date
     bitis_tarihi: date
     dogrulama: str = Field(description="POST /auth/kimlik-dogrula yanıtındaki kod")
+
+
+class FormVerisi(BaseModel):
+    """EK-1 + (ücretliyse) EK-2 ve EK-3 için tek form. Ad, öğrenci no ve e-posta hesaptan gelir."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    uyruk: str = Field(default="T.C.", min_length=2, max_length=40)
+    dogum_tarihi: date
+    telefon: str = Field(max_length=25)
+    onceki_stajlar: str = Field(default="", max_length=80)
+    firma_adi: str = Field(min_length=2, max_length=120)
+    faaliyet_alani: str = Field(min_length=2, max_length=80)
+    firma_telefon: str = Field(max_length=40)
+    firma_faks: str = Field(default="", max_length=25)
+    firma_eposta: str = Field(max_length=80)
+    calisan_sayisi: int = Field(ge=1, le=1_000_000)
+    muhendis_sayisi: int = Field(ge=1, le=100_000)
+    muhendis_alani: str = Field(min_length=2, max_length=60)
+    yurt_disi: bool = False
+    cumartesi: bool = False
+    baslama_tarihi: date
+    bitis_tarihi: date
+    staj_turu: str = Field(min_length=2, max_length=60)
+    staj_gun_sayisi: int = Field(default=20, ge=1, le=60)
+    yetkili_ad_soyad: str = Field(max_length=80)
+    yetkili_unvan: str = Field(min_length=2, max_length=80)
+    yetkili_eposta: str = Field(max_length=80)
+    yetkili_telefon: str = Field(max_length=40)
+    onay_tarihi: date
+    # Yalnız ücretli stajda (EK-2 / EK-3)
+    vergi_no: str = Field(default="", max_length=11)
+    vergi_dairesi: str = Field(default="", max_length=60)
+    firma_adresi: str = Field(default="", max_length=160)
+    banka: str = Field(default="", max_length=60)
+    iban: str = Field(default="", max_length=40)
+    ucret: float | None = Field(default=None, gt=0, le=10_000_000)
+
+
+class FormIn(FormVerisi):
+    tc_kimlik_no: str = Field(max_length=20)
+
+
+class FormOut(BaseModel):
+    kayitli: bool
+    veri: dict[str, Any] = Field(description="Kayıtlı bilgiler; kayıt yoksa başvurudan bilinenler")
+
+
+class FormPdfIn(BaseModel):
+    tc_kimlik_no: str = Field(max_length=20)
 
 
 class DocumentOut(BaseModel):
@@ -174,6 +224,11 @@ class ApplicationDetail(ApplicationOut):
     son_denetim: AuditRunOut | None
     itirazlar: list[ObjectionOut]
     defter: DefterInfo | None = None
+
+
+class FormKayitOut(BaseModel):
+    uyarilar: list[str]     # tarih kuralları: kaydı engellemez, komisyon karar verir
+    basvuru: ApplicationDetail
 
 
 class DecisionIn(BaseModel):

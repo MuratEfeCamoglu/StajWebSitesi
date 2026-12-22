@@ -27,9 +27,9 @@ export const REVIEWABLE = new Set<AppStatus>(["YUKLENDI", "ON_DENETIM_UYGUN", "O
 
 export const DOC: Record<DocType, { label: string; hint: string; accept: string }> = {
   EK1: { label: "EK-1 Zorunlu Staj Kabul Formu", hint: "Firmaya imzalatılmış, ıslak imzalı PDF", accept: ".pdf,application/pdf" },
-  EK2: { label: "EK-2 Ücret belgesi", hint: "Ücretli staj için PDF", accept: ".pdf,application/pdf" },
+  EK2: { label: "EK-2 Ücret belgesi", hint: "Sitede doldurup imzalatılmış PDF", accept: ".pdf,application/pdf" },
   EXCEL: {
-    label: "Ücret Excel tablosu", hint: "Ücretli staj için .xlsx",
+    label: "Ücret Excel tablosu", hint: "Formları doldurunca kendiliğinden eklenir",
     accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   },
   ONAY_BELGESI: { label: "Okul onay belgesi", hint: "Staj bürosunun imzaladığı PDF", accept: ".pdf,application/pdf" },
