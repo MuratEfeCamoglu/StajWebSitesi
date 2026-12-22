@@ -7,6 +7,7 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 
+import pymupdf
 from openpyxl import load_workbook
 
 from tests.conftest import login, register
@@ -183,3 +184,19 @@ def test_approval_document_flow(client):
     # öğrenci onay belgesi yükleyemez
     r = client.post(f"/applications/{a['id']}/documents", headers=h, data={"doc_type": "ONAY_BELGESI"}, files=files)
     assert r.status_code == 422
+
+
+def test_demo_buro_approves_on_send(client, monkeypatch):
+    monkeypatch.setenv("STAJ_DEMO_BURO", "1")
+    h = register(client)
+    hk = login(client, "komisyon@test.com")
+    a = approved_app(client, h, hk)
+    r = client.post("/batches", json={"application_ids": [a["id"]]}, headers=hk)  # büro e-postası girilmemiş
+    assert r.status_code == 201, r.text
+    d = client.get(f"/applications/{a['id']}", headers=h).json()
+    assert [x["new_status"] for x in d["history"][-2:]] == ["BUROYA_GONDERILDI", "OKUL_ONAYI_VERILDI"]
+    doc = next(x for x in d["documents"] if x["doc_type"] == "ONAY_BELGESI")
+    pdf = client.get(f"/applications/{a['id']}/documents/{doc['id']}/file", headers=h).content
+    with pymupdf.open(stream=pdf) as p:
+        text = p[0].get_text()
+    assert "Ayşe Yılmaz" in text and "DEMO" in text

@@ -8,8 +8,10 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from email.message import EmailMessage
+from html import escape
 from pathlib import Path
 
+import pymupdf
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
@@ -36,6 +38,23 @@ class Row:
     bitis: str
     gun: str
     eposta: str
+
+
+def build_demo_approval(row: Row) -> bytes:
+    """Demo modunda büronun yerine geçen temsilî onay belgesi (imzasız, resmî değil)."""
+    def e(value: str) -> str:
+        return escape(value or "-")
+
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_htmlbox(page.rect + (60, 60, -60, -60), (
+            "<h2>Okul Onay Belgesi (DEMO)</h2>"
+            "<p><b>Temsilî belgedir; resmî geçerliliği yoktur, imza içermez.</b></p>"
+            f"<p>Öğrenci: {e(row.ad_soyad)} ({e(row.ogrenci_no)})</p>"
+            f"<p>Firma: {e(row.firma)}</p>"
+            f"<p>Staj tarihleri: {e(row.baslama)} – {e(row.bitis)}</p>"
+        ))
+        return doc.tobytes()
 
 
 def build_excel(rows: list[Row]) -> bytes:
