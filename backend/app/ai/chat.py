@@ -217,6 +217,11 @@ class FakeChatBot:
 
 
 def get_chatbot() -> ChatBot:
-    if os.getenv("STAJ_LLM_PROVIDER", "claude") == "fake":
+    provider = os.getenv("STAJ_LLM_PROVIDER", "claude")
+    if provider == "fake":
         return FakeChatBot()
+    if provider == "gemini":
+        from .gemini import GeminiChatBot
+
+        return GeminiChatBot()
     return ClaudeChatBot()

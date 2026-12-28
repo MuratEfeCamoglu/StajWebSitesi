@@ -148,8 +148,13 @@ class FakeDefterSummarizer:
 
 
 def get_summarizer() -> DefterSummarizer:
-    if os.getenv("STAJ_LLM_PROVIDER", "claude") == "fake":
+    provider = os.getenv("STAJ_LLM_PROVIDER", "claude")
+    if provider == "fake":
         return FakeDefterSummarizer()
+    if provider == "gemini":
+        from .gemini import GeminiDefterSummarizer
+
+        return GeminiDefterSummarizer()
     return ClaudeDefterSummarizer()
 
 

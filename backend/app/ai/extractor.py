@@ -1,9 +1,10 @@
 """VLM ağ geçidi: sayfa görüntüleri → `EK1Extraction`.
 
-İki sağlayıcı:
+Üç sağlayıcı:
 - `ClaudeExtractor`: Anthropic API (ANTHROPIC_API_KEY ya da `ant auth login`).
+- `GeminiExtractor` (gemini.py): Google Gemini API (GEMINI_API_KEY).
 - `FakeExtractor`: önceden hazırlanmış JSON döndürür (testler, sahte veri seti).
-`STAJ_LLM_PROVIDER` = "claude" | "fake" ile seçilir.
+`STAJ_LLM_PROVIDER` = "claude" | "gemini" | "fake" ile seçilir.
 """
 
 from __future__ import annotations
@@ -160,4 +161,8 @@ def get_extractor() -> Extractor:
     if provider == "fake":
         folder = os.getenv("STAJ_FAKE_DIR")
         return FakeExtractor(folder=Path(folder) if folder else None)
+    if provider == "gemini":
+        from .gemini import GeminiExtractor
+
+        return GeminiExtractor()
     return ClaudeExtractor()

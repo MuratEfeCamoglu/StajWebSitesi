@@ -1,4 +1,4 @@
-"""Vercel ortamı: Blob deposu, satır içi görevler, /api öneki, Postgres adresi."""
+"""Yayın ortamları (Vercel, Render): Blob deposu, satır içi görevler, /api öneki, Postgres adresi, CORS."""
 
 import os
 import subprocess
@@ -78,9 +78,17 @@ def test_postgres_url_uses_psycopg():
     assert config._db_url("sqlite:///x.db") == "sqlite:///x.db"
 
 
+def run_clean(code, tmp_path, **extra):
+    """Kodu temiz süreçte, yalnız verilen yayın değişkenleriyle çalıştırır."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("STAJ_", "BLOB_", "VERCEL"))}
+    env |= {"STAJ_DATABASE_URL": f"sqlite:///{(tmp_path / 'v.db').as_posix()}", **extra}
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
 def test_vercel_defaults_and_api_prefix(tmp_path):
-    """VERCEL=1 ile temiz süreç: varsayılanlar ve /api öneki."""
-    code = """
+    """VERCEL=1 ile varsayılanlar ve /api öneki."""
+    run_clean("""
 from fastapi.testclient import TestClient
 from app import config
 from app.main import app
@@ -90,8 +98,23 @@ with TestClient(app, root_path="") as c:
     assert c.get("/api/health").json() == {"ok": True}
     assert c.get("/api/bilgi").status_code == 200
     assert "/api/openapi.json" in c.get("/api/docs").text
-"""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("STAJ_")}
-    env |= {"VERCEL": "1", "STAJ_DATABASE_URL": f"sqlite:///{(tmp_path / 'v.db').as_posix()}"}
-    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+""", tmp_path, VERCEL="1")
+
+
+def test_render_uses_blob_and_allows_vercel_frontend(tmp_path):
+    """Render: Blob anahtarla açılır, sınırlar ve arka plan görevleri normal; CORS yalnız frontend'e açık."""
+    run_clean("""
+from fastapi.testclient import TestClient
+from app import config
+from app.main import app
+assert config.USE_BLOB and not config.INLINE_TASKS
+assert config.MAX_DEFTER_BYTES == 30 * 1024 * 1024
+with TestClient(app) as c:
+    assert c.get("/health").json() == {"ok": True}
+    def allowed(origin):
+        r = c.options("/auth/login", headers={"Origin": origin, "Access-Control-Request-Method": "POST",
+                                              "Access-Control-Request-Headers": "authorization,content-type"})
+        return r.headers.get("access-control-allow-origin")
+    assert allowed("https://staj.vercel.app") == "https://staj.vercel.app"
+    assert allowed("https://baska.vercel.app") is None
+""", tmp_path, BLOB_READ_WRITE_TOKEN="test", STAJ_CORS_ORIGINS="https://staj.vercel.app/ ")

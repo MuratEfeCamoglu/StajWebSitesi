@@ -74,10 +74,11 @@ cd backend && uv run python scripts/accuracy_report.py data/fake_ek1 --provider 
 
 | Ortam değişkeni | Varsayılan | Anlamı |
 |---|---|---|
-| `STAJ_LLM_PROVIDER` | `claude` | `claude` ya da `fake` |
+| `STAJ_LLM_PROVIDER` | `claude` | `claude`, `gemini` ya da `fake` |
+| `GEMINI_API_KEY` | – | `gemini` için Google AI Studio anahtarı |
 | `STAJ_FAKE_DIR` | — | sahte sağlayıcının `*.extraction.json` klasörü |
 | `STAJ_AI_AUTO` | `1` | `0`: yüklemede otomatik denetim yok |
-| `STAJ_LLM_MODEL` / `STAJ_LLM_EFFORT` | `claude-opus-5-5` / `high` | model ve düşünme düzeyi |
+| `STAJ_LLM_MODEL` / `STAJ_LLM_EFFORT` | `claude-opus-5-5` (Gemini: `gemini-helium`) / `high` | model ve düşünme düzeyi |
 
 Model reddederse istek sunucu tarafında yedek modele yönlendirilir (server-side fallback açık).
 Islak imza/kaşe maddelerinde (19, 20, 22) model ile PDF incelemesi çelişirse karar `belirsiz` olur, komisyon bakar.
@@ -262,7 +263,35 @@ frontend/src/
   app/danisman/       tamamlanan stajlar listesi, dönem filtresi, Excel
 ```
 
-## Vercel'de yayınlama
+## Yayınlama: backend Render, frontend Vercel
+Backend'i kökteki `render.yaml` tanımlar; frontend için Vercel'de yalnız `frontend/` klasörü seçilir.
+
+1. **Veritabanı**: neon.tech'te Postgres aç (Frankfurt), bağlantı adresini kopyala. Render'ın ücretsiz Postgres'i 30 günde kapanır.
+2. **Frontend**: vercel.com → **Add New → Project** → bu repo → **Root Directory: `frontend`**. Yayınla, adresi not et
+   (ör. `https://staj.vercel.app`). Backend henüz yokken giriş çalışmaz.
+3. **Belge deposu**: Vercel → **Storage** → **private** Blob deposu; deponun `BLOB_READ_WRITE_TOKEN` değerini kopyala.
+4. **Backend**: render.com → **New → Blueprint** → bu repo. Sorulan değerler:
+   - `GEMINI_API_KEY`: aistudio.google.com'dan alınan anahtar
+   - `DATABASE_URL`: 1. adımdaki adres
+   - `BLOB_READ_WRITE_TOKEN`: 3. adımdaki değer. Boş kalırsa yüklenen belgeler servis her uyuduğunda silinir.
+   - `STAJ_CORS_ORIGINS`: 2. adımdaki adres (birden çoksa virgülle)
+5. Render adresini (ör. `https://staj-backend.onrender.com`) Vercel'de `NEXT_PUBLIC_API_URL` olarak ekle, **Redeploy** yap.
+6. Demo kullanıcıları (bir kez, kendi bilgisayarından):
+```powershell
+cd backend
+$env:DATABASE_URL = "postgresql://..."
+uv run python -m app.seed
+```
+
+Bilinmesi gerekenler:
+- Ücretsiz Render servisi 15 dakika istek gelmezse uyur; sonraki ilk istek yaklaşık 1 dakika sürer. Sunumdan önce `/health` adresini aç.
+- Ücretsiz Render 25, 465 ve 587 portlarını kapatır: e-posta için başka port veren bir SMTP sağlayıcısı (ör. 2525) gerekir.
+- Vercel önizleme adresleri `STAJ_CORS_ORIGINS` içinde olmadığından backend'e erişemez; asıl adresi kullan.
+- `render.yaml` YZ için Gemini kurar. Ücretsiz kota dolunca denetim ve chatbot kota yenilenene kadar yanıt veremez.
+- Ücretsiz Gemini kotasında Google gönderilen belgeleri ürünlerini geliştirmek için kullanabilir: gerçek öğrenci belgesi yükleme.
+- Demo parolası bu dosyada yazılı: siteyi yalnız sahte verilerle kullan.
+
+## Alternatif: ikisi de Vercel'de
 Kökteki `vercel.json` frontend ve backend'i tek projede, tek adreste yayınlar (Vercel Services, beta): `/api/*` → FastAPI, kalanı → Next.js.
 
 1. vercel.com → **Add New → Project** → bu repo. **Root Directory** repo kökü kalır.

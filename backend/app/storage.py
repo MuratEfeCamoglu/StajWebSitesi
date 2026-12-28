@@ -1,4 +1,4 @@
-"""Dosya deposu: lokalde STORAGE_DIR klasörü, Vercel'de (kalıcı disk yok) özel Vercel Blob.
+"""Dosya deposu: lokalde STORAGE_DIR klasörü, Vercel ve Render'da (kalıcı disk yok) özel Vercel Blob.
 
 save() bir referans döndürür (dosya yolu ya da Blob adresi); veritabanında bu saklanır.
 Blob çağrıları eşzamanlıdır: `async def` uçlardan değil, `def` uçlardan (iş parçacığı) çağrılmalı.

@@ -133,7 +133,7 @@ final aktarım + danışman listesi, e-posta/Telegram bildirimi, sağ altta chat
 | 5 | ~~Akademik takvim kodda sabit~~ | §7: "akademik takvimi takip etsin", kurallar değişince | **Yapıldı:** Ayarlar → Yaz stajı dönemleri (`/ayarlar/donemler`); varsayılan `audit/calendar.py`, komisyonun girdiği tarihler üstüne yazar | — |
 | 6 | Sistem içi bildirim çubuğu kısmen / PWA yok | §6: bildirim çubuğu, mobil/PWA | **Kısmen:** bildirim merkezi + menüde okunmamış sayacı (öğrenci ve komisyon); manifest/service worker yok | Düşük |
 | 7 | Sicil fişi YZ ile değerlendirilmiyor | §5.3: başvuru + fiş + defter birlikte değerlendirme | fiş yalnız arşive ekleniyor | Düşük |
-| 8 | Yerel / on-prem model sağlayıcısı yok | §5.4: ticari kullanımda bulut LLM KVKK'ya aykırı | `STAJ_LLM_PROVIDER` yalnız `claude` / `fake` | Düşük (ders için bulut serbest), sunumda alternatif olarak anlatılmalı |
+| 8 | Yerel / on-prem model sağlayıcısı yok | §5.4: ticari kullanımda bulut LLM KVKK'ya aykırı | `STAJ_LLM_PROVIDER` yalnız `claude` / `gemini` / `fake` | Düşük (ders için bulut serbest), sunumda alternatif olarak anlatılmalı |
 | 9 | Hocanın gerçek kaynakları yok | §9: 24 maddelik liste, geçmiş S-C, gerçek yönerge | Kısmen giderildi: `yonerge.md`/`sss.md` ceng.balikesir.edu.tr/staj belgelerinden yazıldı, asıllar `backend/data/kaynak/`. Hocanın 24 maddelik listesi hâlâ yok | Hoca paylaşınca |
 
 ## 12. Gereksinim belgesine uyum (`docs/GEREKSINIMLER.md`)

@@ -20,19 +20,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.ai import ExtractionError, run_ai_audit  # noqa: E402
+from app.ai.gemini import GeminiExtractor  # noqa: E402
 from app.ai.extractor import ClaudeExtractor, FakeExtractor  # noqa: E402
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", type=Path)
-    ap.add_argument("--provider", choices=["fake", "claude"], default="fake")
+    ap.add_argument("--provider", choices=["fake", "claude", "gemini"], default="fake")
     ap.add_argument("--json", type=Path, help="ayrıntılı sonuçları bu dosyaya yaz")
     args = ap.parse_args()
 
     meta = json.loads((args.folder / "labels.json").read_text(encoding="utf-8"))
     upload = date.fromisoformat(meta["yukleme_tarihi"])
-    extractor = FakeExtractor(folder=args.folder) if args.provider == "fake" else ClaudeExtractor()
+    extractor = {"fake": lambda: FakeExtractor(folder=args.folder), "claude": ClaudeExtractor,
+                 "gemini": GeminiExtractor}[args.provider]()
 
     stats: dict[int, dict[str, int]] = defaultdict(lambda: {"dogru": 0, "hata": 0, "belirsiz": 0})
     misses, details, failed_docs = [], {}, []

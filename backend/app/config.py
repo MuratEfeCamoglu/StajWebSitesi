@@ -22,10 +22,13 @@ DATABASE_URL = _db_url(os.getenv("STAJ_DATABASE_URL") or os.getenv("DATABASE_URL
                        or f"sqlite:///{BASE_DIR / 'staj.db'}")
 # Vercel'de yalnız /tmp yazılabilir ve kalıcı değildir: belgeler Blob'a gider, /tmp'de yalnız demo outbox kalır.
 STORAGE_DIR = Path(os.getenv("STAJ_STORAGE_DIR", "/tmp/staj" if ON_VERCEL else BASE_DIR / "storage"))
-USE_BLOB = ON_VERCEL
+# Render gibi kalıcı diski olmayan yerlerde de Blob: BLOB_READ_WRITE_TOKEN verilince açılır.
+USE_BLOB = ON_VERCEL or bool(os.getenv("BLOB_READ_WRITE_TOKEN"))
 # Vercel yanıt dönünce fonksiyonu durdurabilir: YZ denetimi ve defter özeti yanıttan önce tamamlanır.
 INLINE_TASKS = ON_VERCEL
-CORS_ORIGINS = os.getenv("STAJ_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+# Tarayıcı Origin başlığını sondaki "/" olmadan gönderir; panelden yapıştırılan adresteki "/" ve boşluk atılır.
+CORS_ORIGINS = [o.strip().rstrip("/") for o in
+                os.getenv("STAJ_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")]
 # E-posta: STAJ_SMTP_HOST yoksa iletiler STORAGE_DIR/outbox altına .eml olarak yazılır.
 SMTP_HOST = os.getenv("STAJ_SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("STAJ_SMTP_PORT", "587"))

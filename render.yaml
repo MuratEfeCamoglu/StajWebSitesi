@@ -1,0 +1,29 @@
+# Render Blueprint: yalnız backend. Frontend Vercel'de yayınlanır (README → "Yayınlama").
+services:
+  - type: web
+    name: staj-backend
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+      # Gemini (ücretsiz kota). Claude için: claude + ANTHROPIC_API_KEY. Anahtarsız demo: fake + STAJ_FAKE_DIR=data/fake_ek1.
+      - key: STAJ_LLM_PROVIDER
+        value: gemini
+      # Büro onayı temsilî olarak hemen verilir (yalnız sunum için).
+      - key: STAJ_DEMO_BURO
+        value: "1"
+      # sync: false → değeri Render panelde sorar, repoya yazılmaz.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BLOB_READ_WRITE_TOKEN
+        sync: false
+      - key: STAJ_CORS_ORIGINS
+        sync: false
