@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, Protocol
 
-from ..audit.calendar import current_windows, gun_ay, upcoming_holidays
+from ..audit.calendar import AYLAR, current_windows, gun_ay, upcoming_holidays
 from ..audit.workdays import count_workdays
 from .extractor import MODEL, ExtractionError
 from .schema import Strict
@@ -74,6 +74,33 @@ def workdays_tool(baslangic: str, bitis: str, cumartesi: bool) -> str:
     return f"{baslangic} – {bitis} arası (iki gün dahil{', cumartesiler dahil' if cumartesi else ''}): {n:g} iş günü."
 
 
+def _fold(text: str) -> str:
+    """Türkçe harfleri sadeleştirir: "İŞ GÜNÜ" ve "is gunu" aynı eşleşir."""
+    return text.replace("İ", "i").lower().translate(str.maketrans("çğıöşü", "cgiosu"))
+
+
+_AY_NO = {_fold(ad): i for i, ad in enumerate(AYLAR, start=1)}
+_TARIH_RE = re.compile(rf"\b(\d{{1,2}})(?:[./](\d{{1,2}})[./]|\s+({'|'.join(_AY_NO)})\s+)(\d{{4}})\b")
+
+
+def workdays_answer(soru: str) -> str | None:
+    """Soru tam iki tarih arasındaki iş gününü soruyorsa kural motorunun yanıtı; değilse None (modele sorulur)."""
+    text = _fold(soru)
+    if not re.search(r"\bis\s*gun", text):
+        return None
+    try:
+        dates = [date(int(y), int(m) if m else _AY_NO[ad], int(d)) for d, m, ad, y in _TARIH_RE.findall(text)]
+    except ValueError:  # ör. 31.02.2027
+        return None
+    if len(dates) != 2 or not 0 <= (dates[1] - dates[0]).days <= 366:
+        return None
+    a, b = dates
+    out = f"{a:%d.%m.%Y} – {b:%d.%m.%Y} arasında (iki gün dahil) {count_workdays(a, b):g} iş günü var."
+    if "cumartesi" in text:
+        out += f" Firma cumartesi de çalışıyorsa {count_workdays(a, b, saturday=True):g} iş günü."
+    return out + " Resmî tatiller düşüldü."
+
+
 TOOLS = [{
     "name": "is_gunu_say",
     "description": ("İki tarih arasındaki iş günü sayısını resmî takvime göre hesaplar (iki uç dahil; bayramlar "
@@ -100,7 +127,7 @@ Yanıt türü (tur):
 - konu_disi: Soru staj süreciyle ilgisiz (ör. hava durumu, ödev, genel sohbet). yanit: kısa bir ret cümlesi.
 - bilinmiyor: Soru stajla ilgili ama yanıt BİLGİ'de yok ya da emin değilsin. Tahmin etme; soru komisyona iletilecek.
   yanit: komisyona ne sorulduğunu bir cümleyle özetle.
-Tarih ya da iş günü hesabı gerekiyorsa is_gunu_say aracını çağır; kendin sayma.
+Tarih ya da iş günü hesabı gerekiyorsa is_gunu_say aracını çağır; kendin sayma. Çıkan sayıyı yanıtta mutlaka yaz.
 
 # BİLGİ
 

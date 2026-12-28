@@ -104,3 +104,23 @@ def test_missing_key(api, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY")
     with pytest.raises(ExtractionError, match="GEMINI_API_KEY"):
         get_chatbot().answer("Staj kaç gün?", [])
+
+
+@pytest.mark.parametrize(("soru", "beklenen"), [
+    ("15.07.2027 ile 21.07.2027 arası kaç iş günü?", "4 iş günü"),
+    ("15 TEMMUZ 2027 - 21 Temmuz 2027 kaç İŞ GÜNÜ", "4 iş günü"),
+    ("15/07/2027 21/07/2027 kac is gunu, cumartesi calisiyoruz", "5 iş günü"),
+])
+def test_two_dates_are_counted_without_model(api, soru, beklenen):
+    c = get_chatbot().answer(soru, [])
+    assert c.tur == "cevap" and beklenen in c.yanit and not api.sent
+
+
+@pytest.mark.parametrize("soru", [
+    "Stajım 02.08.2027 ile 27.08.2027 arası, defteri ne zaman teslim ederim?",  # iş günü sorusu değil
+    "31.02.2027 ile 05.03.2027 arası kaç iş günü?", "21.07.2027 ile 15.07.2027 arası kaç iş günü?",
+    "01.01.0001 ile 01.01.9999 arası kaç iş günü?", "15.07.2027'den sonra 20 iş günü ne zaman biter?",
+])
+def test_other_questions_go_to_model(api, soru):
+    api.replies = [output({"tur": "cevap", "yanit": "model"})]
+    assert get_chatbot().answer(soru, []).yanit == "model"

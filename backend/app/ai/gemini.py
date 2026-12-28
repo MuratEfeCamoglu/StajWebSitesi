@@ -179,6 +179,8 @@ class GeminiChatBot:
         self.effort = effort
 
     def answer(self, soru: str, extra_sss: list[tuple[str, str]]) -> chat.ChatCevap:
+        if hesap := chat.workdays_answer(soru):  # hızlı model sayıyı bazen atlıyor: kesin hesap koddan
+            return chat.ChatCevap(tur="cevap", yanit=hesap)
         system = chat.SYSTEM_PROMPT + chat.knowledge(extra_sss)[0]
         steps = [_user([{"type": "text", "text": soru}])]
         for _ in range(chat.MAX_TOOL_ROUNDS + 1):
