@@ -13,6 +13,78 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md) — sunum senaryosu: [docs/DEMO.m
 - [x] Adım 7 — Staj defteri, sicil fişi, final aktarım + danışman listesi
 - [x] Adım 8 — Chatbot (staj asistanı) + komisyon soru kutusu
 
+## Siteyi deneme: öğrenci, komisyon, danışman
+Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:3000. Aşağıdaki adımlar birbirinin devamıdır, sırayla yap.
+
+**Hazırlık**
+- Demo hesapları yoksa oluştur (`python -m app.seed`, bkz. [Yayınlama](#yayınlama-backend-render-frontend-vercel)). Giriş sayfasındaki
+  **Demo hızlı giriş** düğmeleri bu hesaplarla girer:
+
+| Rol | E-posta | Parola |
+|---|---|---|
+| Öğrenci | `ogrenci@ornek.edu.tr` | `demo1234` |
+| Komisyon | `komisyon@ornek.edu.tr` | `demo1234` |
+| Danışman | `danisman@ornek.edu.tr` | `demo1234` |
+
+- Aynı tarayıcıda tek rol açık kalır. Öğrenciyi normal pencerede, komisyon ve danışmanı **gizli pencerede** aç.
+- Örnek dosyalar: `backend/data/fake_ek1/` ve `backend/data/fake_defter/`. Gerçek belge yükleme.
+- Site ilk açılışta yavaşsa Render uyanıyordur; yaklaşık 1 dakika bekle.
+
+### 1. Öğrenci: başvuru yap, hatalı belge yükle
+1. Öğrenci olarak gir → **Staj başvurusu yap**.
+2. Kimlik doğrulama: TC `10000000146` (sahte), parola `demo1234` → **Kimliğimi doğrula**.
+3. Form: akademik yıl `2026-27`, ücret **Hayır**, firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
+4. Açılan form doldurma sayfasını bu denemede atla: üstteki **Başvuru** bağlantısıyla başvuruya dön.
+5. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Ön denetim bitince sayfa kendini yeniler.
+   Beklenen: **Ön denetimde hata**, 20. madde (yetkili imzası) hatalı.
+6. 20. maddede **İmza/kaşe ıslak, itiraz et** → kısa açıklama → **İtirazı gönder**.
+
+### 2. Komisyon: düzeltme iste
+1. Gizli pencerede komisyon olarak gir → **Başvurular** → *Karar bekleyen* → öğrencinin adına tıkla.
+2. Solda belgeyi, sağda hatalı maddeleri ve öğrencinin itirazını gör.
+3. Nota `Yetkili imzası eksik` yaz → **Düzeltme iste**.
+
+### 3. Öğrenci: düzeltilmiş belgeyi yükle
+1. Sayfayı yenile: durum **Düzeltme istendi**, komisyonun notu görünür.
+2. **Yeni sürüm yükle** → `02_gecerli_guncel_surum.pdf`. Beklenen: **Ön denetim uygun**.
+   26. maddenin "Komisyon bakacak" kalması normal: 2027 güz takvimi henüz girilmedi.
+
+### 4. Komisyon: onayla, büroya gönder
+1. Başvuruyu yenile → **Onayla**.
+2. **Başvurular** → *Büroya gönderilecek* → öğrenciyi işaretle → **Seçilenleri büroya gönder (1)**.
+3. `STAJ_DEMO_BURO=1` ise (canlı sitede öyle) durum hemen **Okul onayı verildi** olur. Değilse önce **Ayarlar**'dan büro e-postasını gir,
+   gönderdikten sonra başvuruda **Onay belgesi yükle (PDF)** → `sicil_fisi.pdf` (temsilî).
+4. **Büro gönderimleri**'nden Excel'i indirip bak.
+
+### 5. Öğrenci: staj defterini yükle
+1. Sayfayı yenile: okul onay belgesi görünür.
+2. **Staj defteri** → **Defteri yükle** → `defter_sorunlu.pdf`.
+
+### 6. Komisyon: defterde sayfa reddet
+1. Başvuruyu yenile, **YZ özeti** gelene kadar bekle. Beklenen dikkat notları: 3. sayfa boş, 5. sayfa 4.'nün tekrarı.
+2. 3. ve 5. sayfayı işaretle, not yaz → **Seçili sayfaları reddet (2)**.
+
+### 7. Öğrenci: yalnız reddedilen sayfaları yükle
+Sayfayı yenile → **Düzeltilmiş 2 sayfayı yükle** → `defter_duzeltme.pdf`.
+
+### 8. Komisyon: stajı tamamla
+1. Başvuruyu yenile → **Defteri kabul et**.
+2. **Sicil fişi yükle (PDF)** → `sicil_fisi.pdf`.
+3. **Final onay ve aktar** → durum **Tamamlandı**.
+
+### 9. Danışman: listeyi gör
+1. Gizli pencerede komisyondan çık, danışman olarak gir → **Tamamlanan stajlar**.
+2. Öğrenci listede olmalı. Dönem seç → **Excel indir**. Danışman başvuru ayrıntısını ve belgeleri göremez.
+
+### Chatbot (öğrenci + komisyon)
+1. Öğrenci ekranında sağ alttaki **Soru sor**: "Staj kaç iş günü olmalı?" → toplam 40, her staj 20 iş günü; "Yarın hava nasıl olacak?" → konu dışı.
+2. "Staj yerim yurt dışında olursa vize masrafını kim karşılar?" → komisyona iletilir.
+3. Komisyon → **Öğrenci soruları** → yanıtı yaz → **Yanıtla ve bildir**. Öğrenci yanıtı **Bildirimler**'de görür.
+
+Beklenen sonuçlar sahte YZ (`fake`) içindir. Gemini ya da Claude gerçek okuma yapar: bazı maddeler ve özet metni farklı çıkabilir.
+Ön denetim hiç sonuç vermezse **Süreç geçmişi**'ndeki nota bak (ör. kota doldu); komisyon **YZ denetimini yeniden çalıştır** ile tekrar dener.
+13.07.2027'den sonra denenirse 21. madde (20 gün önce teslim) hatalı çıkar; backend'e `STAJ_DEMO_TODAY=2027-07-01` ekle.
+
 ## Çalıştırma
 ```bash
 cd backend && uv sync
