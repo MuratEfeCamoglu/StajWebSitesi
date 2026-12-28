@@ -6,8 +6,11 @@ from pathlib import Path
 import pymupdf
 import pytest
 from openpyxl import load_workbook
+from sqlmodel import Session, select
 
 from app.ai.defter import replace_pages
+from app.db import engine
+from app.models import StatusHistory
 from tests.conftest import login, register
 from tests.test_api import PDF
 from tests.test_office import BURO, approved_app
@@ -109,20 +112,36 @@ def test_page_revision_and_reupload_only_those_pages(client, users):
     assert client.post(pages_url, files=pdf_file(DUZELTME), headers=h).status_code == 409
 
 
-def test_sicil_fisi_hidden_from_student(client, users):
+def test_student_uploads_sicil_fisi(client, users):
     h, hk = users
     a = school_approved(client, h, hk)
     url = f"/applications/{a['id']}/sicil-fisi"
-    assert client.post(url, files=pdf_file(SICIL, "sicil.pdf"), headers=h).status_code == 403
-    r = client.post(url, files=pdf_file(SICIL, "sicil.pdf"), headers=hk)
+    assert client.post(url, files=pdf_file(SICIL, "sicil.pdf"), headers=hk).status_code == 403
+    r = client.post(url, files=pdf_file(SICIL, "sicil.pdf"), headers=h)
     assert r.status_code == 201, r.text
     doc = next(x for x in r.json()["documents"] if x["doc_type"] == "SICIL_FISI")
     assert r.json()["status"] == "OKUL_ONAYI_VERILDI"  # durum değişmez, geçmişe not düşer
     assert "Sicil fişi" in r.json()["history"][-1]["note"]
-    student_view = client.get(f"/applications/{a['id']}", headers=h).json()
-    assert all(x["doc_type"] != "SICIL_FISI" for x in student_view["documents"])
-    assert client.get(f"/applications/{a['id']}/documents/{doc['id']}/file", headers=h).status_code == 404
-    assert client.get(f"/applications/{a['id']}/documents/{doc['id']}/file", headers=hk).content == SICIL
+    for who in (h, hk):
+        assert client.get(f"/applications/{a['id']}/documents/{doc['id']}/file", headers=who).content == SICIL
+
+
+def test_old_commission_scans_stay_hidden_from_student(client, users):
+    """Komisyonun eskiden mühürlü zarftan taradığı fiş öğrenciye açılmaz."""
+    h, hk = users
+    a = school_approved(client, h, hk)
+    d = client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=h).json()
+    doc = next(x for x in d["documents"] if x["doc_type"] == "SICIL_FISI")
+    with Session(engine) as s:
+        row = s.exec(select(StatusHistory).where(StatusHistory.note == "Sicil fişi yüklendi (sürüm 1).")).one()
+        row.note = "Sicil fişi arşive eklendi (sürüm 1)."
+        s.add(row)
+        s.commit()
+    view = client.get(f"/applications/{a['id']}", headers=h).json()
+    assert all(x["doc_type"] != "SICIL_FISI" for x in view["documents"])
+    file = f"/applications/{a['id']}/documents/{doc['id']}/file"
+    assert client.get(file, headers=h).status_code == 404
+    assert client.get(file, headers=hk).content == SICIL
 
 
 def test_complete_transfers_to_advisor_list(client, users):
@@ -141,7 +160,7 @@ def test_complete_transfers_to_advisor_list(client, users):
     assert client.post(f"/applications/{a['id']}/defter", files=pdf_file(TEMIZ), headers=h).status_code == 409
     r = client.post(done, headers=hk)
     assert r.status_code == 409 and "sicil" in r.json()["detail"]
-    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=hk)
+    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=h)
     assert client.post(done, headers=h).status_code == 403
     r = client.post(done, headers=hk)
     assert r.status_code == 200, r.text
@@ -173,7 +192,7 @@ def test_defter_and_completion_notifications(client, users):
     client.post(f"/applications/{a['id']}/defter/revision", json={"sayfalar": [3, 5], "aciklama": "Boş ve tekrar."},
                 headers=hk)
     client.post(f"/applications/{a['id']}/defter/pages", files=pdf_file(DUZELTME), headers=h)
-    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=hk)
+    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=h)
     client.post(f"/applications/{a['id']}/defter/accept", headers=hk)
     client.post(f"/applications/{a['id']}/complete", headers=hk)
     notes = client.get("/notifications", headers=h).json()

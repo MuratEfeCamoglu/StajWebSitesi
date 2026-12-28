@@ -57,7 +57,7 @@ ALLOWED_FILES = {
 # Bu türler kendi uçlarından yüklenir (onay belgesi, defter, sicil fişi).
 OWN_ENDPOINT = {DocType.ONAY_BELGESI: "Onay belgesini komisyon yükler.",
                 DocType.DEFTER: "Defteri staj defteri bölümünden yükleyin.",
-                DocType.SICIL_FISI: "Sicil fişini komisyon yükler."}
+                DocType.SICIL_FISI: "Sicil fişini staj defteri bölümünden yükleyin."}
 
 
 def required_docs(app: Application) -> list[DocType]:
@@ -113,7 +113,12 @@ def run_out(session: Session, run: AuditRun) -> AuditRunOut:
     )
 
 
-HIDDEN_FROM_STUDENT = {DocType.SICIL_FISI}  # mühürlü zarfla gelen fiş öğrenciye gösterilmez
+def gizli_belgeler(session: Session, app_id: int) -> set[int]:
+    """Öğrenciye kapalı belgeler: eskiden komisyonun mühürlü zarftan tarayıp arşive eklediği sicil fişleri."""
+    notlar = session.exec(select(StatusHistory.note).where(StatusHistory.application_id == app_id)).all()
+    docs = session.exec(select(Document).where(Document.application_id == app_id,
+                                               Document.doc_type == DocType.SICIL_FISI)).all()
+    return {d.id for d in docs if f"Sicil fişi arşive eklendi (sürüm {d.version})." in notlar}
 
 
 def detail(session: Session, app: Application, viewer: User | None = None) -> ApplicationDetail:
@@ -122,7 +127,8 @@ def detail(session: Session, app: Application, viewer: User | None = None) -> Ap
     ).all()
     student = viewer is not None and viewer.role == Role.OGRENCI
     if student:
-        docs = [d for d in docs if d.doc_type not in HIDDEN_FROM_STUDENT]
+        gizli = gizli_belgeler(session, app.id)
+        docs = [d for d in docs if d.id not in gizli]
     history = session.exec(
         select(StatusHistory).where(StatusHistory.application_id == app.id).order_by(StatusHistory.id)
     ).all()
@@ -303,7 +309,7 @@ def download_document(app_id: int, doc_id: int, user: User = Depends(current_use
     get_app_for(session, app_id, user)
     doc = session.get(Document, doc_id)
     if doc is None or doc.application_id != app_id or (
-            user.role == Role.OGRENCI and doc.doc_type in HIDDEN_FROM_STUDENT):
+            user.role == Role.OGRENCI and doc.id in gizli_belgeler(session, app_id)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Belge bulunamadı.")
     return storage.file_response(doc.stored_path, doc.original_name, doc.content_type)
 

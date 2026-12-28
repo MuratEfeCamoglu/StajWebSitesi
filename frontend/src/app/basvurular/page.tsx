@@ -132,7 +132,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
             {a.defter?.acik_talep && <p className="font-semibold text-rose-700">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
           </Bilgi>
           <Bilgi ad="Sicil fişi ve tamamlanma">
-            <p>{sicil ? "Sicil fişi komisyona ulaştı, arşivlendi." : "Sicil fişini firma mühürlü zarfla elden teslim eder; henüz arşive eklenmedi."}</p>
+            <p>{sicil ? "Sicil fişi yüklendi." : "Sicil fişi staj bitince yüklenecek."}</p>
             <p>{bitti ? "Staj tamamlandı; danışmanınızın not girişi bekleniyor." : "Süreç devam ediyor."}</p>
           </Bilgi>
         </dl>

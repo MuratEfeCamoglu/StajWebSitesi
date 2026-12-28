@@ -35,7 +35,7 @@ export const DOC: Record<DocType, { label: string; hint: string; accept: string 
   },
   ONAY_BELGESI: { label: "Okul onay belgesi", hint: "Staj bürosunun imzaladığı PDF", accept: ".pdf,application/pdf" },
   DEFTER: { label: "Staj defteri", hint: "Taranmış defter, tek PDF", accept: ".pdf,application/pdf" },
-  SICIL_FISI: { label: "Sicil fişi", hint: "Mühürlü zarftan çıkan fişin taraması (PDF)", accept: ".pdf,application/pdf" },
+  SICIL_FISI: { label: "Sicil fişi", hint: "Staj bitince firmanın doldurduğu fişi tarayıp PDF olarak yükleyin.", accept: ".pdf,application/pdf" },
 };
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {

@@ -32,10 +32,10 @@ TODO = {
     S.ONAYLANDI: "Evraklarınız onaylandı; staj bürosuna gönderilmesini bekleyin.",
     S.BUROYA_GONDERILDI: "Sigorta girişi için staj bürosu işlemde; okul onay belgesini bekleyin.",
     S.OKUL_ONAYI_VERILDI: "Okul onay belgesini indirip firmaya verin; e-Devlet'ten sigorta girişinizi kontrol edin. "
-                          "Staj bitince defteri yükleyin; sicil fişini mühürlü zarfla teslim edin.",
+                          "Staj bitince defteri ve sicil fişini yükleyin.",
     S.DEFTER_YUKLENDI: "Defteriniz komisyon incelemesinde.",
     S.DEFTER_DUZELTME_ISTENDI: "Reddedilen defter sayfalarını düzeltip yalnız o sayfaları yükleyin.",
-    S.DEFTER_KABUL_EDILDI: "Defteriniz kabul edildi; sicil fişi kontrolü ve final onay bekleniyor.",
+    S.DEFTER_KABUL_EDILDI: "Defteriniz kabul edildi; final onay bekleniyor.",
     S.TAMAMLANDI: "Staj süreciniz tamamlandı; danışmanınızın not girişi bekleniyor.",
 }
 
@@ -64,11 +64,14 @@ def ogrenci_panel(user: User = Depends(require_role(Role.OGRENCI)), session: Ses
     todo = [TODO[app.status]] if app else ["Henüz başvurunuz yok: \"Staj Başvurusu Yap\" ile başlayın."]
     if d and d.eksik_belgeler and app.status in (S.TASLAK, S.YUKLENDI, S.ON_DENETIM_HATALI, S.DUZELTME_ISTENDI):
         todo.append("Eksik belgeler: " + ", ".join(BELGE_AD.get(x.value, x.value) for x in d.eksik_belgeler))
+    sicil = bool(app) and DocType.SICIL_FISI in latest_documents(session, app.id)
+    if app and not sicil and app.status in (S.DEFTER_YUKLENDI, S.DEFTER_DUZELTME_ISTENDI, S.DEFTER_KABUL_EDILDI):
+        todo.append("Sicil fişini yükleyin; final onay için gerekli.")
     notes = session.exec(select(Notification).where(Notification.user_id == user.id)
                          .order_by(Notification.id.desc()).limit(5)).all()
     return OgrenciPanel(
         basvuru=d, basvuru_sayisi=len(apps),
-        sicil_fisi_alindi=bool(app) and DocType.SICIL_FISI in latest_documents(session, app.id),
+        sicil_fisi_alindi=sicil,
         yapilacaklar=todo, onemli_tarihler=_dates(app), son_bildirimler=[NotificationOut.model_validate(n, from_attributes=True) for n in notes],
         okunmamis=unread_count(session, user.id))
 

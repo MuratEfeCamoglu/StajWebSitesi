@@ -149,7 +149,7 @@ Belge ders ses kayıtlarından çıkarıldı. Bölüm → karşılayan ekran / u
 | 3.6 İnceleme + YZ kontrol | `/komisyon/[id]`: PDF yanında 25 madde, itirazlar, onay/düzeltme; listede arama (`?q=`) |
 | 3.7 Toplu büro gönderimi | *Büroya gönderilecek* sekmesi → Excel + e-posta, **Büro gönderimleri** arşivi |
 | 3.8 Defter | yükleme, YZ özeti, sayfa reddi + kısmi yeniden yükleme, **Defteri kabul et** (`DEFTER_KABUL_EDILDI`) |
-| 3.9 Sicil fişi arşivi | öğrenci kaydına bağlı sürümlü belge, öğrenci göremez |
+| 3.9 Sicil fişi arşivi | öğrenci kaydına bağlı sürümlü belge; öğrenci yükler, komisyon kontrol eder |
 | 3.10 Tamamlama + aktarım | tekli **Final onay ve aktar** ya da *Tamamlanmaya hazır* sekmesinde toplu (`POST /transfers/batch`); danışman listesi + Excel |
 | 3.11–3.12 Chatbot + moderasyon | sağ alt widget; **Öğrenci soruları**: yanıtla, bot yanıtını onayla/düzelt, bilgi kaynağına ekle, arama |
 | 3.13 Bildirimler | bildirim merkezi (sistem içi + e-posta/Telegram kaydı), okunmamış sayacı, okundu işareti |

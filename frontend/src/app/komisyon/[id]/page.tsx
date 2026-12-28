@@ -2,13 +2,13 @@
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
+import { BelgeAc } from "@/components/BelgeAc";
+import { BackLink, Yukleniyor, ErrorNote, btn } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type ApplicationDetail, type DocType, type DocumentInfo, type RuleResult } from "@/lib/api";
-import { demoBasvuru } from "@/lib/demo";
 import { DEFTER_STAGE, DOC, REVIEWABLE, STATUS, VERDICT, trDate, trDay } from "@/lib/labels";
 
 export default function KomisyonDetay() {
@@ -179,12 +179,6 @@ function DefterPanel({ app, onDone, onReload, onError }: {
     return () => clearInterval(t);
   }, [ozetBekleniyor, onReload]);
 
-  async function uploadSicil(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (f) await run(() => api.uploadSicilFisi(app.id, f));
-  }
-
   function toggle(n: number) {
     setPicked((s) => {
       const x = new Set(s);
@@ -285,21 +279,10 @@ function DefterPanel({ app, onDone, onReload, onError }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
           Sicil fişi:{" "}
-          {sicil ? <span className="text-emerald-700">arşivde (sürüm {sicil.version})</span> : <span className="text-amber-700">eklenmedi</span>}
+          {sicil ? <span className="text-emerald-700">yüklendi (sürüm {sicil.version})</span> : <span className="text-amber-700">öğrenci henüz yüklemedi</span>}
         </span>
-        {!done && (
-          <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
-            {sicil ? "Yeni tarama yükle" : "Sicil fişi yükle (PDF)"}
-            <input type="file" accept={DOC.SICIL_FISI.accept} className="sr-only" onChange={uploadSicil} aria-label="Sicil fişi yükle" />
-          </label>
-        )}
+        {sicil && <BelgeAc variant="outline" appId={app.id} docId={sicil.id} ad={sicil.original_name} baslik={DOC.SICIL_FISI.label}>Aç</BelgeAc>}
       </div>
-      {!done && !sicil && demoBasvuru(app.ogrenci.email) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-secondary px-5 py-4">
-          <p className="min-w-0 flex-1 basis-48 text-sm">Demo öğrenci: dosya seçmeden, sahte verilerle hazır fişi kullanabilirsiniz.</p>
-          <Button variant="outline" disabled={busy} onClick={() => run(() => api.demoSicilFisi(app.id))}>Hazır sicil fişini ekle</Button>
-        </div>
-      )}
 
       {accepted && (
         <div>
@@ -309,7 +292,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
                     && run(() => api.complete(app.id))}>
             Final onay ve aktar
           </Button>
-          {!sicil && <p className="mt-1 text-xs text-muted-foreground">Aktarım için önce sicil fişini ekleyin.</p>}
+          {!sicil && <p className="mt-1 text-xs text-muted-foreground">Aktarım için öğrencinin sicil fişini yüklemesi gerekir.</p>}
         </div>
       )}
       {done && <p className="text-sm text-emerald-800">Staj tamamlandı; öğrenci danışman listesinde.</p>}

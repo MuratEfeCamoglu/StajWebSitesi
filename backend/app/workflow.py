@@ -25,7 +25,7 @@ TRANSITIONS: dict[S, set[S]] = {
     S.DEFTER_KABUL_EDILDI: {S.TAMAMLANDI},
 }
 
-# Defter aşaması: öğrenci defter yükleyebilir, komisyon sicil fişi ekleyebilir.
+# Defter aşaması: öğrenci defteri ve sicil fişini yükleyebilir.
 DEFTER_STAGE = {S.OKUL_ONAYI_VERILDI, S.DEFTER_YUKLENDI, S.DEFTER_DUZELTME_ISTENDI}
 # Sicil fişi: defter kabul edildikten sonra, final onaydan önce de eklenebilir.
 SICIL_STAGE = DEFTER_STAGE | {S.DEFTER_KABUL_EDILDI}

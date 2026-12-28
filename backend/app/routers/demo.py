@@ -69,12 +69,11 @@ def demo_belgeler(
 
 
 @router.post("/sicil-fisi", response_model=ApplicationDetail, status_code=201)
-def demo_sicil_fisi(app_id: int, user: User = Depends(require_role(Role.KOMISYON)),
+def demo_sicil_fisi(app_id: int, user: User = Depends(require_role(Role.OGRENCI)),
                     session: Session = Depends(get_session)):
-    """Komisyon, demo öğrencinin başvurusuna hazır sicil fişi ekler (fişi öğrenci değil komisyon yükler)."""
+    """Okul onayından final onaya kadar: hazır doldurulmuş sicil fişi."""
+    if not demo.demo_mi(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Hazır belgeler yalnız demo öğrenci içindir.")
     app = get_app_for(session, app_id, user)
-    ogrenci = session.get(User, app.student_id)
-    if not demo.demo_mi(ogrenci):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Hazır sicil fişi yalnız demo öğrencinin başvurusuna eklenir.")
-    fis = demo.sicil_fisi(_form(session, app, ogrenci), ogrenci)
+    fis = demo.sicil_fisi(_form(session, app, user), user)
     return upload_sicil_fisi(app_id, _pdf(fis, "sicil_fisi_demo.pdf"), user, session)

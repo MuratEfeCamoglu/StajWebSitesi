@@ -135,17 +135,17 @@ def rerun_summary(app_id: int, user: User = Depends(komisyon), session: Session 
 
 
 @router.post("/applications/{app_id}/sicil-fisi", response_model=ApplicationDetail, status_code=201)
-def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: User = Depends(komisyon),
-                            session: Session = Depends(get_session)):
-    """Elden gelen mühürlü sicil fişinin taraması (arşiv; öğrenci görmez)."""
+def upload_sicil_fisi(app_id: int, file: UploadFile = File(...), user: User = Depends(ogrenci),
+                      session: Session = Depends(get_session)):
+    """Öğrenci, firmanın doldurduğu sicil fişinin taramasını yükler; komisyon final onaydan önce bakar."""
     app = get_app_for(session, app_id, user)
     if app.status not in SICIL_STAGE:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Sicil fişi okul onayından sonra, final onaydan önce eklenir.")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Sicil fişi okul onayından sonra, final onaydan önce yüklenir.")
     doc = store_document(session, app, DocType.SICIL_FISI, file)
     session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status,
-                              actor_id=user.id, note=f"Sicil fişi arşive eklendi (sürüm {doc.version})."))
+                              actor_id=user.id, note=f"Sicil fişi yüklendi (sürüm {doc.version})."))
     session.commit()
-    return detail(session, app)
+    return detail(session, app, user)
 
 
 @router.post("/applications/{app_id}/defter/accept", response_model=ApplicationDetail)
@@ -167,7 +167,7 @@ def _complete_one(session: Session, app: Application, user: User) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Final onay için defter yüklenmiş ve kabul edilmiş olmalı.")
     _need_defter(session, app)
     if DocType.SICIL_FISI not in latest_documents(session, app.id):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Önce sicil fişini arşive ekleyin.")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Öğrenci henüz sicil fişini yüklemedi.")
     r = excel_row(session, app)
     session.add(Transfer(application_id=app.id, ogrenci_no=r.ogrenci_no, ad_soyad=r.ad_soyad, donem=r.donem,
                          firma=r.firma, baslama=r.baslama, bitis=r.bitis, created_by=user.id))

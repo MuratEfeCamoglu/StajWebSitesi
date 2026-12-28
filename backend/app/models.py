@@ -41,7 +41,7 @@ class DocType(str, Enum):
     EXCEL = "EXCEL"
     ONAY_BELGESI = "ONAY_BELGESI"  # okulun imzalı onay belgesi (komisyon yükler)
     DEFTER = "DEFTER"              # taranmış staj defteri (öğrenci yükler)
-    SICIL_FISI = "SICIL_FISI"      # elden gelen mühürlü sicil fişinin taraması (komisyon, arşiv)
+    SICIL_FISI = "SICIL_FISI"      # firmanın doldurduğu sicil fişinin taraması (öğrenci yükler)
 
 
 class User(SQLModel, table=True):

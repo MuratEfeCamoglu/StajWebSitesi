@@ -35,8 +35,8 @@ Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle
 1. **Staj başvurusu yap** → **Kimliğimi doğrula** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
 2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip komisyona gider.
 3. Komisyon başvuruda **EK-1'i denetle** → **Onayla** → büroya gönder.
-4. Öğrenci aynı sayfada **Hazır defteri ekle**.
-5. Komisyon başvuruda **Hazır sicil fişini ekle** → **Defteri elle onayla** → **Final onay ve aktar**.
+4. Öğrenci aynı sayfada **Hazır defteri ekle** ve **Hazır sicil fişini ekle**.
+5. Komisyon başvuruda **Defteri elle onayla** → **Final onay ve aktar**.
 
 Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izle.
 
@@ -73,11 +73,11 @@ Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izl
 2. 3. ve 5. sayfayı işaretle, not yaz → **Seçili sayfaları reddet (2)**.
 
 ### 7. Öğrenci: yalnız reddedilen sayfaları yükle
-Sayfayı yenile → **Düzeltilmiş 2 sayfayı yükle** → `defter_duzeltme.pdf`.
+Sayfayı yenile → **Düzeltilmiş 2 sayfayı yükle** → `defter_duzeltme.pdf`. Aynı bölümde **Sicil fişi** → **Yükle** → `sicil_fisi.pdf`.
 
 ### 8. Komisyon: stajı tamamla
 1. Başvuruyu yenile → **Defteri elle onayla** (YZ özetini beklemek gerekmez).
-2. **Sicil fişi yükle (PDF)** → `sicil_fisi.pdf`.
+2. **Sicil fişi** satırında **Aç** ile öğrencinin yüklediği fişe bak.
 3. **Final onay ve aktar** → durum **Tamamlandı**.
 
 ### 9. Danışman: listeyi gör
@@ -250,7 +250,7 @@ Okul onayından sonra akış:
 3. **Öğrenci** yalnız o sayfaları (aynı sayıda, aynı sırayla tek PDF) yükler (`POST …/defter/pages`);
    sistem bunları defterdeki yerlerine koyup yeni sürüm üretir ve özeti yeniler.
 4. **Komisyon** defteri **Defteri elle onayla** ile kabul eder; YZ özeti beklenmez (`POST …/defter/accept`, durum `DEFTER_KABUL_EDILDI`; öğrenci artık defteri değiştiremez),
-   mühürlü zarftan çıkan sicil fişinin taramasını arşive ekler (`POST …/sicil-fisi`; öğrenci bu belgeyi görmez)
+   öğrencinin yüklediği sicil fişine bakar (`POST …/sicil-fisi`, yalnız öğrenci)
    → **Final onay ve aktar** (`POST …/complete`; toplu: `POST /transfers/batch`, her başvuru ayrı değerlendirilir). Öğrenciye "Staj süreciniz staj komisyonu tarafından tamamlanmıştır,
    danışmanınızın not girişi beklenmektedir" bildirimi gider.
 5. **Danışman** (`/danisman`) ortak listede öğrenci no, ad soyad, dönem, firma, başlama/bitiş tarihini görür,

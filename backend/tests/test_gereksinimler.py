@@ -105,7 +105,7 @@ def test_batch_transfer(client):
     b = create_app(client, h)
     client.post(f"/applications/{a['id']}/defter", files=pdf_file(TEMIZ), headers=h)
     client.post(f"/applications/{a['id']}/defter/accept", headers=hk)
-    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=hk)
+    client.post(f"/applications/{a['id']}/sicil-fisi", files=pdf_file(SICIL), headers=h)
     assert client.get("/panel/komisyon", headers=hk).json()["tamamlanmaya_hazir"] == 1
     assert client.post("/transfers/batch", json={"application_ids": [a["id"]]}, headers=h).status_code == 403
     r = client.post("/transfers/batch", json={"application_ids": [a["id"], b["id"], 999]}, headers=hk).json()

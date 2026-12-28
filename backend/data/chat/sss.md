@@ -16,7 +16,7 @@ S: Staj defterini ne zaman teslim etmeliyim?
 C: Yaz stajında yeni dönem başladıktan sonra 1 ay içinde (kesin gün bölüm sayfasında duyurulur), dönem içi stajda bitişten sonra 1 ay içinde. Defter taranıp tek PDF olarak Teams'e yüklenir.
 
 S: Sicil fişini nasıl teslim ederim?
-C: Firma doldurup zarfı kaşe/mühürle kapatır. Zarfın üstüne adınızı, numaranızı, bölümünüzü, staj yerini ve tarihleri yazın; komisyona elden teslim edin, kargo kabul edilmez.
+C: Firma doldurup zarfı kaşe/mühürle kapatır. Zarfın üstüne adınızı, numaranızı, bölümünüzü, staj yerini ve tarihleri yazın; komisyona elden teslim edin, kargo kabul edilmez. Fişin taramasını ayrıca başvuru sayfanızdaki Staj defteri bölümünden PDF olarak yükleyin.
 
 S: Ücretli stajda ne yapmam gerekir?
 C: Ücret alıyorsanız EK-2 bilgi formunu ve EK-3 listesini de doldurup başvuruya ekleyin. Sigortayı yine fakülte yapar.

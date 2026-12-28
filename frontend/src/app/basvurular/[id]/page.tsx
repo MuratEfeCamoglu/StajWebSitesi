@@ -143,7 +143,7 @@ function StageNote({ app }: { app: ApplicationDetail }) {
         </div>
       );
     case "DEFTER_KABUL_EDILDI":
-      return <p className={`${box} bg-emerald-50 text-emerald-900`}>Staj defteriniz komisyonca kabul edildi. Sicil fişi kontrolünden sonra staj süreciniz tamamlanacak.</p>;
+      return <p className={`${box} bg-emerald-50 text-emerald-900`}>Staj defteriniz komisyonca kabul edildi. {latest(app, "SICIL_FISI") ? "Final onaydan sonra staj süreciniz tamamlanacak." : "Stajın tamamlanması için sicil fişini de yükleyin."}</p>;
     case "TAMAMLANDI":
       return (
         <div role="status" className={`${box} bg-primary text-primary-foreground`}>
@@ -166,6 +166,7 @@ function DefterSection({ app, onDone, onError }: {
   const talep = d?.acik_talep;
   const fixing = app.status === "DEFTER_DUZELTME_ISTENDI" && talep;
   const canFull = DEFTER_STAGE.has(app.status);
+  const canSicil = canFull || app.status === "DEFTER_KABUL_EDILDI";  // backend SICIL_STAGE ile aynı
 
   async function send(e: React.ChangeEvent<HTMLInputElement>, fn: (f: File) => Promise<ApplicationDetail>) {
     const f = e.target.files?.[0];
@@ -183,7 +184,7 @@ function DefterSection({ app, onDone, onError }: {
 
   return (
     <section aria-labelledby="defter" className="space-y-3">
-      <h2 id="defter" className="ara-baslik">Staj defteri</h2>
+      <h2 id="defter" className="ara-baslik">Staj defteri ve sicil fişi</h2>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
         <div className="min-w-0">
           <p className="font-medium">{DOC.DEFTER.label}</p>
@@ -225,13 +226,20 @@ function DefterSection({ app, onDone, onError }: {
           </label>
         </div>
       )}
+
+      <ul>
+        <DocSlot app={app} type="SICIL_FISI" editable={canSicil} onDone={onDone} onError={onError} />
+      </ul>
+      {canSicil && !latest(app, "SICIL_FISI") && (
+        <DemoBelgeler appId={app.id} etiket="Hazır sicil fişini ekle" istek={api.demoSicilFisi} onDone={onDone} onError={onError} />
+      )}
     </section>
   );
 }
 
 /** Yalnız demo öğrencide: dosya seçmeden, sahte verilerle hazırlanmış belgeleri yükler. */
-function DemoBelgeler({ appId, etiket, onDone, onError }: {
-  appId: number; etiket: string; onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
+function DemoBelgeler({ appId, etiket, istek = api.demoBelgeler, onDone, onError }: {
+  appId: number; etiket: string; istek?: (id: number) => Promise<ApplicationDetail>; onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
 }) {
   const user = useUser();
   const [busy, setBusy] = useState(false);
@@ -240,7 +248,7 @@ function DemoBelgeler({ appId, etiket, onDone, onError }: {
   async function ekle() {
     setBusy(true);
     try {
-      onDone(await api.demoBelgeler(appId));
+      onDone(await istek(appId));
     } catch (err) {
       onError((err as Error).message);
     } finally {
@@ -270,7 +278,7 @@ function DocSlot({ app, type, editable, onDone, onError }: {
     if (!file) return;
     setBusy(true);
     try {
-      onDone(await api.upload(app.id, type, file));
+      onDone(await (type === "SICIL_FISI" ? api.uploadSicilFisi(app.id, file) : api.upload(app.id, type, file)));
     } catch (err) {
       onError((err as Error).message);
     } finally {
@@ -287,7 +295,7 @@ function DocSlot({ app, type, editable, onDone, onError }: {
             {doc.original_name}, sürüm {doc.version}, {trDate(doc.uploaded_at)}
           </p>
         ) : (
-          <p className="text-sm text-amber-800">Eksik. {meta.hint}</p>
+          <p className="text-sm text-amber-800">{type === "SICIL_FISI" ? "" : "Eksik. "}{meta.hint}</p>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
