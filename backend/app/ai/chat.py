@@ -82,10 +82,20 @@ def _fold(text: str) -> str:
 _AY_NO = {_fold(ad): i for i, ad in enumerate(AYLAR, start=1)}
 _TARIH_RE = re.compile(rf"\b(\d{{1,2}})(?:[./](\d{{1,2}})[./]|\s+({'|'.join(_AY_NO)})\s+)(\d{{4}})\b")
 
+# Kısa aralık: "15-21 Temmuz 2027", "15 Temmuz - 6 Ağustos 2027", "15-21.07.2027" (ilk tarihin ay/yılı ikinciden)
+_ARALIK_RE = re.compile(rf"\b(\d{{1,2}})(?:\s+({'|'.join(_AY_NO)})|[./](\d{{1,2}}))?\s*(?:[-–—]|\bile\b|\bve\b)\s*"
+                        rf"(\d{{1,2}})(?:\s+({'|'.join(_AY_NO)})\s+|[./](\d{{1,2}})[./])(\d{{4}})\b")
+
+
+def _uzun_aralik(m: re.Match) -> str:
+    g1, ad1, ay1, g2, ad2, ay2, yil = m.groups()
+    son = ay2 or _AY_NO[ad2]
+    return f"{g1}.{ay1 or _AY_NO.get(ad1) or son}.{yil} {g2}.{son}.{yil}"
+
 
 def workdays_answer(soru: str) -> str | None:
     """Soru tam iki tarih arasındaki iş gününü soruyorsa kural motorunun yanıtı; değilse None (modele sorulur)."""
-    text = _fold(soru)
+    text = _ARALIK_RE.sub(_uzun_aralik, _fold(soru))
     if not re.search(r"\bis\s*gun", text):
         return None
     try:

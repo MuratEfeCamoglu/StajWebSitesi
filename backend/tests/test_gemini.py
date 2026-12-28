@@ -76,7 +76,7 @@ def test_chat_tool_loop(api):
             "arguments": {"baslangic": "2027-07-15", "bitis": "2027-07-21", "cumartesi": False}}
     first = {"status": "requires_action", "steps": [{"type": "thought", "signature": "imza"}, call]}
     api.replies = [first, output({"tur": "cevap", "yanit": "4 iş günü."})]
-    assert get_chatbot().answer("15-21 Temmuz 2027 kaç iş günü?", []).yanit == "4 iş günü."
+    assert get_chatbot().answer("Temmuz 2027'nin 15'inden 21'ine kaç iş günü?", []).yanit == "4 iş günü."
     _, thought, sent_call, result = api.sent[1]["input"]
     assert thought["signature"] == "imza" and sent_call == call
     assert {b["model"] for b in api.sent} == {gemini.CHAT_MODEL} and set(api.timeouts) == {gemini.CHAT_TIMEOUT}
@@ -109,6 +109,10 @@ def test_missing_key(api, monkeypatch):
 @pytest.mark.parametrize(("soru", "beklenen"), [
     ("15.07.2027 ile 21.07.2027 arası kaç iş günü?", "4 iş günü"),
     ("15 TEMMUZ 2027 - 21 Temmuz 2027 kaç İŞ GÜNÜ", "4 iş günü"),
+    ("15-21 Temmuz 2027 kaç iş günü?", "4 iş günü"),
+    ("15 ile 21 Temmuz 2027 arası kaç iş günü?", "4 iş günü"),
+    ("15–21.07.2027 kaç iş günü?", "4 iş günü"),
+    ("2 Ağustos - 27 Ağustos 2027 kaç iş günü?", "20 iş günü"),
     ("15/07/2027 21/07/2027 kac is gunu, cumartesi calisiyoruz", "5 iş günü"),
 ])
 def test_two_dates_are_counted_without_model(api, soru, beklenen):
@@ -118,6 +122,7 @@ def test_two_dates_are_counted_without_model(api, soru, beklenen):
 
 @pytest.mark.parametrize("soru", [
     "Stajım 02.08.2027 ile 27.08.2027 arası, defteri ne zaman teslim ederim?",  # iş günü sorusu değil
+    "31 Aralık - 5 Ocak 2028 kaç iş günü?",
     "31.02.2027 ile 05.03.2027 arası kaç iş günü?", "21.07.2027 ile 15.07.2027 arası kaç iş günü?",
     "01.01.0001 ile 01.01.9999 arası kaç iş günü?", "15.07.2027'den sonra 20 iş günü ne zaman biter?",
 ])
