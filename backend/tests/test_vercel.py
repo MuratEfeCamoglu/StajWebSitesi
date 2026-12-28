@@ -10,7 +10,7 @@ import pytest
 
 from app import config, storage
 
-from .conftest import register
+from .conftest import login, register
 from .test_api import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,19 +42,20 @@ def blob(monkeypatch):
     monkeypatch.setattr(storage, "blob", fake)
     monkeypatch.setattr(config, "USE_BLOB", True)
     monkeypatch.setattr(config, "INLINE_TASKS", True)
-    monkeypatch.setenv("STAJ_AI_AUTO", "1")
     monkeypatch.setenv("STAJ_FAKE_DIR", str(EK1.parent))
     return fake
 
 
-def test_blob_upload_audits_before_response_and_downloads(client, blob):
+def test_blob_upload_audit_and_download(client, blob):
     h = register(client)
     app_id = create_app(client, h)["id"]
     data = EK1.read_bytes()
     r = client.post(f"/applications/{app_id}/documents", headers=h, data={"doc_type": "EK1"},
                     files={"file": ("ek1 şirket.pdf", data, "application/pdf")})
     assert r.status_code == 201, r.text
-    assert r.json()["status"].startswith("ON_DENETIM_")  # denetim yanıttan önce bitti
+    assert r.json()["status"] == "YUKLENDI"
+    hk = login(client, "komisyon@test.com")
+    assert client.post(f"/applications/{app_id}/audit/ai", headers=hk).status_code == 200  # Blob'dan okur
     assert list(blob.files.values()) == [data]
 
     url = f"/applications/{app_id}/documents/{r.json()['documents'][0]['id']}/file"

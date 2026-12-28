@@ -30,5 +30,5 @@ C: Evet. İşyerinde Bilgisayar/Yazılım Mühendisi ya da ilgili alanda bir sor
 S: Staj vlog'u nasıl olmalı?
 C: İşyerinde çekilmiş, stajın ilk, orta ve son gününden parçalar içeren en az 10 dakikalık video. Linki karekod ve düz metin olarak defterin son sayfasına ekleyin.
 
-S: Ön denetimde hata çıktı, ne yapmalıyım?
-C: Hatalı maddeleri düzelttirip EK-1'i yeniden yükleyin. İmza ya da kaşe varsa ama sistem görmediyse itiraz edebilirsiniz.
+S: Komisyon düzeltme istedi, ne yapmalıyım?
+C: Komisyonun notunu başvuru sayfanızda okuyun, belgeyi düzelttirip yeni sürümünü yükleyin. Komisyon yeniden inceler.

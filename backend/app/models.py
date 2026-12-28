@@ -23,7 +23,7 @@ class AppStatus(str, Enum):
 
     TASLAK = "TASLAK"
     YUKLENDI = "YUKLENDI"
-    ON_DENETIM_UYGUN = "ON_DENETIM_UYGUN"
+    ON_DENETIM_UYGUN = "ON_DENETIM_UYGUN"    # artık verilmez; eski kayıtlarda YUKLENDI gibi işlenir
     ON_DENETIM_HATALI = "ON_DENETIM_HATALI"
     DUZELTME_ISTENDI = "DUZELTME_ISTENDI"      # komisyon öğrenciden düzeltme istedi
     ONAYLANDI = "ONAYLANDI"                    # komisyon onayladı, büroya gönderilmeyi bekliyor
@@ -126,7 +126,7 @@ class AuditResultRecord(SQLModel, table=True):
 
 
 class Objection(SQLModel, table=True):
-    """Öğrencinin "imzam/kaşem var" itirazı (madde 19, 20, 22). Komisyon Adım 5'te yanıtlar."""
+    """Öğrencinin "imzam/kaşem var" itirazı (madde 19, 20, 22). Artık alınmıyor; eski kayıtlar komisyona görünür."""
 
     id: int | None = Field(default=None, primary_key=True)
     application_id: int = Field(foreign_key="application.id", index=True)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
@@ -12,7 +11,7 @@ from starlette.datastructures import Headers
 from .. import demo, formlar
 from ..ai import Extractor, get_extractor
 from ..ai.defter import DefterSummarizer, get_summarizer
-from ..ai.extractor import HAZIR_OKUMALAR
+from ..ai.extractor import demo_okuma_kaydet
 from ..auth import require_role
 from ..db import get_session
 from ..models import DocType, FormTaslak, Role, User
@@ -54,10 +53,11 @@ def demo_belgeler(
         session.add(row)
     veri = FormVerisi.model_validate_json(row.data_json)
     ek1, okuma = demo.imzali_ek1(veri, user, app.ucretli)
-    HAZIR_OKUMALAR[hashlib.sha256(ek1).hexdigest()] = okuma
+    if extractor.name == "fake":
+        demo_okuma_kaydet(ek1, okuma)
     if app.ucretli:
         if DocType.EXCEL not in latest_documents(session, app.id):  # form kaydedildiyse zaten eklendi
             save_document(session, app, DocType.EXCEL, formlar.ek3_xlsx(veri, user, demo.TC),
                           f"EK-3_{user.ogrenci_no}.xlsx", XLSX)
         save_document(session, app, DocType.EK2, demo.imzali_ek2(veri, user), "EK-2_demo_imzali.pdf", "application/pdf")
-    return upload_document(app_id, background, DocType.EK1, _pdf(ek1, "EK-1_demo_imzali.pdf"), user, session, extractor)
+    return upload_document(app_id, DocType.EK1, _pdf(ek1, "EK-1_demo_imzali.pdf"), user, session)

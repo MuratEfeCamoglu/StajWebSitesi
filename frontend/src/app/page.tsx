@@ -18,7 +18,7 @@ import { api, homeFor, token, type Bilgi, type Tatil, type User } from "@/lib/ap
 const ADIMLAR = [
   ["Staj yeri bul", "Yazılım/donanım alanında çalışan ve sorumlu mühendisi olan bir işyeri. Uygunluğa komisyon karar verir."],
   ["Formları doldur", "Yaz stajında EK-1'i, ücretliyse EK-2 ve EK-3'ü sitede doldur, PDF'i indir. İşyeri ıslak imza + kaşe basar."],
-  ["Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Formlar yapay zekâ ile ön denetimden geçer."],
+  ["Sistemden başvur", "Başlangıçtan en geç 15, en erken 30 gün önce. Belgeleri yükle, staj komisyonu kontrol eder."],
   ["Onay ve SGK", "Komisyon onaylar, fakülte SGK girişini yapar. Başlamadan 3 gün önce e-Devlet'te 4A belgesini kontrol et."],
   ["Staj, defter, vlog", "Her gün için en az 1 defter sayfası (işyeri imzalı), en az 10 dakikalık vlog."],
   ["Teslim", "Defter tek PDF olarak yüklenir; sicil fişi kapalı zarfla elden. Yaz stajında yeni dönem başladıktan sonra 1 ay içinde."],

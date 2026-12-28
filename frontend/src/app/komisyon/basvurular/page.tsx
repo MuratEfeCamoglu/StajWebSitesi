@@ -195,7 +195,7 @@ function KomisyonListe() {
                 <TableHead>Dönem</TableHead>
                 <TableHead>Firma</TableHead>
                 <TableHead>Durum</TableHead>
-                <TableHead>Ön denetim</TableHead>
+                <TableHead>Denetim</TableHead>
                 <TableHead>Güncelleme</TableHead>
               </TableRow>
             </TableHeader>
@@ -240,7 +240,7 @@ function Summary({ a }: { a: ApplicationListItem }) {
   if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-700">{a.belirsiz_maddeler.length} bakılacak</span>);
   if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-800">{a.itiraz_sayisi} itiraz</span>);
   if (!parts.length) {
-    return a.status === "YUKLENDI" ? <span className="text-muted-foreground">Denetim yok</span> : <span className="text-emerald-700">Sorun yok</span>;
+    return a.denetlendi ? <span className="text-emerald-700">Sorun yok</span> : <span className="text-muted-foreground">Denetlenmedi</span>;
   }
   return <span className="flex flex-wrap gap-x-2">{parts}</span>;
 }

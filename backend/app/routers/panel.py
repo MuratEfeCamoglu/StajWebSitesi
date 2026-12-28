@@ -22,11 +22,12 @@ router = APIRouter(prefix="/panel", tags=["panel"])
 
 BELGE_AD = {"EK1": "EK-1", "EK2": "EK-2", "EXCEL": "Excel başvuru tablosu"}
 
+INCELEMEDE = "Belgeleriniz komisyon incelemesinde; kararı bekleyin."
 TODO = {
     S.TASLAK: "EK-1 staj başvuru formunu yükleyin.",
-    S.YUKLENDI: "Yapay zekâ ön denetimi sürüyor; sonucu bekleyin.",
-    S.ON_DENETIM_UYGUN: "Ön denetim temiz; komisyon onayını bekleyin.",
-    S.ON_DENETIM_HATALI: "Ön denetimde hatalı maddeler var: EK-1'i düzeltip yeniden yükleyin ya da itiraz edin.",
+    S.YUKLENDI: INCELEMEDE,
+    S.ON_DENETIM_UYGUN: INCELEMEDE,
+    S.ON_DENETIM_HATALI: INCELEMEDE,
     S.DUZELTME_ISTENDI: "Komisyon düzeltme istedi: nota göre belgeleri yeniden yükleyin.",
     S.ONAYLANDI: "Evraklarınız onaylandı; staj bürosuna gönderilmesini bekleyin.",
     S.BUROYA_GONDERILDI: "Sigorta girişi için staj bürosu işlemde; okul onay belgesini bekleyin.",
@@ -82,7 +83,7 @@ def komisyon_panel(user: User = Depends(require_role(Role.KOMISYON)), session: S
     return KomisyonPanel(
         toplam=sum(c.values()), durumlar={s.value: c.get(s, 0) for s in S},
         bekleyen_inceleme=c[S.YUKLENDI] + c[S.ON_DENETIM_UYGUN] + c[S.ON_DENETIM_HATALI],
-        eksik_evrak=c[S.TASLAK] + c[S.ON_DENETIM_HATALI] + c[S.DUZELTME_ISTENDI],
+        eksik_evrak=c[S.TASLAK] + c[S.DUZELTME_ISTENDI],
         buroya_gonderilecek=c[S.ONAYLANDI], okul_onayi_bekleyen=c[S.BUROYA_GONDERILDI],
         defter_bekleyen=c[S.DEFTER_YUKLENDI], tamamlanmaya_hazir=ready,
         chat_bekleyen=sum(q.yanit is None for q in qs),

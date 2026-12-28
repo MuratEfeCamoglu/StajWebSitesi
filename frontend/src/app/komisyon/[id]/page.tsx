@@ -50,8 +50,10 @@ export default function KomisyonDetay() {
           {(DEFTER_STAGE.has(app.status) || app.status === "DEFTER_KABUL_EDILDI" || app.status === "TAMAMLANDI") && (
             <DefterPanel app={app} onDone={update} onReload={load} onError={setError} />
           )}
+          {/* Karar beklerken önce kontrol, sonra karar. */}
+          {REVIEWABLE.has(app.status) && <AuditPanel app={app} onRerun={load} onError={setError} />}
           <DecisionPanel app={app} onDone={update} onError={setError} />
-          <AuditPanel app={app} onRerun={load} onError={setError} />
+          {!REVIEWABLE.has(app.status) && <AuditPanel app={app} onRerun={load} onError={setError} />}
           <History app={app} />
         </div>
       </div>
@@ -282,6 +284,7 @@ function DecisionPanel({ app, onDone, onError }: {
   const [busy, setBusy] = useState(false);
   const canDecide = REVIEWABLE.has(app.status);
   const canRevoke = app.status === "ONAYLANDI";
+  const hatali = app.son_denetim?.results.filter((r) => r.verdict === "yanlış") ?? [];
   const approvalStage = app.status === "BUROYA_GONDERILDI" || app.status === "OKUL_ONAYI_VERILDI";
 
   async function run(fn: () => Promise<ApplicationDetail>) {
@@ -334,6 +337,14 @@ function DecisionPanel({ app, onDone, onError }: {
       {app.eksik_belgeler.length > 0 && (
         <p className="mt-1 text-sm text-amber-800">Eksik belge: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}</p>
       )}
+      {canDecide && !app.son_denetim && (
+        <p className="mt-1 text-sm text-amber-800">EK-1 henüz denetlenmedi. Denetlemeden onaylarsanız büroya giden Excel&apos;de TC kimlik no boş kalır.</p>
+      )}
+      {canDecide && hatali.length > 0 && (
+        <Button variant="outline" className="mt-3" onClick={() => setNote(hatali.map((r) => r.reason || r.title).join("\n").slice(0, 1000))}>
+          Hatalı maddeleri nota yaz
+        </Button>
+      )}
       <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1000}
                 className="mt-3" aria-label="Öğrenciye not"
                 placeholder={canRevoke ? "Onayı geri alma gerekçesi (öğrenci görür)" : "Öğrenciye not (düzeltme isteğinde zorunlu)"} />
@@ -378,13 +389,13 @@ function AuditPanel({ app, onRerun, onError }: { app: ApplicationDetail; onRerun
   return (
     <section aria-labelledby="denetim" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="denetim" className="ara-baslik">Ön denetim</h2>
+        <h2 id="denetim" className="ara-baslik">Belge denetimi</h2>
         {REVIEWABLE.has(app.status) && app.documents.some((d) => d.doc_type === "EK1") && (
-          <Button variant="outline" onClick={rerun} disabled={busy}>{busy ? "Çalışıyor…" : "YZ denetimini yeniden çalıştır"}</Button>
+          <Button variant={run ? "outline" : "default"} onClick={rerun} disabled={busy}>{busy ? "Denetleniyor…" : run ? "Yeniden denetle" : "EK-1'i denetle"}</Button>
         )}
       </div>
       {!run ? (
-        <p className="text-sm text-muted-foreground">Henüz denetim sonucu yok.</p>
+        <p className="text-sm text-muted-foreground">Bu EK-1 sürümü henüz denetlenmedi. Sonucu yalnız komisyon görür.</p>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">

@@ -34,7 +34,7 @@ export default function KomisyonAna() {
           <p className="mt-1 text-muted-foreground underline-offset-4 group-hover:underline">EK-1 yüklendi, karar verilmedi</p>
         </Link>
         <ul className="divide-y">
-          <Is n={p.eksik_evrak} label="Eksik evrak" hint="Taslak, hatalı ya da düzeltmede" href="/komisyon/basvurular?sekme=hepsi" />
+          <Is n={p.eksik_evrak} label="Eksik evrak" hint="Taslak ya da düzeltmede" href="/komisyon/basvurular?sekme=hepsi" />
           <Is n={p.buroya_gonderilecek} label="Büroya gönderilecek" hint="Onaylandı, Excel bekliyor" href="/komisyon/basvurular?sekme=onayli" />
           <Is n={p.okul_onayi_bekleyen} label="Okul onayı bekleyen" hint="Büroya gönderildi" href="/komisyon/basvurular?sekme=buro" />
           <Is n={p.defter_bekleyen} label="Defter incelemesi" hint="Öğrenci defter yükledi" href="/komisyon/basvurular?sekme=defter" />

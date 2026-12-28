@@ -9,7 +9,11 @@ from pathlib import Path
 
 import pymupdf
 from openpyxl import load_workbook
+from sqlmodel import Session
 
+from app.db import engine
+from app.models import Application
+from app.routers.office import excel_row
 from tests.conftest import login, register
 from tests.test_api import PDF, create_app, upload
 from tests.test_rules import VALID
@@ -200,3 +204,17 @@ def test_demo_buro_approves_on_send(client, monkeypatch):
     with pymupdf.open(stream=pdf) as p:
         text = p[0].get_text()
     assert "Ayşe Yılmaz" in text and "DEMO" in text
+
+
+def test_excel_without_audit_uses_application(client):
+    """Komisyon denetlemeden onaylarsa firma ve tarihler başvurudan gelir; TC yalnız EK-1'den okunur."""
+    h = register(client)
+    hk = login(client, "komisyon@test.com")
+    a = create_app(client, h)
+    upload(client, h, a["id"])
+    client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=hk)
+    with Session(engine) as s:
+        app = s.get(Application, a["id"])
+        row = excel_row(s, app)
+        assert row.firma == app.firma_adi != "" and row.tc_kimlik == ""
+        assert row.baslama == f"{app.baslama_tarihi:%d.%m.%Y}"

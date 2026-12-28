@@ -81,7 +81,6 @@ export default function StajBilgileri() {
 function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
   const step = SUREC.findIndex((s) => s.durumlar.includes(a.status));
   const required: DocType[] = a.ucretli ? ["EK1", "EK2", "EXCEL"] : ["EK1"];
-  const hatali = a.son_denetim?.results.filter((r) => r.verdict === "yanlış") ?? [];
   const at = (s: string) => a.history.find((h) => h.new_status === s)?.created_at;
   const bitti = a.status === "TAMAMLANDI";
 
@@ -116,9 +115,6 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
                 return <li key={t} className={has ? "" : "font-semibold text-rose-700"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
               })}
             </ul>
-            {hatali.length > 0 && (
-              <p className="mt-1 font-semibold text-rose-700">Ön denetimde {hatali.length} hatalı madde: {hatali.map((r) => r.rule_no).join(", ")}</p>
-            )}
           </Bilgi>
           <Bilgi ad="Komisyon ve büro">
             <p>{at("ONAYLANDI") ? `Onaylandı (${trDate(at("ONAYLANDI")!)})` : "Komisyon onayı bekleniyor."}</p>

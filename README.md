@@ -6,7 +6,7 @@ Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md) — sunum senaryosu: [docs/DEMO.m
 ## Durum
 - [x] Adım 1 — EK-1 kural motoru (kodla karar verilen 18 madde)
 - [x] Adım 2 — Backend iskeleti (FastAPI + SQLite)
-- [x] Adım 3 — YZ ön denetimi (VLM + PDF incelemesi, 25 madde)
+- [x] Adım 3 — YZ denetimi (VLM + PDF incelemesi, 25 madde)
 - [x] Adım 4 — Öğrenci arayüzü (Next.js)
 - [x] Adım 5 — Komisyon paneli + staj bürosu
 - [x] Adım 6 — Bildirimler (e-posta / Telegram)
@@ -33,32 +33,31 @@ Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:30
 ### Hızlı deneme: demo öğrencide her şey hazır
 Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle dolu gelir; yazmadan ilerle:
 1. **Staj başvurusu yap** → **Kimliğimi doğrula** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
-2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip yüklenir.
-3. Komisyon onaylayıp büroya gönderdikten sonra aynı sayfada **Hazır defteri ekle**.
+2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip komisyona gider.
+3. Komisyon başvuruda **EK-1'i denetle** → **Onayla** → büroya gönder.
+4. Öğrenci aynı sayfada **Hazır defteri ekle**.
 
-Hatalı belge, itiraz ve düzeltme akışını görmek için aşağıdaki adımları izle.
+Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izle.
 
 ### 1. Öğrenci: başvuru yap, hatalı belge yükle
 1. Öğrenci olarak gir → **Staj başvurusu yap**.
 2. Kimlik doğrulama: TC `10000000146` (sahte), parola `demo1234` → **Kimliğimi doğrula**.
 3. Form: akademik yıl `2026-27`, ücret **Hayır** (demoda **Evet** seçili gelir), firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
 4. Açılan form doldurma sayfasını bu denemede atla: üstteki **Başvuru** bağlantısıyla başvuruya dön.
-5. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Ön denetim bitince sayfa kendini yeniler.
-   Beklenen: **Ön denetimde hata**, 20. madde (yetkili imzası) hatalı.
-6. 20. maddede **İmza/kaşe ıslak, itiraz et** → kısa açıklama → **İtirazı gönder**.
+5. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Beklenen: **Komisyon incelemesinde**.
 
-### 2. Komisyon: düzeltme iste
+### 2. Komisyon: belgeyi denetle, düzeltme iste
 1. Gizli pencerede komisyon olarak gir → **Başvurular** → *Karar bekleyen* → öğrencinin adına tıkla.
-2. Solda belgeyi, sağda hatalı maddeleri ve öğrencinin itirazını gör.
-3. Nota `Yetkili imzası eksik` yaz → **Düzeltme iste**.
+2. Solda belgeyi gör, sağda **EK-1'i denetle**. Beklenen: 20. madde (yetkili imzası) hatalı.
+3. **Hatalı maddeleri nota yaz** (ya da kendi notunu yaz) → **Düzeltme iste**.
 
 ### 3. Öğrenci: düzeltilmiş belgeyi yükle
 1. Sayfayı yenile: durum **Düzeltme istendi**, komisyonun notu görünür.
-2. **Yeni sürüm yükle** → `02_gecerli_guncel_surum.pdf`. Beklenen: **Ön denetim uygun**.
-   26. maddenin "Komisyon bakacak" kalması normal: 2027 güz takvimi henüz girilmedi.
+2. **Yeni sürüm yükle** → `02_gecerli_guncel_surum.pdf`. Durum yeniden **Komisyon incelemesinde** olur.
 
 ### 4. Komisyon: onayla, büroya gönder
-1. Başvuruyu yenile → **Onayla**.
+1. Başvuruyu yenile → **EK-1'i denetle**: hatalı madde çıkmaz. 26. maddenin "Bakmanız gereken" kalması normal:
+   2027 güz takvimi henüz girilmedi. → **Onayla**.
 2. **Başvurular** → *Büroya gönderilecek* → öğrenciyi işaretle → **Seçilenleri büroya gönder (1)**.
 3. `STAJ_DEMO_BURO=1` ise (canlı sitede öyle) durum hemen **Okul onayı verildi** olur. Değilse önce **Ayarlar**'dan büro e-postasını gir,
    gönderdikten sonra başvuruda **Onay belgesi yükle (PDF)** → `sicil_fisi.pdf` (temsilî).
@@ -118,11 +117,10 @@ Demo akışı (Swagger'da sağ üstten **Authorize** ile token girilir):
 1. `POST /auth/register` (öğrenci, `kvkk_onay: true`) → token
 2. `POST /applications` → `TASLAK`
 3. `POST /applications/{id}/documents` (`doc_type=EK1`, PDF) → `YUKLENDI`
-4. EK-1 yüklenince YZ ön denetimi arka planda çalışır → `ON_DENETIM_UYGUN` / `ON_DENETIM_HATALI`
-   (YZ hata verirse durum `YUKLENDI` kalır, geçmişe "YZ ön denetimi yapılamadı" notu düşer).
-5. Komisyon `POST /auth/login` → `POST /applications/{id}/audit/ai` (yeniden çalıştır) ya da
-   `POST /applications/{id}/audit/manual` (alanları elle gir)
-6. `GET /applications/{id}` → belgeler, durum geçmişi, son denetim (25 madde + gerekçe)
+4. Komisyon `POST /auth/login` → `POST /applications/{id}/audit/ai` (YZ ile denetle) ya da
+   `POST /applications/{id}/audit/manual` (alanları elle gir). Denetim durumu değiştirmez.
+5. `GET /applications/{id}` → belgeler, durum geçmişi; komisyona ayrıca son denetim (25 madde + gerekçe)
+6. `POST /applications/{id}/decision` → onay ya da düzeltme
 
 ## Formları sitede doldurma
 Öğrenci başvuruyu oluşturunca `/basvurular/{id}/form` açılır; bilgiler bir kez girilir:
@@ -133,7 +131,10 @@ TC kimlik no taslakta saklanmaz, her seferinde sorulur (EK-3 Excel'inin içinde 
 Tatiller `backend/app/audit/calendar.py` içindedir; 2028 ve sonrası dinî bayramlar hesaplamaya dayanır, Diyanet takvimi
 yayımlanınca kontrol edip `RELIGIOUS_CONFIRMED_UNTIL` değerini artırın.
 
-## YZ ön denetimi (Adım 3)
+## YZ denetimi (Adım 3)
+Yükleme denetim başlatmaz: komisyon başvuru ayrıntısında **EK-1'i denetle** der. Sonucu yalnız komisyon görür;
+öğrenciye komisyonun kararı ve notu gider. Yeni EK-1 sürümü yüklenince eski sonuç geçersiz olur.
+
 Gerçek model (Claude API) için kimlik bilgisi:
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY
@@ -145,7 +146,7 @@ cd backend && uv run python scripts/make_fake_ek1.py
 ```bash
 cd backend && STAJ_LLM_PROVIDER=fake STAJ_FAKE_DIR=data/fake_ek1 uv run uvicorn app.main:app --reload
 ```
-Sonra `data/fake_ek1/*.pdf` dosyalarından birini EK-1 olarak yükle.
+Sonra `data/fake_ek1/*.pdf` dosyalarından birini EK-1 olarak yükle, komisyon hesabıyla denetle.
 
 Doğruluk raporu (madde madde isabet; `--provider claude` gerçek API çağrısı yapar, ücretlidir):
 ```bash
@@ -157,7 +158,6 @@ cd backend && uv run python scripts/accuracy_report.py data/fake_ek1 --provider 
 | `STAJ_LLM_PROVIDER` | `claude` | `claude`, `gemini` ya da `fake` |
 | `GEMINI_API_KEY` | – | `gemini` için Google AI Studio anahtarı |
 | `STAJ_FAKE_DIR` | — | sahte sağlayıcının `*.extraction.json` klasörü |
-| `STAJ_AI_AUTO` | `1` | `0`: yüklemede otomatik denetim yok |
 | `STAJ_LLM_MODEL` / `STAJ_LLM_EFFORT` | `claude-opus-5-5` (Gemini: `gemini-helium`) / `high` | model ve düşünme düzeyi |
 
 Model reddederse istek sunucu tarafında yedek modele yönlendirilir (server-side fallback açık).
@@ -175,8 +175,8 @@ Arayüz: Next.js + TypeScript, Tailwind CSS, shadcn/ui, Motion + Magic UI (Numbe
 
 http://localhost:3000 — girişsiz staj bilgi sayfası (yönerge, SSS, belgeler, takvim: `GET /bilgi`); giriş sayfasında demo hızlı giriş (öğrenci, komisyon, danışman).
 Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
-→ belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → ön denetim sonucu otomatik gelir
-→ hatalı / komisyonun bakacağı maddeler, gerekçeleriyle → 19, 20, 22 için "imzam ıslak" itirazı → süreç geçmişi.
+→ belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → komisyon incelemesi
+→ onay ya da komisyonun notuyla düzeltme → süreç geçmişi.
 
 Backend adresi farklıysa `frontend/.env.local` içine `NEXT_PUBLIC_API_URL=...` (örnek: `frontend/.env.example`).
 Backend izinli kökenler: `STAJ_CORS_ORIGINS` (varsayılan `http://localhost:3000,http://127.0.0.1:3000`).
@@ -187,8 +187,8 @@ Daha sonraki bir sunumda backend'i `STAJ_DEMO_TODAY=2027-07-01` ile başlat: den
 ## Komisyon paneli + staj bürosu (Adım 5)
 Demo kullanıcısı: `cd backend && uv run python -m app.seed` → `komisyon@ornek.edu.tr` / `demo1234`.
 
-- **Başvurular** (`/komisyon`): sekmeler (karar bekleyen / büroya gönderilecek / büroda / okul onayı verildi), öğrenci, hatalı-belirsiz madde ve itiraz sayısı.
-- **Detay** (`/komisyon/{id}`): solda PDF, sağda kural sonuçları + itirazlar + YZ'yi yeniden çalıştır.
+- **Başvurular** (`/komisyon`): sekmeler (karar bekleyen / büroya gönderilecek / büroda / okul onayı verildi), öğrenci, denetim özeti.
+- **Detay** (`/komisyon/{id}`): solda PDF, sağda **EK-1'i denetle** ve kural sonuçları.
   Karar: **Onayla** (zorunlu belgeler tamsa) ya da **Düzeltme iste** (not zorunlu, öğrenci görür).
   Onaydan sonra öğrenci belge değiştiremez; komisyon onayı geri alıp düzeltme isteyebilir.
 - **Ayarlar**: staj bürosu e-posta adresi.
@@ -217,8 +217,6 @@ Durum değişince giden mesajlar (rapordaki metinler):
 
 | Durum | Mesaj |
 |---|---|
-| Ön denetim uygun | evrak ön denetimden geçti, komisyon kararı bekleniyor |
-| Ön denetim hatalı | "eksiklikler tespit edilmiştir…" + hatalı maddeler ve nedenleri |
 | Düzeltme istendi | "eksiklikler tespit edilmiştir, evrakı tekrar yükleyiniz" + komisyon notu |
 | Onaylandı | "staj evraklarınız doğru olarak onaylanmıştır" |
 | Staj bürosunda / Okul onayı verildi | büroya gönderildi / onay belgesi hazır, e-Devlet kontrolü |
@@ -338,7 +336,7 @@ frontend/src/
   lib/labels.ts       durum / belge / karar etiketleri
   components/Shell.tsx  oturum + rol kontrolü, üst çubuk
   app/giris/          giriş + öğrenci kaydı (KVKK)
-  app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, denetim, itiraz, geçmiş)
+  app/basvurular/     başvuru listesi, yeni başvuru, detay (belgeler, defter, geçmiş)
   app/basvurular/bildirimler/  kanal seçimi (e-posta / Telegram), deneme mesajı, gelen bildirimler
   app/komisyon/       liste + toplu gönderim, detay (PDF + kurallar + karar + defter/sicil/aktar), ayarlar, gönderimler
   app/danisman/       tamamlanan stajlar listesi, dönem filtresi, Excel

@@ -7,13 +7,16 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from sqlmodel import Session
 
 from app.ai import EK1Extraction, ExtractionError, FakeExtractor, run_ai_audit
 from app.ai.extractor import get_extractor
 from app.ai.model_rules import FORM_VERSIONS, MarkCheck, PdfFindings, evaluate_model_rules, rule_25
 from app.ai.pdf import EmbeddedImage, embedded_images, render_pages, resized_size
 from app.ai.schema import BaslikKutusu, EvetHayir, json_schema
+from app.db import engine
 from app.main import app
+from app.models import StatusHistory
 from tests.conftest import login, register
 from tests.test_api import create_app, upload
 
@@ -36,7 +39,7 @@ def labels(dataset) -> dict:
 
 @pytest.fixture(scope="module")
 def fake(dataset) -> FakeExtractor:
-    return FakeExtractor(folder=dataset)
+    return FakeExtractor(None, dataset)
 
 
 def extraction(dataset, name) -> EK1Extraction:
@@ -161,40 +164,56 @@ def test_get_extractor_from_env(monkeypatch, dataset):
 # --- API -----------------------------------------------------------------------
 
 @pytest.fixture()
-def ai_client(client, fake, monkeypatch):
-    monkeypatch.setenv("STAJ_AI_AUTO", "1")
+def ai_client(client, fake):
     app.dependency_overrides[get_extractor] = lambda: fake
     yield client
     app.dependency_overrides.pop(get_extractor, None)
 
 
-def test_upload_runs_ai_audit_in_background(ai_client, dataset):
+def test_upload_waits_for_committee(ai_client, dataset):
+    """Yükleme denetim başlatmaz; komisyon denetler, sonucu öğrenci görmez, durum değişmez."""
     h = register(ai_client)
+    hk = login(ai_client, "komisyon@test.com")
     a = create_app(ai_client, h)
+    url = f"/applications/{a['id']}"
     upload(ai_client, h, a["id"], data=(dataset / "03_ek1a_donem_ici.pdf").read_bytes())
-    d = ai_client.get(f"/applications/{a['id']}", headers=h).json()
-    assert d["son_denetim"]["source"] == "yz"
-    assert len(d["son_denetim"]["results"]) == 25
-    assert d["status"] == "ON_DENETIM_HATALI"
-    v = {r["rule_no"]: r["verdict"] for r in d["son_denetim"]["results"]}
-    assert v[0] == "yanlış"
-    assert d["history"][-1]["note"].startswith("YZ ön denetimi")
-    n = ai_client.get("/notifications", headers=h).json()  # YZ sonucu öğrenciye bildirilir
-    assert [x["event"] for x in n] == ["ON_DENETIM_HATALI", "BASVURU_GONDERILDI"] and "\n• 0. " in n[0]["body"]
-
-
-def test_upload_ai_failure_keeps_uploaded(ai_client):
-    h = register(ai_client)
-    a = create_app(ai_client, h)
-    upload(ai_client, h, a["id"])  # sahte sağlayıcıda karşılığı olmayan bozuk PDF
-    d = ai_client.get(f"/applications/{a['id']}", headers=h).json()
+    d = ai_client.get(url, headers=hk).json()
     assert d["status"] == "YUKLENDI" and d["son_denetim"] is None
-    assert d["history"][-1]["note"].startswith("YZ ön denetimi yapılamadı")
+    assert ai_client.get("/applications", headers=hk).json()[0]["denetlendi"] is False
+
+    r = ai_client.post(f"{url}/audit/ai", headers=hk)
+    assert r.status_code == 200 and len(r.json()["results"]) == 25
+    assert {x["rule_no"]: x["verdict"] for x in r.json()["results"]}[0] == "yanlış"
+    d = ai_client.get(url, headers=hk).json()
+    assert d["status"] == "YUKLENDI" and d["son_denetim"]["source"] == "yz"
+    row = ai_client.get("/applications", headers=hk).json()[0]
+    assert row["denetlendi"] is True and 0 in row["hatali_maddeler"]
+
+    d = ai_client.get(url, headers=h).json()
+    assert d["son_denetim"] is None and [x["new_status"] for x in d["history"]] == ["TASLAK", "YUKLENDI"]
+    row = ai_client.get("/applications", headers=h).json()[0]
+    assert row["denetlendi"] is False and row["hatali_maddeler"] == []
     assert [n["event"] for n in ai_client.get("/notifications", headers=h).json()] == ["BASVURU_GONDERILDI"]
 
+    # Yeni sürüm yüklenince eski sonuç geçersiz.
+    upload(ai_client, h, a["id"], data=(dataset / "01_gecerli_ilk_surum.pdf").read_bytes())
+    assert ai_client.get(url, headers=hk).json()["son_denetim"] is None
 
-def test_ai_endpoint(ai_client, dataset, monkeypatch):
-    monkeypatch.setenv("STAJ_AI_AUTO", "0")
+
+def test_old_audit_notes_hidden_from_student(client):
+    """Eski kayıtlarda denetim notu geçmişe yazılıyordu."""
+    h = register(client)
+    hk = login(client, "komisyon@test.com")
+    a = create_app(client, h)
+    with Session(engine) as s:
+        s.add(StatusHistory(application_id=a["id"], old_status="YUKLENDI", new_status="ON_DENETIM_HATALI", actor_id=1,
+                            note="YZ ön denetimi: hatalı maddeler [20]."))
+        s.commit()
+    assert len(client.get(f"/applications/{a['id']}", headers=h).json()["history"]) == 1
+    assert len(client.get(f"/applications/{a['id']}", headers=hk).json()["history"]) == 2
+
+
+def test_ai_endpoint(ai_client, dataset):
     h = register(ai_client)
     hk = login(ai_client, "komisyon@test.com")
     a = create_app(ai_client, h)
@@ -206,33 +225,17 @@ def test_ai_endpoint(ai_client, dataset, monkeypatch):
     r = ai_client.post(url, params={"yukleme_tarihi": "2027-07-01"}, headers=hk)
     assert r.status_code == 200, r.text
     assert r.json()["overall"] == "uygun"
-    assert ai_client.get(f"/applications/{a['id']}", headers=h).json()["status"] == "ON_DENETIM_UYGUN"
+    assert ai_client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=hk).status_code == 200
+    assert ai_client.post(url, headers=hk).status_code == 409  # karar verildi
 
 
-def test_ai_endpoint_extraction_error(ai_client, monkeypatch):
-    monkeypatch.setenv("STAJ_AI_AUTO", "0")
+def test_ai_endpoint_extraction_error(ai_client):
     h = register(ai_client)
     hk = login(ai_client, "komisyon@test.com")
     a = create_app(ai_client, h)
     upload(ai_client, h, a["id"])
     r = ai_client.post(f"/applications/{a['id']}/audit/ai", headers=hk)
-    assert r.status_code == 502 and "YZ ön denetimi yapılamadı" in r.json()["detail"]
-
-
-def test_objection_flow(ai_client, dataset):
-    h = register(ai_client)
-    a = create_app(ai_client, h)
-    upload(ai_client, h, a["id"], data=(dataset / "11_yetkili_imza_yok.pdf").read_bytes())
-    url = f"/applications/{a['id']}/objections"
-    assert ai_client.post(url, json={"rule_no": 4}, headers=h).status_code == 422
-    assert ai_client.post(url, json={"rule_no": 22}, headers=h).status_code == 409  # 22 doğru
-    r = ai_client.post(url, json={"rule_no": 20, "aciklama": "Islak imzalı aslı bende."}, headers=h)
-    assert r.status_code == 201, r.text
-    assert r.json()["itirazlar"][0]["rule_no"] == 20
-    assert "itiraz" in r.json()["history"][-1]["note"]
-    assert ai_client.post(url, json={"rule_no": 20}, headers=h).status_code == 409
-    hk = login(ai_client, "komisyon@test.com")
-    assert ai_client.post(url, json={"rule_no": 20}, headers=hk).status_code == 403
+    assert r.status_code == 502 and "YZ denetimi yapılamadı" in r.json()["detail"]
 
 
 def test_cors_allows_frontend(client):

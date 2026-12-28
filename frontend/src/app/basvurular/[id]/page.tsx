@@ -5,31 +5,19 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost, useUser } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/StatusBadge";
-import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
+import { api, type ApplicationDetail, type DocType } from "@/lib/api";
 import { demoBasvuru } from "@/lib/demo";
-import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate, trDay } from "@/lib/labels";
-
-const POLL_MS = 3000;
-const POLL_MAX = 40;
+import { DEFTER_STAGE, DOC, STATUS, STUDENT_EDITABLE, trDate, trDay } from "@/lib/labels";
 
 export default function BasvuruDetay() {
   const { id } = useParams<{ id: string }>();
   const appId = Number(id);
   const [app, setApp] = useState<ApplicationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
 
   const load = useCallback(() => api.get(appId).then(setApp).catch((e) => setError(e.message)), [appId]);
   useEffect(() => { load(); }, [load]);
-
-  const waiting = (app ? awaitingAudit(app) : false) && tries < POLL_MAX;
-  useEffect(() => {
-    if (!waiting) return;
-    const t = setTimeout(() => { setTries((n) => n + 1); load(); }, POLL_MS);
-    return () => clearTimeout(t);
-  }, [waiting, app, load]);
 
   if (error && !app) return <ErrorNote message={error} />;
   if (!app) return <Yukleniyor />;
@@ -73,11 +61,11 @@ export default function BasvuruDetay() {
         )}
         {editable && (
           <DemoBelgeler appId={app.id} etiket={app.ucretli ? "İmzalı EK-1, EK-2 ve Excel'i ekle" : "İmzalı EK-1'i ekle"}
-                        onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
+                        onDone={(d) => { setError(null); setApp(d); }} onError={setError} />
         )}
         <ul className="mt-4 divide-y">
           {required.map((t) => (
-            <DocSlot key={t} app={app} type={t} editable={editable} onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
+            <DocSlot key={t} app={app} type={t} editable={editable} onDone={(d) => { setError(null); setApp(d); }} onError={setError} />
           ))}
         </ul>
       </section>
@@ -85,8 +73,6 @@ export default function BasvuruDetay() {
       {(DEFTER_STAGE.has(app.status) || app.status === "DEFTER_KABUL_EDILDI" || app.status === "TAMAMLANDI") && (
         <DefterSection app={app} onDone={(d) => { setError(null); setApp(d); }} onError={setError} />
       )}
-
-      <AuditSection app={app} waiting={waiting} editable={editable} onChange={setApp} />
       </div>
 
       <section aria-labelledby="gecmis" className="lg:sticky lg:top-24">
@@ -109,15 +95,6 @@ export default function BasvuruDetay() {
   );
 }
 
-/** EK-1 yüklendi ama bu sürüm için henüz denetim sonucu yok ve hata notu düşülmedi. */
-function awaitingAudit(app: ApplicationDetail): boolean {
-  if (app.status !== "YUKLENDI") return false;
-  const ek1 = latest(app, "EK1");
-  if (!ek1 || app.son_denetim?.document_id === ek1.id) return false;
-  const last = app.history.at(-1)?.note ?? "";
-  return !last.startsWith("YZ ön denetimi yapılamadı");
-}
-
 function latest(app: ApplicationDetail, type: DocType) {
   return app.documents.filter((d) => d.doc_type === type).sort((a, b) => b.version - a.version)[0];
 }
@@ -127,6 +104,10 @@ function StageNote({ app }: { app: ApplicationDetail }) {
   const approval = latest(app, "ONAY_BELGESI");
   const box = "rounded-lg px-5 py-4 [&_p]:max-w-prose";
   switch (app.status) {
+    case "YUKLENDI": case "ON_DENETIM_UYGUN": case "ON_DENETIM_HATALI":
+      return app.eksik_belgeler.length > 0
+        ? <p className={`${box} bg-amber-50 text-amber-950`}>Komisyonun karar verebilmesi için eksik belgeleri de yükleyin: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}.</p>
+        : <p className={`${box} bg-sky-50 text-sky-900`}>Belgeleriniz komisyonun incelemesinde. Onay ya da düzeltme isteği burada görünecek.</p>;
     case "DUZELTME_ISTENDI":
       return (
         <div role="alert" className={`${box} bg-amber-50 text-amber-950`}>
@@ -324,129 +305,6 @@ function DocSlot({ app, type, editable, onDone, onError }: {
           </label>
         )}
       </div>
-    </li>
-  );
-}
-
-function AuditSection({ app, waiting, editable, onChange }: {
-  app: ApplicationDetail; waiting: boolean; editable: boolean; onChange: (a: ApplicationDetail) => void;
-}) {
-  const run = app.son_denetim;
-  if (waiting) {
-    return (
-      <section className="rounded-lg bg-sky-50 px-5 py-4 text-sky-900" aria-live="polite">
-        EK-1 ön denetimden geçiyor… Sayfa kendini yenileyecek.
-      </section>
-    );
-  }
-  if (!run) return null;
-
-  const hatali = run.results.filter((r) => r.verdict === "yanlış");
-  const belirsiz = run.results.filter((r) => r.verdict === "belirsiz");
-  const itirazli = new Set(app.itirazlar.filter((o) => o.run_id === run.id).map((o) => o.rule_no));
-
-  return (
-    <section aria-labelledby="denetim" className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id="denetim" className="ara-baslik">Ön denetim sonucu</h2>
-        <span className="text-xs text-muted-foreground">{trDate(run.created_at)}</span>
-      </div>
-
-      {hatali.length === 0 ? (
-        <p className="rounded-lg border bg-emerald-50 p-4 text-sm text-emerald-900">
-          Hatalı madde bulunmadı.{belirsiz.length > 0 && ` ${belirsiz.length} maddeye komisyon bakacak.`}
-        </p>
-      ) : (
-        <div>
-          <p className="font-semibold text-rose-700">
-            {editable
-              ? <>Düzeltmeniz gereken {hatali.length} madde: düzeltip EK-1&apos;in yeni sürümünü yükleyin.</>
-              : <>Ön denetimde {hatali.length} madde hatalı bulundu; kararı komisyon verdi.</>}
-          </p>
-          <ul className="divide-y divide-border">
-            {hatali.map((r) => (
-              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {belirsiz.length > 0 && (
-        <div>
-          <p className="font-semibold text-amber-800">
-            Komisyonun elle bakacağı maddeler (sizden işlem beklenmiyor)
-          </p>
-          <ul className="divide-y divide-border">
-            {belirsiz.map((r) => (
-              <RuleRow key={r.rule_no} appId={app.id} r={r} objected={itirazli.has(r.rule_no)} editable={editable} onChange={onChange} />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <details>
-        <summary className="cursor-pointer py-2 font-medium text-primary">Tüm maddeler ({run.results.length})</summary>
-        <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-border">
-            {run.results.map((r) => (
-              <tr key={r.rule_no}>
-                <td className="w-10 py-2 pr-3 align-top tabular-nums text-muted-foreground">{r.rule_no}</td>
-                <td className="py-2 pr-4 align-top">{r.title}</td>
-                <td className={`whitespace-nowrap py-2 pr-4 align-top font-medium ${VERDICT[r.verdict].tone}`}>
-                  {VERDICT[r.verdict].label}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </section>
-  );
-}
-
-function RuleRow({ appId, r, objected, editable, onChange }: {
-  appId: number; r: RuleResult; objected: boolean; editable: boolean; onChange: (a: ApplicationDetail) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const canObject = editable && OBJECTABLE.has(r.rule_no) && !objected;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      onChange(await api.object(appId, r.rule_no, text.trim()));
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <li className="py-3.5">
-      <p className="font-medium">
-        <span className="mr-2 tabular-nums text-muted-foreground">{r.rule_no}.</span>{r.title}
-      </p>
-      {r.reason && <p className="mt-0.5 text-muted-foreground">{r.reason}</p>}
-      {objected && <p className="mt-1 text-xs font-medium text-sky-800">İtiraz edildi, komisyon belgeyi inceleyecek.</p>}
-      {canObject && !open && (
-        <button className="mt-1 py-1 text-sm font-medium text-primary underline underline-offset-4" onClick={() => setOpen(true)}>
-          İmza/kaşe ıslak, itiraz et
-        </button>
-      )}
-      {canObject && open && (
-        <form onSubmit={submit} className="mt-2 space-y-2">
-          <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2} placeholder="Kısa açıklama (isteğe bağlı)" aria-label="İtiraz açıklaması" />
-          <ErrorNote message={error} />
-          <div className="flex gap-2">
-            <Button disabled={busy}>İtirazı gönder</Button>
-            <Button variant="outline" type="button" onClick={() => setOpen(false)}>Vazgeç</Button>
-          </div>
-        </form>
-      )}
     </li>
   );
 }

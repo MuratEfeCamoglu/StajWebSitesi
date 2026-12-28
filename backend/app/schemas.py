@@ -155,11 +155,6 @@ class ApplicationOut(BaseModel):
     updated_at: datetime
 
 
-class ObjectionIn(BaseModel):
-    rule_no: int = Field(examples=[20])
-    aciklama: str = Field(default="", max_length=500)
-
-
 class ObjectionOut(BaseModel):
     id: int
     run_id: int
@@ -178,6 +173,7 @@ class ApplicationListItem(ApplicationOut):
     """Liste satırı: komisyonun tarayabilmesi için öğrenci + son denetim özeti."""
 
     ogrenci: StudentInfo
+    denetlendi: bool             # son EK-1 komisyonca denetlendi mi
     hatali_maddeler: list[int]
     belirsiz_maddeler: list[int]
     itiraz_sayisi: int

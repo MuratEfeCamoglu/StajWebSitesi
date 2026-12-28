@@ -14,7 +14,7 @@ from tests.test_formlar import pdf_text
 
 @pytest.fixture()
 def h(client, monkeypatch):
-    monkeypatch.setenv("STAJ_AI_AUTO", "1")
+    monkeypatch.setenv("STAJ_LLM_PROVIDER", "fake")
     monkeypatch.setenv("STAJ_DEMO_TODAY", "2027-06-01")
     monkeypatch.setenv("STAJ_DEMO_BURO", "1")
     with Session(engine) as s:
@@ -48,12 +48,12 @@ def test_demo_documents_to_logbook(client, h, ucretli, turler):
     assert r.status_code == 201, r.text
     b = client.get(f"/applications/{a['id']}", headers=h).json()
     assert {d["doc_type"] for d in b["documents"]} == turler and b["eksik_belgeler"] == []
-    assert b["status"] == "ON_DENETIM_UYGUN", b["history"][-1]["note"]
-    marks = {r["rule_no"]: r["verdict"] for r in b["son_denetim"]["results"]}
-    assert marks[19] == marks[20] == marks[22] == "doğru"
+    assert b["status"] == "YUKLENDI" and b["son_denetim"] is None
 
     k = login(client, "komisyon@test.com")
-    assert client.post(f"/applications/{a['id']}/audit/ai", headers=k).status_code == 200  # yeniden çalıştırılabilir
+    run = client.post(f"/applications/{a['id']}/audit/ai", headers=k).json()
+    marks = {r["rule_no"]: r["verdict"] for r in run["results"]}
+    assert run["overall"] == "uygun" and marks[19] == marks[20] == marks[22] == "doğru"
     assert client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=k).status_code == 200
     assert demo_belge(client, h, a["id"]).status_code == 409
     assert client.post("/batches", json={"application_ids": [a["id"]]}, headers=k).status_code == 201

@@ -86,20 +86,20 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
    - Söyle: TC yalnız hash olarak saklanır; yanlış TC/parola 403. Doğrulama 15 dk geçerli, tek kullanımlık.
 4. Form: dönem `2026-27`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 02.08.2027 – 27.08.2027 → **Başvuruyu oluştur**.
 5. EK-1 yükle: `02_gecerli_guncel_surum.pdf` → sistem içi bildirim "Başvurunuz gönderildi" (menüde okunmamış sayısı).
-6. Birkaç saniye → durum **Ön denetim uygun**. 26. madde *belirsiz* kalır: 2027 güz takvimi henüz yayımlanmadı.
+6. Durum **Komisyon incelemesinde**. B'de komisyon başvuruda **EK-1'i denetle** der: hatalı madde yok, 26. madde *belirsiz* kalır: 2027 güz takvimi henüz yayımlanmadı.
    Takvim yayımlanınca **Ayarlar → Yaz stajı dönemleri**'nden güz başlangıcı girilir, madde kesinleşir.
    - Söyle: 18 madde kodla (kural motoru), 7 madde YZ ile (imza, kaşe, form sürümü…).
 
-### Sahne 2 — Hatalı belge, itiraz, düzeltme (A → B → A)
+### Sahne 2 — Hatalı belge, denetim, düzeltme (A → B → A)
 1. A'da **çıkış** → yeni öğrenci: Mehmet Demir, `mehmet@ornek.com`, `202213709002`.
-2. **Staj başvurusu yap** → TC `10000000214`, parola `demo1234` → form (Sahne 1 ile aynı) → EK-1: `11_yetkili_imza_yok.pdf` → **Ön denetim hatalı**, 20. madde yanlış + gerekçe.
-3. 20. maddede **İmza/kaşe ıslak, itiraz et** → açıklama "İmza ıslak" → **İtirazı gönder**.
-4. B'de **Komisyon olarak gir** → **Panel**: inceleme bekleyen / eksik evrak / büroya gönderilecek / defter /
+2. **Staj başvurusu yap** → TC `10000000214`, parola `demo1234` → form (Sahne 1 ile aynı) → EK-1: `11_yetkili_imza_yok.pdf` → **Komisyon incelemesinde**.
+   - Söyle: öğrenci denetim sonucunu görmez, belgeyi komisyon kontrol eder.
+3. B'de **Komisyon olarak gir** → **Panel**: inceleme bekleyen / eksik evrak / büroya gönderilecek / defter /
    tamamlanmaya hazır / bekleyen soru sayıları; kart tıklanınca ilgili listeye gider.
-   **Başvurular** → arama kutusu (ad, numara, e-posta, firma) → *Karar bekleyen* sekmesi: Mehmet'in satırında hatalı madde + itiraz sayısı.
-5. Detay: solda PDF, sağda kurallar + öğrenci itirazı. Not: "Yetkili imzası eksik" → **Düzeltme iste**.
-6. A'da Mehmet: durum **Düzeltme istendi**, komisyon notu görünür. **Yeni sürüm yükle**: `02_gecerli_guncel_surum.pdf`
-   → **Ön denetim uygun**.
+   **Başvurular** → arama kutusu (ad, numara, e-posta, firma) → *Karar bekleyen* sekmesi: Mehmet'in satırında "Denetlenmedi".
+4. Detay: solda PDF, sağda **EK-1'i denetle** → 20. madde hatalı + gerekçe → **Hatalı maddeleri nota yaz** → **Düzeltme iste**.
+5. A'da Mehmet: durum **Düzeltme istendi**, komisyon notu görünür. **Yeni sürüm yükle**: `02_gecerli_guncel_surum.pdf`
+   → yeniden **Komisyon incelemesinde**; B'de tekrar **EK-1'i denetle**: hatalı madde kalmaz.
    - Söyle: e-posta/Telegram bildirimi gitti (bkz. Sahne 7).
 
 ### Sahne 3 — Komisyon onayı ve staj bürosu (B)
@@ -148,7 +148,7 @@ A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekr
 
 ### Sahne 8 — Sistem ayarları (B)
 **Ayarlar**: büro e-postası; chatbot kaynakları (yönerge ve SSS metni düzenlenir, chatbot ve giriş sayfası hemen kullanır,
-**Varsayılana dön** ile geri alınır); yaz stajı dönemleri (bütünleme bitişi / güz başlangıcı, ön denetim bu tarihleri kullanır);
+**Varsayılana dön** ile geri alınır); yaz stajı dönemleri (bütünleme bitişi / güz başlangıcı, denetim bu tarihleri kullanır);
 kullanıcılar (yeni komisyon üyesi/danışman ekle, rol değiştir).
 
 ## 4. Yedek planlar

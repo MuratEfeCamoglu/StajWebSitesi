@@ -83,7 +83,7 @@ def test_approval_flow_sends_email_notifications(client):
     hk = login(client, "komisyon@test.com")
     a = approved_app(client, h, hk)
     got = [n for n in notes(client, h) if n["delivery"] != "sistem"]  # "başvuru gönderildi" yalnız sistem içi
-    assert [n["event"] for n in got] == ["ONAYLANDI", "ON_DENETIM_UYGUN"]
+    assert [n["event"] for n in got] == ["ONAYLANDI"]
     assert "doğru olarak onaylanmıştır" in got[0]["body"]
     assert all(n["channel"] == "eposta" and n["delivery"] == "dosya" for n in got)
 
@@ -91,20 +91,19 @@ def test_approval_flow_sends_email_notifications(client):
     client.post("/batches", json={"application_ids": [a["id"]]}, headers=hk)
     assert notes(client, h)[0]["event"] == "BUROYA_GONDERILDI"
 
-    assert len(student_mails()) == before + 3
+    assert len(student_mails()) == before + 2
     assert notes(client, hk) == []  # komisyon kendine bildirim almaz
 
 
-def test_failed_audit_lists_rules(client):
+def test_audit_result_not_notified(client):
     h = register(client)
     a = create_app(client, h)
     upload(client, h, a["id"])
     hk = login(client, "komisyon@test.com")
     fields = asdict(VALID) | {"ogrenci_telefon": None}
-    client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=fields, headers=hk)
-    n = notes(client, h)[0]
-    assert n["event"] == "ON_DENETIM_HATALI"
-    assert "eksiklikler tespit edilmiştir" in n["body"] and "\n• 4. " in n["body"]
+    r = client.post(f"/applications/{a['id']}/audit/manual?yukleme_tarihi=2027-07-01", json=fields, headers=hk)
+    assert r.json()["overall"] == "hatalı"
+    assert [n["event"] for n in notes(client, h)] == ["BASVURU_GONDERILDI"]
 
 
 def test_correction_note_in_message(client):

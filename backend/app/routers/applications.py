@@ -13,7 +13,7 @@ from .. import config, storage
 from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
 from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
-from ..db import engine, get_session
+from ..db import get_session
 from .auth import use_kimlik
 from ..notify import in_app
 from ..defter import defter_info
@@ -38,7 +38,6 @@ from ..schemas import (
     AuditRunOut,
     DocumentOut,
     HistoryOut,
-    ObjectionIn,
     ObjectionOut,
     RuleResultOut,
     StudentInfo,
@@ -87,8 +86,10 @@ def student_info(session: Session, app: Application) -> StudentInfo:
 
 
 def last_run(session: Session, app_id: int) -> AuditRun | None:
-    return session.exec(
-        select(AuditRun).where(AuditRun.application_id == app_id).order_by(AuditRun.id.desc())
+    """Son EK-1 sürümünün son denetimi; öğrenci yeni sürüm yüklediyse eski sonuç geçersizdir."""
+    ek1 = latest_documents(session, app_id).get(DocType.EK1)
+    return ek1 and session.exec(
+        select(AuditRun).where(AuditRun.document_id == ek1.id).order_by(AuditRun.id.desc())
     ).first()
 
 
@@ -119,12 +120,15 @@ def detail(session: Session, app: Application, viewer: User | None = None) -> Ap
     docs = session.exec(
         select(Document).where(Document.application_id == app.id).order_by(Document.uploaded_at)
     ).all()
-    if viewer is not None and viewer.role == Role.OGRENCI:
+    student = viewer is not None and viewer.role == Role.OGRENCI
+    if student:
         docs = [d for d in docs if d.doc_type not in HIDDEN_FROM_STUDENT]
     history = session.exec(
         select(StatusHistory).where(StatusHistory.application_id == app.id).order_by(StatusHistory.id)
     ).all()
-    run = last_run(session, app.id)
+    if student:  # denetim komisyonun aracıdır; öğrenci yalnız komisyonun kararını ve notunu görür
+        history = [h for h in history if "ön denetimi" not in h.note]
+    run = None if student else last_run(session, app.id)
     present = latest_documents(session, app.id)
     objections = session.exec(
         select(Objection).where(Objection.application_id == app.id).order_by(Objection.id)
@@ -136,14 +140,16 @@ def detail(session: Session, app: Application, viewer: User | None = None) -> Ap
         documents=[DocumentOut.model_validate(d, from_attributes=True) for d in docs],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in history],
         son_denetim=run_out(session, run) if run else None,
-        itirazlar=[ObjectionOut.model_validate(o, from_attributes=True) for o in objections],
+        itirazlar=[] if student else [ObjectionOut.model_validate(o, from_attributes=True) for o in objections],
         defter=defter_info(session, app.id),
     )
 
 
 def save_run(session: Session, app: Application, doc: Document, source: str, fields: dict,
              results: list[RuleResult], actor: User) -> AuditRun:
-    """Denetim sonucunu kaydeder ve başvuru durumunu günceller (commit çağırana kalır)."""
+    """Denetim sonucunu kaydeder; başvuru durumunu değiştirmez, kararı komisyon verir (commit çağırana kalır)."""
+    if app.status not in REVIEWABLE:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Yalnız karar bekleyen başvuru denetlenir.")
     run = AuditRun(application_id=app.id, document_id=doc.id, source=source,
                    fields_json=json.dumps(fields, ensure_ascii=False), created_by=actor.id)
     session.add(run)
@@ -151,36 +157,7 @@ def save_run(session: Session, app: Application, doc: Document, source: str, fie
     for r in results:
         session.add(AuditResultRecord(run_id=run.id, rule_no=r.rule_no, title=r.title,
                                       verdict=r.verdict.value, reason=r.reason))
-    failed = [r.rule_no for r in results if r.verdict == Verdict.YANLIS]
-    unsure = [r.rule_no for r in results if r.verdict == Verdict.BELIRSIZ]
-    who = "YZ" if source == "yz" else "Manuel"
-    parts = [f"{who} ön denetimi: " + (f"hatalı maddeler {failed}" if failed else "hatalı madde yok")]
-    if unsure:
-        parts.append(f"komisyon bakmalı {unsure}")
-    new_status = AppStatus.ON_DENETIM_HATALI if failed else AppStatus.ON_DENETIM_UYGUN
-    transition(session, app, new_status, actor, "; ".join(parts) + ".")
     return run
-
-
-def ai_audit_in_background(app_id: int, doc_id: int, actor_id: int, extractor: Extractor) -> None:
-    """Yükleme sonrası YZ denetimi; istekten bağımsız kendi oturumunu açar."""
-    with Session(engine) as session:
-        app = session.get(Application, app_id)
-        doc = session.get(Document, doc_id)
-        actor = session.get(User, actor_id)
-        if latest_documents(session, app_id).get(DocType.EK1) != doc:
-            return  # bu arada yeni sürüm yüklendi; onun görevi çalışacak
-        if app.status not in REVIEWABLE:
-            return  # komisyon bu arada karar verdi
-        try:
-            res = run_ai_audit(storage.read(doc.stored_path), config.audit_date(doc.uploaded_at.date()), extractor)
-        except Exception as e:  # noqa: BLE001 - YZ hatası yüklemeyi bozmamalı
-            msg = str(e) if isinstance(e, ExtractionError) else f"{type(e).__name__}: {e}"
-            transition(session, app, AppStatus.YUKLENDI, actor, f"YZ ön denetimi yapılamadı: {msg}")
-            session.commit()
-            return
-        save_run(session, app, doc, "yz", res.to_json_dict(), res.results, actor)
-        session.commit()
 
 
 def read_upload(file: UploadFile, doc_type: DocType) -> bytes:
@@ -272,12 +249,13 @@ def list_applications(
             hay = f"{s.ad_soyad} {s.ogrenci_no or ''} {s.email} {app.firma_adi}".casefold()
             if needle not in hay:
                 continue
-        run = last_run(session, app.id)
+        run = None if user.role == Role.OGRENCI else last_run(session, app.id)
         rows = session.exec(select(AuditResultRecord).where(AuditResultRecord.run_id == run.id)).all() if run else []
         n_obj = len(session.exec(select(Objection.id).where(Objection.application_id == app.id)).all())
         out.append(ApplicationListItem(
             **ApplicationOut.model_validate(app, from_attributes=True).model_dump(),
             ogrenci=student_info(session, app),
+            denetlendi=run is not None,
             hatali_maddeler=[r.rule_no for r in rows if r.verdict == Verdict.YANLIS.value],
             belirsiz_maddeler=[r.rule_no for r in rows if r.verdict == Verdict.BELIRSIZ.value],
             itiraz_sayisi=n_obj,
@@ -293,12 +271,10 @@ def get_application(app_id: int, user: User = Depends(current_user), session: Se
 @router.post("/{app_id}/documents", response_model=ApplicationDetail, status_code=201)
 def upload_document(
     app_id: int,
-    background: BackgroundTasks,
     doc_type: DocType = Form(...),
     file: UploadFile = File(...),
     user: User = Depends(require_role(Role.OGRENCI)),
     session: Session = Depends(get_session),
-    extractor: Extractor = Depends(get_extractor),
 ):
     app = get_app_for(session, app_id, user)
     if doc_type in OWN_ENDPOINT:
@@ -314,11 +290,9 @@ def upload_document(
         transition(session, app, AppStatus.YUKLENDI, user, f"EK-1 yüklendi (sürüm {doc.version}).")
         if first:
             in_app(session, user.id, "BASVURU_GONDERILDI", "Başvurunuz gönderildi",
-                   f"{app.donem} zorunlu staj başvurunuz alındı; ön denetim ve komisyon incelemesi bekleniyor.",
+                   f"{app.donem} zorunlu staj başvurunuz alındı; belgeleriniz komisyon incelemesinde.",
                    application_id=app.id)
     session.commit()
-    if doc_type == DocType.EK1 and config.ai_auto():
-        run_task(background, ai_audit_in_background, app.id, doc.id, user.id, extractor)
     session.refresh(app)
     return detail(session, app, user)
 
@@ -375,7 +349,7 @@ def ai_audit(
     session: Session = Depends(get_session),
     extractor: Extractor = Depends(get_extractor),
 ):
-    """Son EK-1 üzerinde YZ ön denetimini (yeniden) çalıştırır: 25 maddenin tamamı."""
+    """Komisyon son EK-1'i YZ ile denetler: 25 maddenin tamamı."""
     app = get_app_for(session, app_id, user)
     ek1 = latest_documents(session, app.id).get(DocType.EK1)
     if ek1 is None:
@@ -383,43 +357,10 @@ def ai_audit(
     try:
         res = run_ai_audit(storage.read(ek1.stored_path), yukleme_tarihi or config.audit_date(ek1.uploaded_at.date()), extractor)
     except ExtractionError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"YZ ön denetimi yapılamadı: {e}") from e
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"YZ denetimi yapılamadı: {e}") from e
     run = save_run(session, app, ek1, "yz", res.to_json_dict(), res.results, user)
     session.commit()
     return run_out(session, run)
-
-
-OBJECTABLE_RULES = {19, 20, 22}  # ıslak imza/kaşe maddeleri
-
-
-@router.post("/{app_id}/objections", response_model=ApplicationDetail, status_code=201)
-def object_to_rule(
-    app_id: int,
-    body: ObjectionIn,
-    user: User = Depends(require_role(Role.OGRENCI)),
-    session: Session = Depends(get_session),
-):
-    """"İmzam/kaşem var" itirazı: son denetimde 19, 20 ya da 22. madde yanlış/belirsiz ise."""
-    app = get_app_for(session, app_id, user)
-    if body.rule_no not in OBJECTABLE_RULES:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Yalnız 19, 20 ve 22. maddelere itiraz edilebilir.")
-    run = session.exec(
-        select(AuditRun).where(AuditRun.application_id == app.id).order_by(AuditRun.id.desc())
-    ).first()
-    rec = run and session.exec(
-        select(AuditResultRecord).where(AuditResultRecord.run_id == run.id, AuditResultRecord.rule_no == body.rule_no)
-    ).first()
-    if rec is None or rec.verdict == Verdict.DOGRU.value:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Bu madde son denetimde hatalı değil.")
-    exists = session.exec(select(Objection).where(Objection.run_id == run.id, Objection.rule_no == body.rule_no)).first()
-    if exists:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Bu maddeye zaten itiraz edildi.")
-    session.add(Objection(application_id=app.id, run_id=run.id, rule_no=body.rule_no,
-                          aciklama=body.aciklama.strip(), created_by=user.id))
-    session.add(StatusHistory(application_id=app.id, old_status=app.status, new_status=app.status, actor_id=user.id,
-                              note=f"Öğrenci {body.rule_no}. maddeye itiraz etti (imza/kaşe ıslak)."))
-    session.commit()
-    return detail(session, app, user)
 
 
 # --- Komisyon kararı + okul onay belgesi (Adım 5) ------------------------------

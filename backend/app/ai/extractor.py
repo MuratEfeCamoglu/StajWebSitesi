@@ -10,11 +10,13 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Protocol
 
+from .. import config
 from .pdf import PageImage
 from .schema import EK1Extraction, json_schema
 
@@ -137,8 +139,17 @@ class ClaudeExtractor:
             raise ExtractionError(f"Model çıktısı şemaya uymuyor: {e}") from e
 
 
-# Çalışırken üretilen demo belgelerinin okumaları (sha256 → çıktı); yalnız sahte sağlayıcı kullanır.
-HAZIR_OKUMALAR: dict[str, EK1Extraction] = {}
+def demo_okuma_klasoru() -> Path:
+    return config.STORAGE_DIR / "demo_okuma"
+
+
+def demo_okuma_kaydet(pdf: bytes, okuma: EK1Extraction) -> None:
+    """Çalışırken üretilen demo belgesinin okuması; sahte sağlayıcı komisyon denetleyince kullanır."""
+    sha = hashlib.sha256(pdf).hexdigest()
+    klasor = demo_okuma_klasoru()
+    klasor.mkdir(parents=True, exist_ok=True)
+    (klasor / f"{sha}.extraction.json").write_text(
+        json.dumps({"pdf_sha256": sha, "extraction": okuma.model_dump(mode="json")}, ensure_ascii=False), encoding="utf-8")
 
 
 class FakeExtractor:
@@ -146,25 +157,25 @@ class FakeExtractor:
 
     name = "fake"
 
-    def __init__(self, answers: dict[str, EK1Extraction] | None = None, folder: Path | None = None):
+    def __init__(self, answers: dict[str, EK1Extraction] | None = None, *folders: Path):
         self.answers = dict(answers or {})
-        if folder:
+        for folder in folders:
             for f in folder.glob("*.extraction.json"):
                 meta = json.loads(f.read_text(encoding="utf-8"))
                 self.answers[meta["pdf_sha256"]] = EK1Extraction.model_validate(meta["extraction"])
 
     def extract(self, pages: list[PageImage], pdf_sha256: str) -> EK1Extraction:
-        answer = self.answers.get(pdf_sha256) or HAZIR_OKUMALAR.get(pdf_sha256)
-        if answer is None:
-            raise ExtractionError("Sahte sağlayıcıda bu belge için hazır çıktı yok.")
-        return answer
+        try:
+            return self.answers[pdf_sha256]
+        except KeyError:
+            raise ExtractionError("Sahte sağlayıcıda bu belge için hazır çıktı yok.") from None
 
 
 def get_extractor() -> Extractor:
     provider = os.getenv("STAJ_LLM_PROVIDER", "claude")
     if provider == "fake":
         folder = os.getenv("STAJ_FAKE_DIR")
-        return FakeExtractor(folder=Path(folder) if folder else None)
+        return FakeExtractor(None, demo_okuma_klasoru(), *([Path(folder)] if folder else []))
     if provider == "gemini":
         from .gemini import GeminiExtractor
 

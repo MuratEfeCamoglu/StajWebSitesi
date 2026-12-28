@@ -29,7 +29,7 @@ export interface AuditRun {
 export interface Objection { id: number; run_id: number; rule_no: number; aciklama: string; created_at: string }
 export interface StudentInfo { ad_soyad: string; ogrenci_no: string | null; email: string }
 export interface ApplicationListItem extends Application {
-  ogrenci: StudentInfo; hatali_maddeler: number[]; belirsiz_maddeler: number[]; itiraz_sayisi: number;
+  ogrenci: StudentInfo; denetlendi: boolean; hatali_maddeler: number[]; belirsiz_maddeler: number[]; itiraz_sayisi: number;
 }
 export interface Batch { id: number; recipient: string; delivery: "smtp" | "dosya"; created_at: string; application_ids: number[] }
 export interface ApplicationDetail extends Application {
@@ -179,10 +179,6 @@ export const api = {
     Object.assign(document.createElement("a"), { href: url, download: `${tur === "EK1" ? "EK-1" : "EK-2"}_imzalanacak.pdf` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
-  object: (id: number, rule_no: number, aciklama: string) =>
-    json<ApplicationDetail>(`/applications/${id}/objections`, {
-      method: "POST", body: JSON.stringify({ rule_no, aciklama }),
-    }),
   /** Belgeyi yetkili istekle indirip yeni sekmede açar. */
   openDocument: async (appId: number, docId: number) => openBlob(`/applications/${appId}/documents/${docId}/file`),
   /** Belgeyi gömülü göstermek için nesne URL'si (çağıran revokeObjectURL ile bırakır). */

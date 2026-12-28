@@ -24,7 +24,7 @@ DATABASE_URL = _db_url(os.getenv("STAJ_DATABASE_URL") or os.getenv("DATABASE_URL
 STORAGE_DIR = Path(os.getenv("STAJ_STORAGE_DIR", "/tmp/staj" if ON_VERCEL else BASE_DIR / "storage"))
 # Render gibi kalıcı diski olmayan yerlerde de Blob: BLOB_READ_WRITE_TOKEN verilince açılır.
 USE_BLOB = ON_VERCEL or bool(os.getenv("BLOB_READ_WRITE_TOKEN"))
-# Vercel yanıt dönünce fonksiyonu durdurabilir: YZ denetimi ve defter özeti yanıttan önce tamamlanır.
+# Vercel yanıt dönünce fonksiyonu durdurabilir: defter özeti yanıttan önce tamamlanır.
 INLINE_TASKS = ON_VERCEL
 # Tarayıcı Origin başlığını sondaki "/" olmadan gönderir; panelden yapıştırılan adresteki "/" ve boşluk atılır.
 CORS_ORIGINS = [o.strip().rstrip("/") for o in
@@ -44,11 +44,6 @@ NOTIFY_SYNC = os.getenv("STAJ_NOTIFY_SYNC", "1" if ON_VERCEL else "0") == "1"
 # Vercel istek/yanıt gövdesini 4,5 MB ile sınırlar.
 MAX_UPLOAD_BYTES = int(os.getenv("STAJ_MAX_UPLOAD_MB", "4" if ON_VERCEL else "10")) * 1024 * 1024
 MAX_DEFTER_BYTES = int(os.getenv("STAJ_MAX_DEFTER_MB", "4" if ON_VERCEL else "30")) * 1024 * 1024  # ~20 sayfalık tarama
-
-
-def ai_auto() -> bool:
-    """EK-1 yüklenince YZ ön denetimi arka planda kendiliğinden çalışsın mı? (STAJ_AI_AUTO=0 kapatır)"""
-    return os.getenv("STAJ_AI_AUTO", "1") != "0"
 
 
 def demo_buro() -> bool:

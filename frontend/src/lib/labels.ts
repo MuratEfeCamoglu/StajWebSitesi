@@ -2,9 +2,10 @@ import type { AppStatus, DocType, Verdict } from "./api";
 
 export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   TASLAK: { label: "Taslak", tone: "bg-muted text-foreground ring-input" },
-  YUKLENDI: { label: "Belge yüklendi", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
-  ON_DENETIM_UYGUN: { label: "Ön denetim uygun", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" },
-  ON_DENETIM_HATALI: { label: "Ön denetimde hata", tone: "bg-rose-50 text-rose-800 ring-rose-300" },
+  YUKLENDI: { label: "Komisyon incelemesinde", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
+  // Eski kayıtlar: denetim artık durum değiştirmez.
+  ON_DENETIM_UYGUN: { label: "Komisyon incelemesinde", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
+  ON_DENETIM_HATALI: { label: "Komisyon incelemesinde", tone: "bg-sky-50 text-sky-800 ring-sky-300" },
   DUZELTME_ISTENDI: { label: "Düzeltme istendi", tone: "bg-amber-50 text-amber-900 ring-amber-300" },
   ONAYLANDI: { label: "Komisyon onayladı", tone: "bg-emerald-100 text-emerald-900 ring-emerald-400" },
   BUROYA_GONDERILDI: { label: "Staj bürosunda", tone: "bg-violet-50 text-violet-800 ring-violet-300" },
@@ -40,10 +41,8 @@ export const DOC: Record<DocType, { label: string; hint: string; accept: string 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
   "doğru": { label: "Uygun", tone: "text-emerald-700" },
   "yanlış": { label: "Hatalı", tone: "text-rose-700" },
-  "belirsiz": { label: "Komisyon bakacak", tone: "text-amber-700" },
+  "belirsiz": { label: "Elle bakılacak", tone: "text-amber-700" },
 };
-
-export const OBJECTABLE = new Set([19, 20, 22]);
 
 export function trDate(iso: string): string {
   // Backend UTC döndürür; saat dilimi eki yoksa UTC kabul et.

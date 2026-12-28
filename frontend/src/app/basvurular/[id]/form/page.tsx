@@ -162,7 +162,7 @@ export default function StajFormu() {
           <div className="max-w-prose space-y-5">
           {sonuc.uyarilar.length > 0 && (
             <div className="rounded-lg bg-amber-50 p-4 text-amber-950">
-              <p className="font-medium">Bu haliyle ön denetimde hata çıkar:</p>
+              <p className="font-medium">Tarihleri kontrol edin, komisyon düzeltme isteyebilir:</p>
               <ul className="mt-1 list-disc pl-5">{sonuc.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>
             </div>
           )}

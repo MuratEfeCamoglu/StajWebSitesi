@@ -165,8 +165,8 @@ def test_manual_audit_valid(client):
     assert r.json()["overall"] == "uygun"
     assert len(r.json()["results"]) == 18
 
-    d = client.get(f"/applications/{a['id']}", headers=h).json()
-    assert d["status"] == "ON_DENETIM_UYGUN"
+    d = client.get(f"/applications/{a['id']}", headers=hk).json()
+    assert d["status"] == "YUKLENDI"
     assert d["son_denetim"]["overall"] == "uygun"
 
 
@@ -180,11 +180,8 @@ def test_manual_audit_errors_then_reupload(client):
     wrong = [x["rule_no"] for x in r.json()["results"] if x["verdict"] == "yanlış"]
     assert wrong == [4, 7]
 
-    d = client.get(f"/applications/{a['id']}", headers=h).json()
-    assert d["status"] == "ON_DENETIM_HATALI"
-    assert "[4, 7]" in d["history"][-1]["note"]
-
-    # Öğrenci düzeltilmiş EK-1 yükler → tekrar YUKLENDI
+    # Komisyon düzeltme ister, öğrenci düzeltilmiş EK-1 yükler → tekrar YUKLENDI
+    client.post(f"/applications/{a['id']}/decision", json={"karar": "duzeltme", "aciklama": "Telefon eksik."}, headers=hk)
     assert upload(client, h, a["id"]).json()["status"] == "YUKLENDI"
 
 

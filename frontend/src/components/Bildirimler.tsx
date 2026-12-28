@@ -78,7 +78,7 @@ export function Bildirimler() {
       <div className="max-w-prose lg:col-span-2">
         <h1 className="baslik">Bildirimler</h1>
         <p className="mt-3 text-muted-foreground">
-          Sistem içi bildirim merkezi. Süreçteki her değişiklik (başvuru gönderildi, ön denetim sonucu, komisyon kararı,
+          Sistem içi bildirim merkezi. Süreçteki her değişiklik (başvuru gönderildi, komisyon kararı,
           büroya gönderim, okul onayı, defter, tamamlanma, chatbot yanıtı) burada listelenir ve seçtiğiniz kanaldan da gönderilir.
         </p>
       </div>

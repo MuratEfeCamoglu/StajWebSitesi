@@ -8,7 +8,7 @@ const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], varia
 
 export const metadata: Metadata = {
   title: "Staj Otomasyonu",
-  description: "Dijital staj başvuru ve ön denetim (ders projesi, sahte veri)",
+  description: "Dijital staj başvuru ve takip (ders projesi, sahte veri)",
 };
 
 /** iPhone çentiği: sabit sohbet düğmesi güvenli alana göre yerleşir. */

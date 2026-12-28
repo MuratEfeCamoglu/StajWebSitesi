@@ -18,11 +18,11 @@ from pathlib import Path
 
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session as OrmSession
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from . import config
 from .models import AppStatus as S
-from .models import (Application, AuditResultRecord, AuditRun, Channel, Notification, NotifyPref, User, now)
+from .models import (Application, Channel, Notification, NotifyPref, User, now)
 from .office import MailError, send_mail
 
 CHAT_ID_RE = re.compile(r"^-?\d{3,20}$")
@@ -33,28 +33,10 @@ class TelegramError(Exception):
     pass
 
 
-def _failed_rules(session: Session, app_id: int) -> str:
-    run = session.exec(select(AuditRun).where(AuditRun.application_id == app_id)
-                       .order_by(AuditRun.id.desc())).first()
-    if run is None:
-        return ""
-    rows = session.exec(select(AuditResultRecord).where(AuditResultRecord.run_id == run.id,
-                                                        AuditResultRecord.verdict == "yanlış")
-                        .order_by(AuditResultRecord.rule_no)).all()
-    return "".join(f"\n• {r.rule_no}. {r.title}\n  {r.reason}" for r in rows)
-
-
 def render(session: Session, app: Application, new: S, note: str) -> tuple[str, str] | None:
     """Duruma göre (konu, metin); bildirilmeyecek durumlarda None. Metinler proje raporu §4'ten."""
     head = f"{app.donem} zorunlu staj başvurunuz"
     match new:
-        case S.ON_DENETIM_UYGUN:
-            return ("Ön denetim tamamlandı",
-                    f"{head}: ön denetimde hata bulunmadı. Komisyon onayı bekleniyor.")
-        case S.ON_DENETIM_HATALI:
-            return ("Eksiklikler tespit edildi",
-                    f"{head}: eksiklikler tespit edilmiştir. İlgili evrakı düzeltip tekrar yükleyiniz."
-                    + (f"\n\nHatalı maddeler:{rules}" if (rules := _failed_rules(session, app.id)) else ""))
         case S.DUZELTME_ISTENDI:
             reason = note.removeprefix("Komisyon düzeltme istedi: ")
             return ("Komisyon düzeltme istedi",
@@ -95,7 +77,7 @@ def pref_for(session: Session, user_id: int) -> NotifyPref:
 
 def queue(session: Session, app: Application, new: S, actor: User, note: str) -> None:
     """transition() çağırır. Yalnız şablonu olan durumlar bildirilir; öğrencinin kendi işlemi
-    (belge yükleme → YUKLENDI) şablonsuzdur. YZ denetimi öğrenci adına çalışsa da sonucu bildirilir."""
+    (belge yükleme → YUKLENDI) şablonsuzdur."""
     msg = render(session, app, new, note)
     if msg is not None:
         queue_user(session, app.student_id, new.value, *msg, application_id=app.id)

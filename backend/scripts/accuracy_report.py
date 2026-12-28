@@ -33,7 +33,7 @@ def main() -> int:
 
     meta = json.loads((args.folder / "labels.json").read_text(encoding="utf-8"))
     upload = date.fromisoformat(meta["yukleme_tarihi"])
-    extractor = {"fake": lambda: FakeExtractor(folder=args.folder), "claude": ClaudeExtractor,
+    extractor = {"fake": lambda: FakeExtractor(None, args.folder), "claude": ClaudeExtractor,
                  "gemini": GeminiExtractor}[args.provider]()
 
     stats: dict[int, dict[str, int]] = defaultdict(lambda: {"dogru": 0, "hata": 0, "belirsiz": 0})

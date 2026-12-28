@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
@@ -12,9 +12,9 @@ from .. import config, storage
 from ..audit.validators import is_valid_email
 from ..auth import require_role
 from ..db import get_session
-from ..models import AppStatus, Application, Batch, BatchItem, DocType, Role, Setting, User, now
+from ..models import AppStatus, Application, Batch, BatchItem, DocType, FormTaslak, Role, Setting, User, now
 from ..office import XLSX_MIME, MailError, Row, build_demo_approval, build_excel, send_mail
-from ..schemas import BatchIn, BatchOut, SettingsIn, SettingsOut
+from ..schemas import BatchIn, BatchOut, FormVerisi, SettingsIn, SettingsOut
 from ..workflow import transition
 from .applications import last_run, run_fields, save_document
 
@@ -54,16 +54,23 @@ def batch_out(session: Session, b: Batch) -> BatchOut:
 
 
 def excel_row(session: Session, app: Application) -> Row:
+    """Denetimde EK-1'den okunanlar; denetim yapılmadıysa başvurudaki bilgiler (TC yalnız EK-1'den gelir)."""
     student = session.get(User, app.student_id)
     f = run_fields(last_run(session, app.id))
+    taslak = session.get(FormTaslak, app.id)
+    gun = str(FormVerisi.model_validate_json(taslak.data_json).staj_gun_sayisi) if taslak else ""
+
+    def tarih(d: date | None) -> str:
+        return f"{d:%d.%m.%Y}" if d else ""
 
     def v(key: str) -> str:
         return (f.get(key) or "").strip()
 
     return Row(
         ogrenci_no=student.ogrenci_no or v("ogrenci_no"), ad_soyad=student.ad_soyad, tc_kimlik=v("tc_kimlik"),
-        donem=app.donem, ucretli=app.ucretli, firma=v("firma_adi"), baslama=v("baslama_tarihi"),
-        bitis=v("bitis_tarihi"), gun=v("staj_gun_sayisi"), eposta=student.email,
+        donem=app.donem, ucretli=app.ucretli, firma=v("firma_adi") or app.firma_adi,
+        baslama=v("baslama_tarihi") or tarih(app.baslama_tarihi), bitis=v("bitis_tarihi") or tarih(app.bitis_tarihi),
+        gun=v("staj_gun_sayisi") or gun, eposta=student.email,
     )
 
 
