@@ -15,8 +15,10 @@ from typing import Protocol
 
 import pymupdf
 
-from .extractor import EFFORT, MODEL, ExtractionError
+from .extractor import MODEL, ExtractionError
 from .schema import Strict, _inline_refs
+
+EFFORT = os.getenv("STAJ_DEFTER_EFFORT", "low")  # özet yol göstericidir, kararı komisyon verir: hız öncelikli
 
 
 class SayfaNotu(Strict):

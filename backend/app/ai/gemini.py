@@ -142,7 +142,7 @@ class GeminiExtractor:
 class GeminiDefterSummarizer:
     name = "gemini"
 
-    def __init__(self, model: str = MODEL, effort: str = EFFORT):
+    def __init__(self, model: str = MODEL, effort: str = defter.EFFORT):
         self.model = model
         self.effort = effort
 

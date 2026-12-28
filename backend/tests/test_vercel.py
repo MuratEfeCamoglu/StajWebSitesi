@@ -39,6 +39,7 @@ class FakeBlob:
 @pytest.fixture()
 def blob(monkeypatch):
     fake = FakeBlob()
+    storage._cache.clear()
     monkeypatch.setattr(storage, "blob", fake)
     monkeypatch.setattr(config, "USE_BLOB", True)
     monkeypatch.setattr(config, "INLINE_TASKS", True)
@@ -64,6 +65,21 @@ def test_blob_upload_audit_and_download(client, blob):
     assert "ek1%20%C5%9Firket.pdf" in f.headers["content-disposition"]
     assert client.get(url).status_code == 401
     assert client.get(url, headers=register(client, "baska@test.com", "202313709046")).status_code in (403, 404)
+
+
+def test_blob_reads_are_cached_within_limit(blob, monkeypatch):
+    monkeypatch.setattr(storage, "CACHE_BYTES", 10)
+    a = storage.save("a.pdf", b"a" * 6, "application/pdf")
+    indirilen = []
+    get = blob.get_blob
+    monkeypatch.setattr(blob, "get_blob", lambda ref, *, access: indirilen.append(ref) or get(ref, access=access))
+    assert storage.read(a) == b"a" * 6 and indirilen == []
+    b = storage.save("b.pdf", b"b" * 6, "application/pdf")  # sınır aşıldı: a atılır
+    assert storage.read(b) == b"b" * 6 and indirilen == []
+    assert storage.read(a) == storage.read(a) == b"a" * 6 and indirilen == [a]
+    storage.delete(a)
+    with pytest.raises(KeyError):  # silinen dosya bellekte kalmaz
+        storage.read(a)
 
 
 def test_batch_excel_goes_to_blob_and_is_removed_on_mail_error(blob):

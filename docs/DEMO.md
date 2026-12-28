@@ -118,7 +118,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
    - Söyle: yalnız 2 sayfa yüklendi; sistem defterin yerine yerleştirip yeni sürüm üretti.
 
 ### Sahne 5 — Final ve danışman (B)
-1. Ayşe detayı → defter temiz → **Defteri kabul et** → durum **Defter kabul edildi** (öğrenci artık defteri değiştiremez).
+1. Ayşe detayı → defter temiz → **Defteri elle onayla** → durum **Defter kabul edildi** (öğrenci artık defteri değiştiremez).
 2. **Sicil fişi yükle**: `sicil_fisi.pdf` (öğrenci bu belgeyi görmez).
 3. **Final onay ve aktar** → durum **Tamamlandı**.
    - Alternatif (toplu): **Başvurular** → *Tamamlanmaya hazır* → kutuları seç → **Seçilenleri onayla ve aktar**;

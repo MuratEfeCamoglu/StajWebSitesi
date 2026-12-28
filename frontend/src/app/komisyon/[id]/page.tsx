@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,19 +76,28 @@ function DocViewer({ app }: { app: ApplicationDetail }) {
   const types = (["EK1", "EK2", "EXCEL", "ONAY_BELGESI", "DEFTER", "SICIL_FISI"] as DocType[]).filter((t) => latest[t]);
   const [type, setType] = useState<DocType | null>(latest.DEFTER ? "DEFTER" : types[0] ?? null);
   const doc = type ? latest[type] : undefined;
-  const [url, setUrl] = useState<string | null>(null);
+  // Bir kez indirilen belge ekran açık kaldıkça saklanır: sekme değişince ya da başvuru yenilenince baştan inmez.
+  const [urls, setUrls] = useState<Record<number, string>>({});
+  const made = useRef<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const isPdf = doc && doc.doc_type !== "EXCEL";
+  const pdfId = isPdf ? doc.id : null;
+  const url = pdfId === null ? undefined : urls[pdfId];
 
   useEffect(() => {
-    if (!doc || !isPdf) return;
+    if (pdfId === null || url) return;
     let alive = true;
-    let made: string | null = null;
-    api.documentUrl(app.id, doc.id)
-      .then((u) => { made = u; if (alive) setUrl(u); else URL.revokeObjectURL(u); })
+    api.documentUrl(app.id, pdfId)
+      .then((u) => {
+        if (!alive) return URL.revokeObjectURL(u);
+        made.current.push(u);
+        setErr(null);
+        setUrls((x) => ({ ...x, [pdfId]: u }));
+      })
       .catch((e) => alive && setErr(e.message));
-    return () => { alive = false; if (made) URL.revokeObjectURL(made); setUrl(null); };
-  }, [app.id, doc, isPdf]);
+    return () => { alive = false; };
+  }, [app.id, pdfId, url]);
+  useEffect(() => () => { made.current.forEach((u) => URL.revokeObjectURL(u)); made.current = []; }, []);
 
   if (!doc) {
     return <div className="text-muted-foreground">Belge yüklenmemiş.</div>;
@@ -113,7 +122,7 @@ function DocViewer({ app }: { app: ApplicationDetail }) {
       ) : (
         <div className="py-6 text-muted-foreground">
           Excel önizlenemiyor.{" "}
-          <button className="underline" onClick={() => api.openDocument(app.id, doc.id).catch((e) => setErr(e.message))}>İndir</button>
+          <button className="underline" onClick={() => api.downloadDocument(app.id, doc.id, doc.original_name).catch((e) => setErr(e.message))}>İndir</button>
         </div>
       )}
     </section>
@@ -128,6 +137,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ozetleniyor, setOzetleniyor] = useState(false);
   const reviewing = app.status === "DEFTER_YUKLENDI";
   const accepted = app.status === "DEFTER_KABUL_EDILDI";
   const done = app.status === "TAMAMLANDI";
@@ -146,6 +156,27 @@ function DefterPanel({ app, onDone, onReload, onError }: {
       setBusy(false);
     }
   }
+
+  // Özet kararı bekletmez: kendi durumu var, çıkarken defter onaylanabilir ya da sayfa reddedilebilir.
+  async function ozetle() {
+    setOzetleniyor(true);
+    try {
+      await api.rerunDefterSummary(app.id);
+      onReload();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setOzetleniyor(false);
+    }
+  }
+
+  const ozetBekleniyor = !!d && !d.ozet;
+  useEffect(() => {
+    if (!ozetBekleniyor) return;
+    let kalan = 36;  // 3 dakika; sonra "Özeti çıkar" düğmesi yeter
+    const t = setInterval(() => { if (kalan-- > 0) onReload(); else clearInterval(t); }, 5000);
+    return () => clearInterval(t);
+  }, [ozetBekleniyor, onReload]);
 
   async function uploadSicil(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -182,17 +213,29 @@ function DefterPanel({ app, onDone, onReload, onError }: {
               Öğrenciden {d.acik_talep.sayfalar.join(", ")}. sayfalar bekleniyor: &quot;{d.acik_talep.aciklama}&quot;
             </p>
           )}
+          {reviewing && (
+            <div>
+              <Button disabled={busy || picked.size > 0}
+                      onClick={() => confirm("Defter kabul edilecek; öğrenci artık defteri değiştiremez. Onaylıyor musunuz?")
+                        && run(() => api.acceptDefter(app.id))}>
+                Defteri elle onayla
+              </Button>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {picked.size > 0 ? "Onaylamak için sayfa işaretlerini kaldırın." : "Defteri kendiniz inceleyip onaylayabilirsiniz; YZ özetini beklemeniz gerekmez."}
+              </p>
+            </div>
+          )}
           <div className="text-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium">YZ özeti</p>
               {!done && (
-                <Button variant="outline" disabled={busy} onClick={() => run(() => api.rerunDefterSummary(app.id))}>
-                  {busy ? "Çalışıyor…" : ozet ? "Özeti yenile" : "Özeti çıkar"}
+                <Button variant="outline" disabled={busy || ozetleniyor} onClick={ozetle}>
+                  {ozetleniyor ? "Çalışıyor…" : ozet ? "Özeti yenile" : "Özeti çıkar"}
                 </Button>
               )}
             </div>
             {!ozet ? (
-              <p className="mt-1 text-muted-foreground">Özet hazırlanıyor… Birkaç saniye sonra sayfayı yenileyin.</p>
+              <p className="mt-1 text-muted-foreground">Özet arka planda hazırlanıyor; bitince burada görünür.</p>
             ) : ozet.error ? (
               <p className="mt-1 text-rose-700">Özet çıkarılamadı: {ozet.error}</p>
             ) : (
@@ -251,16 +294,6 @@ function DefterPanel({ app, onDone, onReload, onError }: {
         )}
       </div>
 
-      {reviewing && (
-        <div>
-          <Button disabled={busy || !d || picked.size > 0}
-                  onClick={() => confirm("Defter kabul edilecek; öğrenci artık defteri değiştiremez. Onaylıyor musunuz?")
-                    && run(() => api.acceptDefter(app.id))}>
-            Defteri kabul et
-          </Button>
-          <p className="mt-1 text-xs text-muted-foreground">Final onay, defter kabul edildikten sonra açılır.</p>
-        </div>
-      )}
       {accepted && (
         <div>
           <p className="mb-2 text-sm text-emerald-800">Defter kabul edildi.</p>

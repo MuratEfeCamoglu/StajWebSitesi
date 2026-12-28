@@ -180,10 +180,13 @@ export const api = {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
   /** Belgeyi yetkili istekle indirip yeni sekmede açar. */
-  openDocument: async (appId: number, docId: number) => openBlob(`/applications/${appId}/documents/${docId}/file`),
-  /** Belgeyi gömülü göstermek için nesne URL'si (çağıran revokeObjectURL ile bırakır). */
+  /** PDF'i gömülü göstermek için nesne URL'si (çağıran revokeObjectURL ile bırakır). Tür, yükleyenin bildirdiğine bırakılmaz. */
   documentUrl: async (appId: number, docId: number) =>
-    URL.createObjectURL(await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob()),
+    URL.createObjectURL(new Blob([await (await raw(`/applications/${appId}/documents/${docId}/file`)).arrayBuffer()],
+                                 { type: "application/pdf" })),
+  /** Tarayıcıda gösterilemeyen belge (Excel): dosya olarak indirir. */
+  downloadDocument: async (appId: number, docId: number, ad: string) =>
+    saveBlob(await (await raw(`/applications/${appId}/documents/${docId}/file`)).blob(), ad),
 
   // --- Komisyon (Adım 5) ---
   decide: (id: number, karar: "onay" | "duzeltme", aciklama: string) =>
@@ -201,11 +204,7 @@ export const api = {
   createBatch: (application_ids: number[]) =>
     json<Batch>("/batches", { method: "POST", body: JSON.stringify({ application_ids }) }),
   downloadBatch: async (id: number) => {
-    const blob = await (await raw(`/batches/${id}/file`)).blob();
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: `gonderim-${id}.xlsx` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveBlob(await (await raw(`/batches/${id}/file`)).blob(), `gonderim-${id}.xlsx`);
   },
 
   // --- Bildirimler (Adım 6) ---
@@ -239,10 +238,7 @@ export const api = {
   transfers: (donem?: string) => json<Transfer[]>(`/transfers${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`),
   downloadTransfers: async (donem?: string) => {
     const blob = await (await raw(`/transfers.xlsx${donem ? `?donem=${encodeURIComponent(donem)}` : ""}`)).blob();
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: `tamamlanan-stajlar${donem ? `-${donem}` : ""}.xlsx` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveBlob(blob, `tamamlanan-stajlar${donem ? `-${donem}` : ""}.xlsx`);
   },
 
   // --- Chatbot (Adım 8) ---
@@ -280,11 +276,10 @@ function fileForm(file: File): FormData {
   return fd;
 }
 
-async function openBlob(path: string) {
-  const blob = await (await raw(path)).blob();
+function saveBlob(blob: Blob, ad: string) {
   const url = URL.createObjectURL(blob);
-  window.open(url, "_blank", "noopener");
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  Object.assign(document.createElement("a"), { href: url, download: ad }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function homeFor(role: Role): string {

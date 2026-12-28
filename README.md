@@ -68,14 +68,14 @@ Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izl
 2. **Staj defteri** → **Defteri yükle** → `defter_sorunlu.pdf`.
 
 ### 6. Komisyon: defterde sayfa reddet
-1. Başvuruyu yenile, **YZ özeti** gelene kadar bekle. Beklenen dikkat notları: 3. sayfa boş, 5. sayfa 4.'nün tekrarı.
+1. Başvuruyu yenile; **YZ özeti** arka planda çıkar, bitince kendiliğinden görünür. Beklenen dikkat notları: 3. sayfa boş, 5. sayfa 4.'nün tekrarı.
 2. 3. ve 5. sayfayı işaretle, not yaz → **Seçili sayfaları reddet (2)**.
 
 ### 7. Öğrenci: yalnız reddedilen sayfaları yükle
 Sayfayı yenile → **Düzeltilmiş 2 sayfayı yükle** → `defter_duzeltme.pdf`.
 
 ### 8. Komisyon: stajı tamamla
-1. Başvuruyu yenile → **Defteri kabul et**.
+1. Başvuruyu yenile → **Defteri elle onayla** (YZ özetini beklemek gerekmez).
 2. **Sicil fişi yükle (PDF)** → `sicil_fisi.pdf`.
 3. **Final onay ve aktar** → durum **Tamamlandı**.
 
@@ -159,6 +159,7 @@ cd backend && uv run python scripts/accuracy_report.py data/fake_ek1 --provider 
 | `GEMINI_API_KEY` | – | `gemini` için Google AI Studio anahtarı |
 | `STAJ_FAKE_DIR` | — | sahte sağlayıcının `*.extraction.json` klasörü |
 | `STAJ_LLM_MODEL` / `STAJ_LLM_EFFORT` | `claude-opus-5-5` (Gemini: `gemini-helium`) / `high` | model ve düşünme düzeyi |
+| `STAJ_DEFTER_EFFORT` | `low` | defter özetinin düşünme düzeyi (yükseltmek özeti yavaşlatır) |
 
 Model reddederse istek sunucu tarafında yedek modele yönlendirilir (server-side fallback açık).
 Islak imza/kaşe maddelerinde (19, 20, 22) model ile PDF incelemesi çelişirse karar `belirsiz` olur, komisyon bakar.
@@ -247,7 +248,7 @@ Okul onayından sonra akış:
    not yazar → **Seçili sayfaları reddet** (`POST …/defter/revision`). Öğrenciye "3, 5. sayfaları kabul edilmedi…" bildirimi gider.
 3. **Öğrenci** yalnız o sayfaları (aynı sayıda, aynı sırayla tek PDF) yükler (`POST …/defter/pages`);
    sistem bunları defterdeki yerlerine koyup yeni sürüm üretir ve özeti yeniler.
-4. **Komisyon** defteri kabul eder (`POST …/defter/accept`, durum `DEFTER_KABUL_EDILDI`; öğrenci artık defteri değiştiremez),
+4. **Komisyon** defteri **Defteri elle onayla** ile kabul eder; YZ özeti beklenmez (`POST …/defter/accept`, durum `DEFTER_KABUL_EDILDI`; öğrenci artık defteri değiştiremez),
    mühürlü zarftan çıkan sicil fişinin taramasını arşive ekler (`POST …/sicil-fisi`; öğrenci bu belgeyi görmez)
    → **Final onay ve aktar** (`POST …/complete`; toplu: `POST /transfers/batch`, her başvuru ayrı değerlendirilir). Öğrenciye "Staj süreciniz staj komisyonu tarafından tamamlanmıştır,
    danışmanınızın not girişi beklenmektedir" bildirimi gider.

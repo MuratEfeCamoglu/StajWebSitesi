@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { BelgeAc } from "@/components/BelgeAc";
 import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost, useUser } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -126,9 +127,9 @@ function StageNote({ app }: { app: ApplicationDetail }) {
           <p className="font-medium">Okul onay belgeniz hazır</p>
           <p className="mt-1">Belgeyi firmanıza gösterin. İşe başlamadan e-Devlet&apos;ten sigorta (SGK) girişinizin yapıldığını kontrol edin.</p>
           {approval && (
-            <Button className="mt-3" onClick={() => api.openDocument(app.id, approval.id)}>
+            <BelgeAc className="mt-3" appId={app.id} docId={approval.id} ad={approval.original_name} baslik="Okul onay belgesi">
               Onay belgesini aç (sürüm {approval.version})
-            </Button>
+            </BelgeAc>
           )}
         </div>
       );
@@ -194,9 +195,7 @@ function DefterSection({ app, onDone, onError }: {
         </div>
         <div className="flex flex-wrap gap-2">
           {d && (
-            <Button variant="outline" onClick={() => api.openDocument(app.id, d.document_id).catch((e) => onError(e.message))}>
-              Aç
-            </Button>
+            <BelgeAc variant="outline" appId={app.id} docId={d.document_id} ad="staj-defteri.pdf" baslik={DOC.DEFTER.label}>Aç</BelgeAc>
           )}
           {canFull && (
             <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
@@ -292,11 +291,13 @@ function DocSlot({ app, type, editable, onDone, onError }: {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {doc && (
-          <Button variant="outline" onClick={() => api.openDocument(app.id, doc.id).catch((e) => onError(e.message))}>
-            Aç
+        {doc && (type === "EXCEL" ? (
+          <Button variant="outline" onClick={() => api.downloadDocument(app.id, doc.id, doc.original_name).catch((e) => onError(e.message))}>
+            İndir
           </Button>
-        )}
+        ) : (
+          <BelgeAc variant="outline" appId={app.id} docId={doc.id} ad={doc.original_name} baslik={meta.label}>Aç</BelgeAc>
+        ))}
         {editable && (
           <label className={`${btnGhost} cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
             {busy ? "Yükleniyor…" : doc ? "Yeni sürüm yükle" : "Yükle"}

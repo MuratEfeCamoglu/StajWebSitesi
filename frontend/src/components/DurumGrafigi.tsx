@@ -7,7 +7,12 @@ import { STATUS } from "@/lib/labels";
 
 /** Başvuruların durumlara dağılımı, süreç sırasıyla. Ekran okuyucu için aynı veri liste olarak da var. */
 export function DurumGrafigi({ durumlar }: { durumlar: Record<AppStatus, number> }) {
-  const data = (Object.keys(STATUS) as AppStatus[]).map((s) => ({ ad: STATUS[s].label, sayi: durumlar[s] ?? 0 }));
+  // Aynı adı taşıyan durumlar (eski ön denetim kayıtları) tek çubukta toplanır.
+  const toplam = new Map<string, number>();
+  for (const s of Object.keys(STATUS) as AppStatus[]) {
+    toplam.set(STATUS[s].label, (toplam.get(STATUS[s].label) ?? 0) + (durumlar[s] ?? 0));
+  }
+  const data = [...toplam].map(([ad, sayi]) => ({ ad, sayi }));
 
   return (
     <>

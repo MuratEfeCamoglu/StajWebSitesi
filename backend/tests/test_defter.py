@@ -214,6 +214,17 @@ def test_summary_rerun_and_error_recorded(client, users, monkeypatch):
     assert r.json()["ozet"]["error"] is None and len(r.json()["ozet"]["sayfalar"]) == 6
 
 
+def test_accept_does_not_wait_for_summary(client, users, monkeypatch):
+    """Komisyon YZ özeti hiç çıkmamışken de defteri elle onaylar."""
+    h, hk = users
+    a = school_approved(client, h, hk)
+    monkeypatch.setattr("app.routers.defter.summarize_in_background", lambda *_: None)
+    client.post(f"/applications/{a['id']}/defter", files=pdf_file(TEMIZ), headers=h)
+    assert client.get(f"/applications/{a['id']}", headers=hk).json()["defter"]["ozet"] is None
+    r = client.post(f"/applications/{a['id']}/defter/accept", headers=hk)
+    assert r.status_code == 200 and r.json()["status"] == "DEFTER_KABUL_EDILDI"
+
+
 def test_replace_pages_keeps_order():
     merged = replace_pages(SORUNLU, [3, 5], DUZELTME)
     texts = page_texts(merged)
