@@ -1,5 +1,6 @@
 """Demo öğrenci: dolu form + tek istekle hazır belgeler."""
 
+import pymupdf
 import pytest
 from sqlmodel import Session
 
@@ -60,9 +61,25 @@ def test_demo_documents_to_logbook(client, h, ucretli, turler):
     r = demo_belge(client, h, a["id"])
     assert r.status_code == 201 and r.json()["status"] == "DEFTER_YUKLENDI"
 
+    url = f"/applications/{a['id']}/demo-belgeler/sicil-fisi"
+    assert client.post(url, headers=h).status_code == 403  # fişi komisyon ekler
+    r = client.post(url, headers=k)
+    assert r.status_code == 201, r.text
+    fis = next(d for d in r.json()["documents"] if d["doc_type"] == "SICIL_FISI")
+    data = client.get(f"/applications/{a['id']}/documents/{fis['id']}/file", headers=k).content
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        text = doc[0].get_text()
+    for beklenen in ("Demo Öğrenci", "202313709001", "Örnek Yazılım Teknolojileri A.Ş.", "02.08.2027"):
+        assert beklenen in text
+    client.post(f"/applications/{a['id']}/defter/accept", headers=k)
+    assert client.post(f"/applications/{a['id']}/complete", headers=k).json()["status"] == "TAMAMLANDI"
+    assert client.post(url, headers=k).status_code == 409
+
 
 def test_only_demo_student(client):
     h = register(client)
     a = create_app(client, h)
     assert demo_belge(client, h, a["id"]).status_code == 403
+    k = login(client, "komisyon@test.com")
+    assert client.post(f"/applications/{a['id']}/demo-belgeler/sicil-fisi", headers=k).status_code == 403
     assert "telefon" not in client.get(f"/applications/{a['id']}/form", headers=h).json()["veri"]

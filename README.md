@@ -36,6 +36,7 @@ Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle
 2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip komisyona gider.
 3. Komisyon başvuruda **EK-1'i denetle** → **Onayla** → büroya gönder.
 4. Öğrenci aynı sayfada **Hazır defteri ekle**.
+5. Komisyon başvuruda **Hazır sicil fişini ekle** → **Defteri elle onayla** → **Final onay ve aktar**.
 
 Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izle.
 

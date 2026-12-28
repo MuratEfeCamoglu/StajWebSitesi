@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type ApplicationDetail, type DocType, type DocumentInfo, type RuleResult } from "@/lib/api";
+import { demoBasvuru } from "@/lib/demo";
 import { DEFTER_STAGE, DOC, REVIEWABLE, STATUS, VERDICT, trDate, trDay } from "@/lib/labels";
 
 export default function KomisyonDetay() {
@@ -293,6 +294,12 @@ function DefterPanel({ app, onDone, onReload, onError }: {
           </label>
         )}
       </div>
+      {!done && !sicil && demoBasvuru(app.ogrenci.email) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-secondary px-5 py-4">
+          <p className="min-w-0 flex-1 basis-48 text-sm">Demo öğrenci: dosya seçmeden, sahte verilerle hazır fişi kullanabilirsiniz.</p>
+          <Button variant="outline" disabled={busy} onClick={() => run(() => api.demoSicilFisi(app.id))}>Hazır sicil fişini ekle</Button>
+        </div>
+      )}
 
       {accepted && (
         <div>

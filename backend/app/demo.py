@@ -1,4 +1,4 @@
-"""Demo öğrenci: hazır form bilgileri ve temsilî imzalı/kaşeli EK-1, EK-2 (gerçek kişi ya da firma yok).
+"""Demo öğrenci: hazır form bilgileri ve temsilî imzalı/kaşeli EK-1, EK-2, sicil fişi (gerçek kişi ya da firma yok).
 
 Belgeler öğrencinin kayıtlı formundan üretilir; formda ne yazıyorsa belgede de o görünür.
 """
@@ -130,4 +130,50 @@ def imzali_ek2(f: FormVerisi, user: User) -> bytes:
         for kase, imza in ((_R(490, 345, 534, 389), _R(310, 361, 395, 389)), (_R(490, 737, 532, 779), _R(300, 750, 380, 776))):
             _kase(page, kase, f.firma_adi)
             _imza(page, imza, 3)
+        return doc.tobytes(garbage=3, deflate=True)
+
+
+def sicil_fisi(f: FormVerisi, user: User) -> bytes:
+    """Doldurulmuş sicil fişi: data/kaynak/staj_sicil_fisi.docx'teki alanlar, amirin notları ve imzası."""
+    sayfa = pymupdf.open()
+    sayfa.new_page(width=595, height=842)
+    doc, page = _ac(sayfa.tobytes())
+    sayfa.close()
+    font = pymupdf.Font(formlar.FONT)
+    sol, sag, orta = 60, 535, 300
+
+    def yaz(x0: float, y: float, x1: float, metin: str, ortala: bool = False) -> None:
+        formlar._write(page, font, _R(x0, y, x1, y + 20), metin, ortala, max_size=11)
+
+    def tablo(y: float, satirlar: list[tuple[str, str]], bolme: float) -> float:
+        for ad, deger in satirlar:
+            page.draw_rect(_R(sol, y, sag, y + 24), width=0.6)
+            page.draw_line((bolme, y), (bolme, y + 24), width=0.6)
+            yaz(sol + 6, y + 2, bolme - 4, ad)
+            yaz(bolme + 6, y + 2, sag - 6, deger)
+            y += 24
+        return y
+
+    with doc:
+        for i, metin in enumerate(["-GİZLİ-", "T.C. BALIKESİR ÜNİVERSİTESİ", "MÜHENDİSLİK FAKÜLTESİ",
+                                   "BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ", "STAJ SİCİL FİŞİ"]):
+            yaz(sol, 40 + 20 * i, sag, metin, True)
+        yaz(sol, 156, sag, "ÖĞRENCİNİN")
+        y = tablo(178, [
+            ("Adı-Soyadı", user.ad_soyad), ("Öğrenci No", user.ogrenci_no or ""), ("İşletme Adı", f.firma_adi),
+            ("Staj Konusu", f.staj_turu), ("Çalıştığı Kısımlar", f.faaliyet_alani),
+            ("Staj Tarihleri", f"{formlar._t(f.baslama_tarihi)} - {formlar._t(f.bitis_tarihi)}"),
+        ], 200)
+        yaz(sol, y + 18, sag, "AMİRİN DEĞERLENDİRMESİ")
+        yaz(sol, y + 36, sag, "A (Pekiyi - 4)   B (İyi - 3)   C (Orta - 2)   D (Başarısız - 1)")
+        y = tablo(y + 60, [
+            ("Devam Durumu", "A"), ("Sorumluluk Duygusu", "A"), ("İşi Vaktinde ve Tam Yapma", "B"),
+            ("Grup Çalışmasına Yatkınlık", "A"), ("Kendisini Geliştirme İsteği", "A"),
+        ], orta)
+        yaz(sol, y + 18, sag, "AMİRİN")
+        y = tablo(y + 40, [("Adı-Soyadı", f.yetkili_ad_soyad), ("Unvanı", f.yetkili_unvan)], 200)
+        yaz(sol, y + 14, 200, "Kaşe ve İmza")
+        _kase(page, _R(230, y + 12, 300, y + 82), f.firma_adi)
+        _imza(page, _R(320, y + 25, 430, y + 65), 3)
+        doc.subset_fonts()
         return doc.tobytes(garbage=3, deflate=True)
