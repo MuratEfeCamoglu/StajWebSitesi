@@ -120,20 +120,20 @@ export default function StajFormu() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="bolumler">
       <div>
         {geri}
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Staj formlarını doldur</h1>
-        <p className="mt-2 text-muted-foreground">
+        <h1 className="mt-2 baslik">Staj formlarını doldur</h1>
+        <p className="mt-3 max-w-prose text-lg text-muted-foreground">
           {app.ucretli
             ? "Bilgileri bir kez girin; EK-1, EK-2 ve Excel tablosu birlikte hazırlanır. Excel başvurunuza kendiliğinden eklenir, PDF'leri imza ve kaşe için indirirsiniz."
             : "Bilgileri girin, dolu EK-1'i indirin. Size yalnız imza ve kaşe kalır."}
         </p>
       </div>
 
-      <form onSubmit={kaydet} onChange={() => setSonuc(null)} className="space-y-4">
+      <form onSubmit={kaydet} onChange={() => setSonuc(null)} className="bolumler">
         <Bolum baslik="Öğrenci" alanlar={OGRENCI} veri={veri}>
-          <p className="text-sm sm:col-span-2">{user?.ad_soyad} · {user?.ogrenci_no} · {user?.email}</p>
+          <p className="text-sm sm:col-span-2">{user?.ad_soyad}, {user?.ogrenci_no}, {user?.email}</p>
           <label className="text-sm">
             <span className="mb-1 block font-medium">TC kimlik numarası</span>
             <Input name="tc_kimlik_no" inputMode="numeric" pattern="\d{11}" maxLength={11} required autoComplete="off"
@@ -145,15 +145,22 @@ export default function StajFormu() {
         <Bolum baslik="Staj" alanlar={STAJ} veri={veri} />
         <Bolum baslik="İşveren veya yetkili" alanlar={YETKILI} veri={veri} />
         {app.ucretli && <Bolum baslik="Ücret bilgileri (EK-2 ve Excel)" alanlar={UCRET} veri={veri} />}
-        <ErrorNote message={error} />
-        {!sonuc && <Button size="lg" disabled={busy}>{busy ? "Hazırlanıyor…" : "Kaydet ve formları hazırla"}</Button>}
+        {(error || !sonuc) && (
+          <div className="bolum-izgara">
+            <div className="space-y-4 lg:col-start-2">
+              <ErrorNote message={error} />
+              {!sonuc && <Button size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Hazırlanıyor…" : "Kaydet ve formları hazırla"}</Button>}
+            </div>
+          </div>
+        )}
       </form>
 
       {sonuc && (
-        <section ref={sonucRef} tabIndex={-1} aria-labelledby="hazir" className="scroll-mt-28 space-y-4 rounded-3xl bg-nusha-mavi p-6 outline-none">
-          <h2 id="hazir" className="text-xl font-bold">Formlarınız hazır</h2>
+        <section ref={sonucRef} tabIndex={-1} aria-labelledby="hazir" className="bolum-izgara scroll-mt-24 outline-none">
+          <h2 id="hazir" className="ara-baslik"><span className="vurgu">Formlarınız hazır</span></h2>
+          <div className="max-w-prose space-y-5">
           {sonuc.uyarilar.length > 0 && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="rounded-lg bg-amber-50 p-4 text-amber-950">
               <p className="font-medium">Bu haliyle ön denetimde hata çıkar:</p>
               <ul className="mt-1 list-disc pl-5">{sonuc.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>
             </div>
@@ -162,13 +169,14 @@ export default function StajFormu() {
             <Button onClick={() => indir("EK1")}><Download aria-hidden /> EK-1 PDF indir</Button>
             {app.ucretli && <Button onClick={() => indir("EK2")}><Download aria-hidden /> EK-2 PDF indir</Button>}
           </div>
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <ol className="list-decimal space-y-1 pl-5">
             <li>PDF&apos;i yazdırın, öğrenci onayı bölümünü imzalayın.</li>
             <li>Firmaya imzalatıp kaşeletin.</li>
             <li>Tarayıp başvuru sayfasından yükleyin.</li>
           </ol>
-          {app.ucretli && <p className="text-sm">Excel tablosu başvurunuza eklendi; ayrıca yüklemeniz gerekmez.</p>}
+          {app.ucretli && <p>Excel tablosu başvurunuza eklendi; ayrıca yüklemeniz gerekmez.</p>}
           <Link href={`/basvurular/${appId}`} className={btn}>İmzalı formu yükle</Link>
+          </div>
         </section>
       )}
     </div>
@@ -179,10 +187,11 @@ function Bolum({ baslik, alanlar, veri, children }: {
   baslik: string; alanlar: Alan[]; veri: Partial<FormVerisi>; children?: React.ReactNode;
 }) {
   return (
-    <fieldset className="rounded-3xl border bg-card p-6">
+    <fieldset className="min-w-0">
       <legend className="sr-only">{baslik}</legend>
-      <h2 className="mb-4 font-semibold" aria-hidden>{baslik}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="bolum-izgara">
+      <h2 className="ara-baslik lg:sticky lg:top-24 lg:self-start" aria-hidden>{baslik}</h2>
+      <div className="grid max-w-4xl gap-x-6 gap-y-5 sm:grid-cols-2">
         {children}
         {alanlar.map((a) => {
           const v = veri[a.ad];
@@ -204,6 +213,7 @@ function Bolum({ baslik, alanlar, veri, children }: {
             </label>
           );
         })}
+      </div>
       </div>
     </fieldset>
   );

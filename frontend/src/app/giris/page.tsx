@@ -67,20 +67,19 @@ export default function GirisPage() {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-3 px-3 py-4 sm:gap-4 sm:px-4 sm:py-8 lg:grid-cols-[1fr_1.1fr]">
-      <section className="sayfa-gir relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl bg-primary p-5 text-primary-foreground sm:gap-8 sm:p-9">
+    <main className="kap grid flex-1 content-start gap-x-[clamp(3rem,9vw,10rem)] gap-y-10 py-6 lg:grid-cols-[1.15fr_1fr] lg:content-center lg:py-12">
+      <section className="flex flex-col gap-8 lg:justify-between">
+        <BackLink href="/">Staj bilgi sayfası</BackLink>
         <div>
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Staj Otomasyonu</h1>
-          <p className="mt-1 max-w-[16rem] opacity-85 sm:mt-2 sm:max-w-none">Ders projesi. Yalnız sahte verilerle kullanın.</p>
+          <h1 className="dev-baslik">Staj Otomasyonu</h1>
+          <p className="mt-4 max-w-[34ch] text-lg text-muted-foreground">Ders projesi. Yalnız sahte verilerle kullanın.</p>
         </div>
-        <div className="pointer-events-none absolute -top-5 -right-5 opacity-25 lg:static lg:self-center lg:opacity-100">
-          <Kase className="size-32 lg:size-48" />
-        </div>
-        <div className="relative rounded-2xl bg-nusha-sari p-4 text-foreground">
-          <h2 className="font-semibold">Demo hızlı giriş</h2>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+        <Kase className="hidden w-[clamp(11rem,17vw,16rem)] text-primary lg:block" />
+        <div>
+          <h2 className="font-semibold"><span className="vurgu">Demo hızlı giriş</span></h2>
+          <div className="mt-3 flex flex-wrap gap-2">
             {DEMO.map((d) => (
-              <Button key={d.email} variant="outline" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="h-11 px-2 sm:h-9">
+              <Button key={d.email} variant="outline" size="lg" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="flex-1 px-3 sm:flex-none sm:px-5">
                 {d.label}
               </Button>
             ))}
@@ -88,15 +87,14 @@ export default function GirisPage() {
         </div>
       </section>
 
-      <section className="sayfa-gir rounded-3xl border bg-card p-5 [animation-delay:60ms] sm:p-9">
-      <BackLink href="/">Staj bilgi sayfası</BackLink>
-      <Tabs value={mode} onValueChange={(m) => { setMode(m as typeof mode); setError(null); }} className="mt-5 sm:mt-6">
+      <section className="w-full max-w-lg lg:self-center">
+      <Tabs value={mode} onValueChange={(m) => { setMode(m as typeof mode); setError(null); }} >
         <TabsList className="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-10">
           <TabsTrigger value="giris">Giriş</TabsTrigger>
           <TabsTrigger value="kayit">Öğrenci kaydı</TabsTrigger>
         </TabsList>
         <TabsContent value={mode}>
-      <form onSubmit={submit} className="mt-4 space-y-4">
+      <form onSubmit={submit} className="mt-5 space-y-5">
         {mode === "kayit" && (
           <>
             <Field label="Ad Soyad"><Input name="ad_soyad" required autoComplete="name" /></Field>

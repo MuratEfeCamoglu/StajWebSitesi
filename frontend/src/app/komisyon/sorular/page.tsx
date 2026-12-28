@@ -34,23 +34,23 @@ export default function Sorular() {
   }, [load]);
 
   return (
-    <Tabs value={durum} onValueChange={(v) => { setItems(null); setDurum(v as QuestionFilter); }} className="gap-5">
+    <Tabs value={durum} onValueChange={(v) => { setItems(null); setDurum(v as QuestionFilter); }} className="gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">Öğrenci soruları</h1>
-        <TabsList className="h-auto flex-wrap group-data-horizontal/tabs:h-auto">
-          {TABS.map(([v, label]) => <TabsTrigger key={v} value={v} className="px-3 py-1.5">{label}</TabsTrigger>)}
+        <h1 className="baslik">Öğrenci soruları</h1>
+        <TabsList variant="line" className="flex-wrap justify-start gap-x-6 p-0 group-data-horizontal/tabs:h-auto">
+          {TABS.map(([v, label]) => <TabsTrigger key={v} value={v} className="flex-none px-0 py-1.5 text-base after:bg-primary group-data-horizontal/tabs:after:bottom-0">{label}</TabsTrigger>)}
         </TabsList>
       </div>
-      <TabsContent value={durum} className="space-y-5">
-      <p className="max-w-3xl text-sm text-muted-foreground">
+      <TabsContent value={durum} className="space-y-6">
+      <p className="max-w-prose text-base text-muted-foreground">
         {INFO[durum]} &ldquo;Bilgi kaynağına ekle&rdquo; seçilirse chatbot benzer soruları bundan sonra bu yanıtla
         verir.
       </p>
       <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Soru ya da yanıtta ara"
-             aria-label="Sorularda ara" />
+             aria-label="Sorularda ara" className="max-w-md" />
       <ErrorNote message={error} />
       {items?.length === 0 && <p className="text-sm text-muted-foreground">{q.trim() ? "Aramaya uyan soru yok." : "Soru yok."}</p>}
-      <ul className="grid items-start gap-4 lg:grid-cols-2">
+      <ul className="divide-y">
         {items?.map((q) => <QuestionCard key={q.id} q={q} review={durum === "inceleme"} onDone={load} />)}
       </ul>
       </TabsContent>
@@ -78,18 +78,20 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
   }
 
   return (
-    <li className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-xs text-muted-foreground">
+    <li className="grid gap-x-[clamp(2rem,5vw,6rem)] gap-y-4 py-8 first:pt-2 lg:grid-cols-2">
+      <div>
+      <p className="text-sm text-muted-foreground">
         {q.ogrenci?.ad_soyad} {q.ogrenci?.ogrenci_no && `(${q.ogrenci.ogrenci_no})`}, {trDate(q.created_at)}
       </p>
-      <p className="mt-1 font-medium">{q.soru}</p>
+      <p className="mt-1 max-w-prose text-xl leading-snug font-semibold">{q.soru}</p>
       {q.bot && (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Chatbot yanıtladı{q.onaylandi_at && ", onaylandı"}
         </p>
       )}
+      </div>
       <form onSubmit={(e) => { e.preventDefault(); run(() => api.answerQuestion(q.id, yanit.trim(), sss)); }}
-            className="mt-3 space-y-2">
+            className="space-y-3">
         <label htmlFor={`yanit-${q.id}`} className="sr-only">Yanıt</label>
         <Textarea id={`yanit-${q.id}`} value={yanit} onChange={(e) => setYanit(e.target.value)} rows={3}
                   maxLength={2000} required placeholder="Yanıtınız" />
@@ -98,7 +100,7 @@ function QuestionCard({ q, review, onDone }: { q: ChatQuestion; review: boolean;
             <input type="checkbox" checked={sss} onChange={(e) => setSss(e.target.checked)} />
             Chatbot bilgi kaynağına ekle
           </label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {review && (
               <Button type="button" disabled={busy} onClick={() => run(() => api.approveBotAnswer(q.id))}>
                 Doğru, onayla

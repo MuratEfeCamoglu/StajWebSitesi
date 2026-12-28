@@ -12,7 +12,7 @@ type Msg = { from: "ben" | "bot"; text: string; tur?: ChatReply["tur"] };
 const TONE: Record<ChatReply["tur"], string> = {
   cevap: "bg-muted text-foreground",
   konu_disi: "bg-muted text-muted-foreground italic",
-  bilinmiyor: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
+  bilinmiyor: "bg-amber-50 text-amber-900",
 };
 
 /** Sağ alt köşe staj asistanı (Adım 8). Bilinmeyen soru komisyona iletilir; yanıtı "Komisyona sorduklarım"da görünür. */
@@ -62,7 +62,7 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
   return (
     <motion.section aria-label="Staj asistanı"
              initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: "easeOut" }}
-             className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-[75dvh] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[32rem] sm:max-h-[80vh] sm:w-[22rem] origin-bottom-right flex-col overflow-hidden rounded-3xl border bg-card shadow-xl shadow-primary/20">
+             className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-[75dvh] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[32rem] sm:max-h-[80vh] sm:w-[22rem] origin-bottom-right flex-col overflow-hidden rounded-2xl border bg-card shadow-xl shadow-primary/20">
       <header className="flex items-center justify-between bg-primary py-2 pl-5 pr-2 text-primary-foreground">
         <h2 className="font-semibold">Staj asistanı</h2>
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Kapat" className="hover:bg-white/15 hover:text-primary-foreground"><X /></Button>
@@ -77,7 +77,7 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
         ))}
         {busy && <p className="text-xs text-muted-foreground">Yanıt hazırlanıyor…</p>}
         {asked.length > 0 && (
-          <details className="rounded-lg border border-border px-3 py-2 text-xs">
+          <details className="border-t border-border pt-3 text-xs">
             <summary className="cursor-pointer font-medium text-foreground">
               Sorduklarım ({asked.filter((q) => q.yanit).length}/{asked.length} yanıtlandı)
             </summary>

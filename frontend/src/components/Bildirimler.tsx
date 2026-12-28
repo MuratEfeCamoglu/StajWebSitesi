@@ -74,18 +74,18 @@ export function Bildirimler() {
   const dirty = settings !== null && (channel !== settings.channel || chatId.trim() !== (settings.telegram_chat_id ?? ""));
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.6fr]">
-      <div className="mb-2 max-w-3xl lg:col-span-2">
-        <h1 className="text-3xl font-extrabold tracking-tight">Bildirimler</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="grid items-start gap-x-[clamp(2.5rem,6vw,7rem)] gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="max-w-prose lg:col-span-2">
+        <h1 className="baslik">Bildirimler</h1>
+        <p className="mt-3 text-muted-foreground">
           Sistem içi bildirim merkezi. Süreçteki her değişiklik (başvuru gönderildi, ön denetim sonucu, komisyon kararı,
           büroya gönderim, okul onayı, defter, tamamlanma, chatbot yanıtı) burada listelenir ve seçtiğiniz kanaldan da gönderilir.
         </p>
       </div>
 
-      <form onSubmit={save} className="space-y-4 rounded-3xl border bg-card p-5">
+      <form onSubmit={save} className="space-y-4 lg:sticky lg:top-24">
         <fieldset className="space-y-2" disabled={!settings}>
-          <legend className="mb-1 text-sm font-medium text-foreground">Kanal</legend>
+          <legend className="ara-baslik mb-3">Kanal</legend>
           <label className="flex items-center gap-2 text-sm">
             <input type="radio" name="kanal" checked={channel === "eposta"} onChange={() => setChannel("eposta")} />
             E-posta <span className="text-muted-foreground">({settings?.email ?? "…"})</span>
@@ -126,22 +126,22 @@ export function Bildirimler() {
         </div>
       </form>
 
-      <section aria-labelledby="gecmis" className="space-y-3 rounded-3xl border bg-card p-5">
-        <h2 id="gecmis" className="font-semibold">Gelen bildirimler</h2>
+      <section aria-labelledby="gecmis">
+        <h2 id="gecmis" className="ara-baslik mb-2">Gelen bildirimler</h2>
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Henüz bildirim yok.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y">
             {items.map((n) => (
-              <li key={n.id} className={`rounded-xl p-4 ${unread.has(n.id) ? "bg-nusha-sari" : "bg-muted"}`}>
+              <li key={n.id} className="py-5 first:pt-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium text-foreground">
-                    {unread.has(n.id) && <span className="mr-2 rounded bg-rose-600 px-1.5 py-0.5 text-xs text-white">Yeni</span>}
-                    {n.subject}
+                  <p className="text-lg leading-snug font-semibold">
+                    {unread.has(n.id) && <span className="sr-only">Yeni: </span>}
+                    <span className={unread.has(n.id) ? "vurgu" : ""}>{n.subject}</span>
                   </p>
-                  <span className="text-xs text-muted-foreground">{trDate(n.created_at)}</span>
+                  <span className="text-sm text-muted-foreground">{trDate(n.created_at)}</span>
                 </div>
-                <p className="mt-1 whitespace-pre-line text-sm text-foreground">{n.body}</p>
+                <p className="mt-1.5 max-w-prose break-words whitespace-pre-line">{n.body}</p>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded px-1.5 py-0.5 ${DELIVERY[n.delivery].cls}`}>{DELIVERY[n.delivery].label}</span>
                   {n.delivery !== "sistem" && <span className="text-muted-foreground">{n.channel === "telegram" ? "Telegram" : "E-posta"}</span>}

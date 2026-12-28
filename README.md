@@ -163,7 +163,7 @@ cd frontend && npm install
 ```bash
 cd frontend && npm run dev
 ```
-Arayüz: Next.js + TypeScript, Tailwind CSS, shadcn/ui, Motion + Magic UI (Bento Grid), Lucide, Recharts.
+Arayüz: Next.js + TypeScript, Tailwind CSS, shadcn/ui, Motion + Magic UI (Number Ticker), Lucide, Recharts.
 
 http://localhost:3000 — girişsiz staj bilgi sayfası (yönerge, SSS, belgeler, takvim: `GET /bilgi`); giriş sayfasında demo hızlı giriş (öğrenci, komisyon, danışman).
 Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)

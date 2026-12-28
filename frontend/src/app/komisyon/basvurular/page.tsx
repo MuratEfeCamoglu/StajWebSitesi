@@ -97,9 +97,9 @@ function KomisyonListe() {
   const adOf = (id: number) => apps?.find((a) => a.id === id)?.ogrenci.ad_soyad ?? `#${id}`;
 
   return (
-    <Tabs value={tab} onValueChange={(v) => { setTab(v); setSelected(new Set()); }} className="gap-5">
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); setSelected(new Set()); }} className="gap-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">Staj başvuruları</h1>
+        <h1 className="baslik">Staj başvuruları</h1>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, numara, e-posta, firma ara"
                  aria-label="Başvurularda ara" className="w-full sm:w-64" />
@@ -116,10 +116,10 @@ function KomisyonListe() {
         </div>
       </div>
 
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <TabsList className="w-max justify-start group-data-horizontal/tabs:h-auto sm:w-auto sm:flex-wrap">
+      <div className="-mx-(--kenar) overflow-x-auto px-(--kenar) [scrollbar-width:none]">
+      <TabsList variant="line" className="w-max justify-start gap-6 p-0 pb-1.5 group-data-horizontal/tabs:h-auto xl:w-auto">
         {TABS.map((t) => (
-          <TabsTrigger key={t.key} value={t.key} className="flex-none px-3 py-1.5">
+          <TabsTrigger key={t.key} value={t.key} className="flex-none px-0 py-1.5 text-base after:bg-primary">
             {t.label} <span className="tabular-nums opacity-70">{(apps ?? []).filter((a) => t.match(a.status)).length}</span>
           </TabsTrigger>
         ))}
@@ -128,13 +128,13 @@ function KomisyonListe() {
 
       <TabsContent value={tab} className="space-y-4">
       {sent && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           Gönderim #{sent.id}: {sent.application_ids.length} başvuru {sent.recipient} adresine
           {sent.delivery === "smtp" ? " e-postalandı." : " hazırlandı (SMTP ayarı yok; ileti storage/outbox altına kaydedildi)."}
         </p>
       )}
       {aktar && (
-        <div role="status" className="space-y-1 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div role="status" className="space-y-1 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <p>{aktar.tamamlanan.length} staj tamamlandı ve danışman listesine aktarıldı.</p>
           {aktar.hatali.length > 0 && (
             <ul className="text-rose-800">
@@ -154,9 +154,9 @@ function KomisyonListe() {
         <p className="text-sm text-muted-foreground">{q.trim() ? "Aramaya uyan başvuru yok." : "Bu sekmede başvuru yok."}</p>
       ) : (
         <>
-        <ul aria-label="Başvurular" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card md:hidden">
+        <ul aria-label="Başvurular" className="divide-y md:hidden">
           {rows.map((a) => (
-            <li key={a.id} className="relative flex gap-3 px-4 py-3.5 transition-colors hover:bg-muted">
+            <li key={a.id} className="relative flex gap-3 py-4">
               {a.status === bulk && (
                 <input type="checkbox" aria-label={`${a.ogrenci.ad_soyad} seç`} className="relative z-10 mt-1.5 size-4 shrink-0"
                        checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
@@ -181,7 +181,7 @@ function KomisyonListe() {
             </li>
           ))}
         </ul>
-        <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
+        <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -217,7 +217,7 @@ function KomisyonListe() {
                   <TableCell>
                     {a.donem} <span className="block text-xs text-muted-foreground">{a.ucretli ? "ücretli" : "ücretsiz"}</span>
                   </TableCell>
-                  <TableCell>{a.firma_adi || <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell className="min-w-40 whitespace-normal">{a.firma_adi || <span className="text-muted-foreground">Girilmedi</span>}</TableCell>
                   <TableCell><StatusBadge status={a.status} /></TableCell>
                   <TableCell><Summary a={a} /></TableCell>
                   <TableCell className="text-muted-foreground">{trDate(a.updated_at)}</TableCell>

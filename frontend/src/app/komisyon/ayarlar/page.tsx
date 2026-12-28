@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Bolum } from "@/components/Bolum";
 import { ErrorNote } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,17 +11,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, type Donem, type Kaynak, type Kullanici } from "@/lib/api";
 import { trDay } from "@/lib/labels";
 
-const card = "min-w-0 space-y-3 rounded-3xl border bg-card p-5";
-
 /** Sistem ayarları (§3.11): büro e-postası, chatbot kaynakları, staj dönemleri, kullanıcılar. */
 export default function Ayarlar() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold tracking-tight">Ayarlar</h1>
-      <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="grid min-w-0 gap-4"><Donemler /><Kaynaklar /></div>
-        <div className="grid min-w-0 gap-4"><BuroEposta /><Kullanicilar /></div>
-      </div>
+    <div className="bolumler">
+      <h1 className="baslik">Ayarlar</h1>
+      <BuroEposta />
+      <Donemler />
+      <Kaynaklar />
+      <Kullanicilar />
     </div>
   );
 }
@@ -47,18 +46,18 @@ function BuroEposta() {
   }
 
   return (
-    <form onSubmit={save} className={card}>
-      <h2 className="font-semibold">Staj bürosu</h2>
+    <Bolum baslik="Staj bürosu" aciklama="Onaylanan başvuruların toplu Excel dosyası bu adrese gönderilir.">
+    <form onSubmit={save} className="max-w-md space-y-4">
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-foreground">E-posta adresi</span>
         <Input type="email" required value={value ?? ""} disabled={value === null}
                onChange={(e) => { setValue(e.target.value); setSaved(false); }} placeholder="staj-burosu@ornek.edu.tr" />
       </label>
-      <p className="text-xs text-muted-foreground">Onaylanan başvuruların toplu Excel dosyası bu adrese gönderilir.</p>
       <ErrorNote message={error} />
       {saved && <p role="status" className="text-sm text-emerald-700">Kaydedildi.</p>}
       <Button disabled={value === null}>Kaydet</Button>
     </form>
+    </Bolum>
   );
 }
 
@@ -73,13 +72,14 @@ function Kaynaklar() {
   useEffect(() => { api.kaynaklar().then(setItems).catch((e) => setError(e.message)); }, []);
 
   return (
-    <section className={card}>
-      <h2 className="font-semibold">Chatbot bilgi kaynakları</h2>
+    <Bolum baslik="Chatbot bilgi kaynakları">
+      <div className="space-y-10">
       <ErrorNote message={error} />
       {items === null ? <p className="text-sm text-muted-foreground">Yükleniyor…</p> : items.map((k) => (
         <KaynakForm key={`${k.ad}-${k.ozel}`} k={k} onSaved={(n) => setItems((xs) => xs!.map((x) => (x.ad === n.ad ? n : x)))} />
       ))}
-    </section>
+      </div>
+    </Bolum>
   );
 }
 
@@ -104,13 +104,13 @@ function KaynakForm({ k, onSaved }: { k: Kaynak; onSaved: (k: Kaynak) => void })
   }
 
   return (
-    <div className="space-y-2 border-t border-border pt-3 first-of-type:border-0 first-of-type:pt-0">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={`kaynak-${k.ad}`} className="text-sm font-medium text-foreground">{KAYNAK_AD[k.ad].label}</label>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <label htmlFor={`kaynak-${k.ad}`} className="text-lg font-semibold">{KAYNAK_AD[k.ad].label}</label>
         <span className="text-xs text-muted-foreground">{k.ozel ? "komisyon tarafından düzenlendi" : "varsayılan metin"}</span>
       </div>
       <Textarea id={`kaynak-${k.ad}`} rows={8} value={metin} onChange={(e) => setMetin(e.target.value)}
-                className="field-sizing-fixed font-mono text-xs md:text-xs" />
+                className="field-sizing-fixed font-mono text-sm md:text-sm" />
       <p className="text-xs text-muted-foreground">{KAYNAK_AD[k.ad].hint}</p>
       <ErrorNote message={error} />
       {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
@@ -156,15 +156,11 @@ function Donemler() {
   }
 
   return (
-    <section className={card}>
-      <h2 className="font-semibold">Yaz stajı dönemleri</h2>
-      <p className="text-xs text-muted-foreground">
-        Staj, bütünleme sınavlarının bitiminden sonra başlar ve güz döneminden önce biter. Ön denetim ve chatbot bu
-        tarihleri kullanır.
-      </p>
+    <Bolum baslik="Yaz stajı dönemleri"
+           aciklama="Staj, bütünleme sınavlarının bitiminden sonra başlar ve güz döneminden önce biter. Ön denetim ve chatbot bu tarihleri kullanır.">
       <ErrorNote message={error} />
       {items === null ? <p className="text-sm text-muted-foreground">Yükleniyor…</p> : (
-        <div className="overflow-x-auto">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -175,16 +171,16 @@ function Donemler() {
             <TableBody>
               {items.map((d) => (
                 <TableRow key={d.egitim_yili}>
-                  <TableCell className="tabular-nums">{d.egitim_yili}</TableCell>
-                  <TableCell>{trDay(d.butunleme_bitis)}</TableCell>
-                  <TableCell>{d.guz_baslangic ? trDay(d.guz_baslangic) : "—"}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {trDay(d.en_erken_baslama)} – {d.en_gec_bitis ? trDay(d.en_gec_bitis) : "—"}
+                  <TableCell etiket="Eğitim yılı" className="font-medium tabular-nums">{d.egitim_yili}</TableCell>
+                  <TableCell etiket="Bütünleme bitişi">{trDay(d.butunleme_bitis)}</TableCell>
+                  <TableCell etiket="Güz başlangıcı">{d.guz_baslangic ? trDay(d.guz_baslangic) : "Girilmedi"}</TableCell>
+                  <TableCell etiket="Staj aralığı" className="text-muted-foreground">
+                    {trDay(d.en_erken_baslama)} – {d.en_gec_bitis ? trDay(d.en_gec_bitis) : "belirsiz"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <button className="text-xs underline" onClick={() => edit(d)}>Düzenle</button>
+                    <button className="py-1 text-sm font-medium text-primary underline underline-offset-4" onClick={() => edit(d)}>Düzenle</button>
                     {d.ozel && (
-                      <button className="ml-2 text-xs text-rose-700 underline" disabled={busy}
+                      <button className="ml-3 py-1 text-sm text-rose-700 underline underline-offset-4" disabled={busy}
                               onClick={() => run(() => api.resetDonem(d.egitim_yili))}>
                         Varsayılana dön
                       </button>
@@ -196,7 +192,7 @@ function Donemler() {
           </Table>
         </div>
       )}
-      <form onSubmit={save} className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-4 sm:items-end">
+      <form onSubmit={save} className="mt-6 grid gap-3 text-sm sm:grid-cols-2 sm:items-end xl:grid-cols-4">
         <label>
           <span className="mb-1 block text-foreground">Eğitim yılı</span>
           <Input required pattern="\d{4}-\d{2}" placeholder="2026-27" value={form.egitim_yili}
@@ -214,7 +210,7 @@ function Donemler() {
         </label>
         <Button disabled={busy}>Dönemi kaydet</Button>
       </form>
-    </section>
+    </Bolum>
   );
 }
 
@@ -250,17 +246,15 @@ function Kullanicilar() {
 
 
   return (
-    <section className={card}>
-      <h2 className="font-semibold">Kullanıcılar ve roller</h2>
+    <Bolum baslik="Kullanıcılar ve roller" aciklama="Öğrenciler kendileri kayıt olur; burada yalnızca personel hesapları yönetilir.">
       <ErrorNote message={error} />
       {items === null ? <p className="text-sm text-muted-foreground">Yükleniyor…</p> : (
-        <>
-          <ul className="divide-y divide-border text-sm">
+          <ul className="divide-y">
             {items.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
                 <span>
                   <span className="font-medium">{u.ad_soyad}</span>{" "}
-                  <span className="text-muted-foreground">{u.email}</span>
+                  <span className="break-all text-muted-foreground">{u.email}</span>
                 </span>
                 <NativeSelect size="sm" aria-label={`${u.ad_soyad} rolü`} value={u.role} disabled={busy}
                         onChange={(e) => run(() => api.setRol(u.id, e.target.value as "komisyon" | "danisman"))}>
@@ -270,10 +264,8 @@ function Kullanicilar() {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">Öğrenciler kendileri kayıt olur; burada yalnızca personel hesapları yönetilir.</p>
-        </>
       )}
-      <form onSubmit={create} className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-2">
+      <form onSubmit={create} className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
         <Input required placeholder="Ad soyad" aria-label="Ad soyad" value={form.ad_soyad}
                onChange={(e) => setForm({ ...form, ad_soyad: e.target.value })} />
         <Input required type="email" placeholder="E-posta" aria-label="E-posta" value={form.email}
@@ -286,6 +278,6 @@ function Kullanicilar() {
         </NativeSelect>
         <Button className="sm:col-span-2 sm:justify-self-start" disabled={busy}>Kullanıcı ekle</Button>
       </form>
-    </section>
+    </Bolum>
   );
 }

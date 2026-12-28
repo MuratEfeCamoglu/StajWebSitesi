@@ -54,17 +54,17 @@ export default function YeniBasvuru() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-[clamp(1.75rem,4vw,3rem)]">
       <div>
         <BackLink href="/basvurular">Staj bilgileri</BackLink>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Staj başvurusu</h1>
+        <h1 className="mt-2 baslik">Staj başvurusu</h1>
       </div>
 
       {!kod ? (
-        <form onSubmit={dogrula} className="space-y-4 rounded-3xl border bg-card p-6">
+        <form onSubmit={dogrula} className="space-y-5">
           <div>
-            <h2 className="font-semibold">1. Kimlik doğrulama</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="ara-baslik">1. Kimlik doğrulama</h2>
+            <p className="mt-2 text-muted-foreground">
               Başvuru formu yalnız kimliği doğrulanan öğrenciye açılır. TC kimlik numaranız saklanmaz; yalnız
               özeti hesabınıza bağlanır ve sonraki başvurularda aynı numara istenir.
             </p>
@@ -83,9 +83,9 @@ export default function YeniBasvuru() {
           <Button disabled={busy}>{busy ? "Doğrulanıyor…" : "Kimliğimi doğrula"}</Button>
         </form>
       ) : (
-        <form onSubmit={gonder} className="space-y-4 rounded-3xl border bg-card p-6">
+        <form onSubmit={gonder} className="space-y-5">
           <div>
-            <h2 className="font-semibold">2. Başvuru formu</h2>
+            <h2 className="ara-baslik">2. Başvuru formu</h2>
             <p role="status" className="mt-1 text-sm text-emerald-700">Kimliğiniz doğrulandı (15 dakika geçerli).</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -115,7 +115,7 @@ export default function YeniBasvuru() {
               <Input name="bitis" type="date" required />
             </label>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Staj en az 20 iş günü olmalı ve akademik takvimdeki yaz dönemine sığmalı. Sonraki adımda EK-1&apos;i,
             ücretli stajda EK-2 ve Excel tablosunu da sitede doldurursunuz; imza ve kaşe için PDF&apos;i indirirsiniz.
           </p>

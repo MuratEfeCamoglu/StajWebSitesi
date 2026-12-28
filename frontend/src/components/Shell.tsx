@@ -67,7 +67,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
     router.replace("/");
   }
 
-  if (!user) return <Yukleniyor className="mx-auto w-full max-w-7xl px-4 py-24" />;
+  if (!user) return <Yukleniyor className="kap py-24" />;
 
   const links = (NAV[role] ?? []).map((n) => ({
     ...n,
@@ -81,26 +81,25 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
 
   return (
     <UserContext.Provider value={user}>
-      <header className="sticky top-0 z-40 mx-auto w-full max-w-7xl px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="flex items-center gap-3 rounded-3xl border bg-card/90 px-3 py-2 shadow-[0_6px_20px_-14px_rgb(22_29_63/0.35)] backdrop-blur-md">
-          <Link href={homeFor(role)} className="shrink-0 px-2 font-bold tracking-tight">Staj Otomasyonu</Link>
-          <nav aria-label="Ana menü" className="hidden min-w-0 flex-1 gap-0.5 text-sm lg:flex">
-            {links.map(({ href, label, Icon, active, badge }) => (
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md">
+        <div className="kap flex h-16 items-center gap-4 xl:gap-8">
+          <Link href={homeFor(role)} className="shrink-0 text-lg font-bold tracking-tight">Staj Otomasyonu</Link>
+          <nav aria-label="Ana menü" className="hidden min-w-0 flex-1 gap-4 self-stretch text-sm lg:flex xl:gap-6">
+            {links.map(({ href, label, active, badge }) => (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}
-                    className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 font-medium transition-colors ${
-                      active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                    className={`relative flex items-center gap-1.5 whitespace-nowrap font-medium transition-colors ${
+                      active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {active && (
-                  <motion.span layoutId="menu-secili" className="absolute inset-0 rounded-full bg-primary"
+                  <motion.span layoutId="menu-secili" className="absolute inset-x-0 bottom-3 h-1 bg-primary"
                                transition={{ type: "spring", stiffness: 500, damping: 40 }} />
                 )}
-                <Icon className="relative size-4 shrink-0" aria-hidden />
                 <span className="relative">{label}</span>
                 {badge && <span className="relative">{badge}</span>}
               </Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1 text-sm">
-            <span className="hidden max-w-48 truncate px-2 text-right leading-tight sm:block">
+            <span className="hidden max-w-48 truncate px-2 text-right leading-tight sm:block lg:hidden xl:block">
               <span className="font-medium">{user.ad_soyad}</span>
               {user.ogrenci_no && <span className="block text-xs tabular-nums text-muted-foreground">{user.ogrenci_no}</span>}
             </span>
@@ -109,7 +108,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
             </Button>
             <Sheet open={menu} onOpenChange={setMenu}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Menüyü aç" className="lg:hidden"><Menu /></Button>
+                <Button variant="ghost" size="icon" aria-label="Menüyü aç" className="-mr-2.5 size-11 lg:hidden"><Menu className="size-5" /></Button>
               </SheetTrigger>
               <SheetContent aria-describedby={undefined}>
                 <SheetHeader>
@@ -134,10 +133,10 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
           </div>
         </div>
       </header>
-      <main key={path} className={cn("sayfa-gir mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-8 sm:pt-8", role === "ogrenci" && "pb-28 sm:pb-8")}>
+      <main key={path} className={cn("sayfa-gir kap flex-1 pt-[clamp(1.5rem,4vw,3.5rem)] pb-16", role === "ogrenci" && "pb-28")}>
         {children}
       </main>
-      <footer className="mx-auto w-full max-w-7xl px-6 pb-6 text-sm text-muted-foreground">
+      <footer className="kap pb-8 text-sm text-muted-foreground">
         <Link href="/" className="underline-offset-4 hover:underline">Staj bilgi sayfası</Link>
       </footer>
       {role === "ogrenci" && <ChatWidget />}
@@ -145,16 +144,14 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
   );
 }
 
-/** Sayfa verisi gelene kadar Bento iskeleti. */
+/** Sayfa verisi gelene kadar başlık ve satır iskeleti. */
 export function Yukleniyor({ className = "" }: { className?: string }) {
   return (
     <div role="status" className={className}>
       <span className="sr-only">Yükleniyor…</span>
-      <div className="grid gap-4 sm:grid-cols-3" aria-hidden>
-        <Skeleton className="h-44 rounded-3xl bg-secondary sm:col-span-2" />
-        <Skeleton className="h-44 rounded-3xl bg-secondary" />
-        <Skeleton className="h-32 rounded-3xl bg-secondary" />
-        <Skeleton className="h-32 rounded-3xl bg-secondary sm:col-span-2" />
+      <div className="space-y-5" aria-hidden>
+        <Skeleton className="mb-10 h-12 w-2/3 max-w-lg bg-secondary" />
+        {["w-full", "w-11/12", "w-4/5", "w-full", "w-3/5"].map((w, i) => <Skeleton key={i} className={`h-5 bg-secondary ${w}`} />)}
       </div>
     </div>
   );
@@ -171,7 +168,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="sallan rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+    <p role="alert" className="sallan rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
       {message}
     </p>
   );

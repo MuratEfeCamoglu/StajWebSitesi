@@ -27,28 +27,28 @@ export default function DanismanPage() {
     && (!needle || r.ad_soyad.toLocaleLowerCase("tr").includes(needle) || r.ogrenci_no.includes(needle)));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Tamamlanan stajlar</h1>
-          <p className="text-sm text-muted-foreground">Komisyonun aktardığı öğrenciler. Notları OBS&apos;ye bu listeden girin.</p>
+          <h1 className="baslik">Tamamlanan stajlar</h1>
+          <p className="mt-2 text-muted-foreground">Komisyonun aktardığı öğrenciler. Notları OBS&apos;ye bu listeden girin.</p>
         </div>
         <Button disabled={!shown.length} onClick={() => api.downloadTransfers(donem || undefined).catch((e) => setError(e.message))}>
           <Download aria-hidden /> Excel indir
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm">
+      <div className="flex flex-wrap gap-4">
+        <label className="w-full text-sm sm:w-40">
           <span className="mb-1 block text-muted-foreground">Dönem</span>
-          <NativeSelect value={donem} onChange={(e) => setDonem(e.target.value)} className="w-40">
+          <NativeSelect value={donem} onChange={(e) => setDonem(e.target.value)} className="w-full">
             <option value="">Tümü</option>
             {donemler.map((d) => <option key={d} value={d}>{d}</option>)}
           </NativeSelect>
         </label>
-        <label className="text-sm">
+        <label className="w-full text-sm sm:w-72">
           <span className="mb-1 block text-muted-foreground">Ara</span>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} className="w-64" placeholder="Ad soyad veya öğrenci no" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} className="w-full" placeholder="Ad soyad veya öğrenci no" />
         </label>
       </div>
 
@@ -59,7 +59,7 @@ export default function DanismanPage() {
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">Listede öğrenci yok.</p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -75,13 +75,13 @@ export default function DanismanPage() {
             <TableBody>
               {shown.map((r) => (
                 <TableRow key={r.application_id}>
-                  <TableCell className="tabular-nums">{r.ogrenci_no}</TableCell>
-                  <TableCell className="font-medium">{r.ad_soyad}</TableCell>
-                  <TableCell>{r.donem}</TableCell>
-                  <TableCell>{r.firma}</TableCell>
-                  <TableCell className="tabular-nums">{r.baslama}</TableCell>
-                  <TableCell className="tabular-nums">{r.bitis}</TableCell>
-                  <TableCell className="text-muted-foreground">{trDate(r.created_at)}</TableCell>
+                  <TableCell etiket="Öğrenci No" className="tabular-nums">{r.ogrenci_no}</TableCell>
+                  <TableCell etiket="Ad Soyad" className="font-medium">{r.ad_soyad}</TableCell>
+                  <TableCell etiket="Dönem">{r.donem}</TableCell>
+                  <TableCell etiket="Firma" className="whitespace-normal">{r.firma}</TableCell>
+                  <TableCell etiket="Başlama" className="tabular-nums">{r.baslama}</TableCell>
+                  <TableCell etiket="Bitiş" className="tabular-nums">{r.bitis}</TableCell>
+                  <TableCell etiket="Aktarım" className="text-muted-foreground">{trDate(r.created_at)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
