@@ -7,10 +7,11 @@ from sqlmodel import Session, select
 
 from .auth import hash_password
 from .db import engine, init_db
+from .demo import DEMO_OGRENCI
 from .models import Role, User, now
 
 DEMO_USERS = [
-    ("ogrenci@ornek.edu.tr", "Demo Öğrenci", Role.OGRENCI),
+    (DEMO_OGRENCI, "Demo Öğrenci", Role.OGRENCI),
     ("komisyon@ornek.edu.tr", "Komisyon Başkanı", Role.KOMISYON),
     ("danisman@ornek.edu.tr", "Danışman Hoca", Role.DANISMAN),
 ]

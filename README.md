@@ -30,10 +30,18 @@ Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:30
 - Örnek dosyalar: `backend/data/fake_ek1/` ve `backend/data/fake_defter/`. Gerçek belge yükleme.
 - Site ilk açılışta yavaşsa Render uyanıyordur; yaklaşık 1 dakika bekle.
 
+### Hızlı deneme: demo öğrencide her şey hazır
+Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle dolu gelir; yazmadan ilerle:
+1. **Staj başvurusu yap** → **Kimliğimi doğrula** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
+2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip yüklenir.
+3. Komisyon onaylayıp büroya gönderdikten sonra aynı sayfada **Hazır defteri ekle**.
+
+Hatalı belge, itiraz ve düzeltme akışını görmek için aşağıdaki adımları izle.
+
 ### 1. Öğrenci: başvuru yap, hatalı belge yükle
 1. Öğrenci olarak gir → **Staj başvurusu yap**.
 2. Kimlik doğrulama: TC `10000000146` (sahte), parola `demo1234` → **Kimliğimi doğrula**.
-3. Form: akademik yıl `2026-27`, ücret **Hayır**, firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
+3. Form: akademik yıl `2026-27`, ücret **Hayır** (demoda **Evet** seçili gelir), firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
 4. Açılan form doldurma sayfasını bu denemede atla: üstteki **Başvuru** bağlantısıyla başvuruya dön.
 5. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Ön denetim bitince sayfa kendini yeniler.
    Beklenen: **Ön denetimde hata**, 20. madde (yetkili imzası) hatalı.

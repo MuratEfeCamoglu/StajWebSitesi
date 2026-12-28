@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
+import { demoBasvuru } from "@/lib/demo";
 import { donemSecenekleri } from "@/lib/labels";
 import { dogrulananTc } from "@/lib/tc";
 
@@ -18,6 +19,7 @@ export default function YeniBasvuru() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const donemler = donemSecenekleri();
+  const demo = demoBasvuru(user?.email);
 
   async function dogrula(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,14 +72,15 @@ export default function YeniBasvuru() {
             </p>
           </div>
           <p className="text-sm text-foreground">{user?.ad_soyad}, {user?.ogrenci_no}</p>
+          {demo && <p className="text-sm text-muted-foreground">Demo hesabı: bu adımdaki ve sonraki formlardaki alanlar sahte verilerle dolu gelir.</p>}
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-foreground">TC kimlik numarası</span>
             <Input name="tc" inputMode="numeric" pattern="\d{11}" maxLength={11} required
-                   autoComplete="off" placeholder="11 haneli" />
+                   autoComplete="off" placeholder="11 haneli" defaultValue={demo?.tc} />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-foreground">Parolanız</span>
-            <Input name="password" type="password" required autoComplete="current-password" />
+            <Input name="password" type="password" required autoComplete="current-password" defaultValue={demo?.parola} />
           </label>
           <ErrorNote message={error} />
           <Button disabled={busy}>{busy ? "Doğrulanıyor…" : "Kimliğimi doğrula"}</Button>
@@ -91,28 +94,28 @@ export default function YeniBasvuru() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
               <span className="mb-1 block font-medium text-foreground">Akademik yıl</span>
-              <NativeSelect className="w-full" name="donem" defaultValue={donemler[0]}>
+              <NativeSelect className="w-full" name="donem" defaultValue={demo && donemler.includes(demo.donem) ? demo.donem : donemler[0]}>
                 {donemler.map((d) => <option key={d}>{d}</option>)}
               </NativeSelect>
             </label>
             <fieldset className="text-sm">
               <legend className="mb-1 font-medium text-foreground">Firma ücret ödeyecek mi?</legend>
               <div className="flex gap-4 py-2">
-                <label className="flex items-center gap-1.5"><input type="radio" name="ucretli" value="hayir" defaultChecked /> Hayır</label>
-                <label className="flex items-center gap-1.5"><input type="radio" name="ucretli" value="evet" /> Evet</label>
+                <label className="flex items-center gap-1.5"><input type="radio" name="ucretli" value="hayir" defaultChecked={!demo} /> Hayır</label>
+                <label className="flex items-center gap-1.5"><input type="radio" name="ucretli" value="evet" defaultChecked={!!demo} /> Evet</label>
               </div>
             </fieldset>
             <label className="text-sm sm:col-span-2">
               <span className="mb-1 block font-medium text-foreground">Firma adı</span>
-              <Input name="firma" required minLength={2} maxLength={200} />
+              <Input name="firma" required minLength={2} maxLength={200} defaultValue={demo?.firma} />
             </label>
             <label className="text-sm">
               <span className="mb-1 block font-medium text-foreground">Başlama tarihi</span>
-              <Input name="baslama" type="date" required />
+              <Input name="baslama" type="date" required defaultValue={demo?.baslama} />
             </label>
             <label className="text-sm">
               <span className="mb-1 block font-medium text-foreground">Bitiş tarihi</span>
-              <Input name="bitis" type="date" required />
+              <Input name="bitis" type="date" required defaultValue={demo?.bitis} />
             </label>
           </div>
           <p className="text-sm text-muted-foreground">

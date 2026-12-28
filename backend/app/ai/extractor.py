@@ -137,6 +137,10 @@ class ClaudeExtractor:
             raise ExtractionError(f"Model çıktısı şemaya uymuyor: {e}") from e
 
 
+# Çalışırken üretilen demo belgelerinin okumaları (sha256 → çıktı); yalnız sahte sağlayıcı kullanır.
+HAZIR_OKUMALAR: dict[str, EK1Extraction] = {}
+
+
 class FakeExtractor:
     """PDF'in sha256'sına karşılık hazır çıktı döndürür (sahte veri seti / testler)."""
 
@@ -150,10 +154,10 @@ class FakeExtractor:
                 self.answers[meta["pdf_sha256"]] = EK1Extraction.model_validate(meta["extraction"])
 
     def extract(self, pages: list[PageImage], pdf_sha256: str) -> EK1Extraction:
-        try:
-            return self.answers[pdf_sha256]
-        except KeyError:
-            raise ExtractionError("Sahte sağlayıcıda bu belge için hazır çıktı yok.") from None
+        answer = self.answers.get(pdf_sha256) or HAZIR_OKUMALAR.get(pdf_sha256)
+        if answer is None:
+            raise ExtractionError("Sahte sağlayıcıda bu belge için hazır çıktı yok.")
+        return answer
 
 
 def get_extractor() -> Extractor:

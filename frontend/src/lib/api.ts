@@ -167,6 +167,8 @@ export const api = {
     fd.append("file", file);
     return json<ApplicationDetail>(`/applications/${id}/documents`, { method: "POST", body: fd });
   },
+  /** Demo öğrenci: sıradaki belgeleri (imzalı EK-1/EK-2 ve Excel ya da staj defteri) hazır ekler. */
+  demoBelgeler: (id: number) => json<ApplicationDetail>(`/applications/${id}/demo-belgeler`, { method: "POST" }),
   form: (id: number) => json<{ kayitli: boolean; veri: Partial<FormVerisi> }>(`/applications/${id}/form`),
   saveForm: (id: number, body: Record<string, unknown>) =>
     json<{ uyarilar: string[]; basvuru: ApplicationDetail }>(`/applications/${id}/form`, { method: "PUT", body: JSON.stringify(body) }),

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { api, type ApplicationDetail, type FormVerisi } from "@/lib/api";
+import { demoBasvuru } from "@/lib/demo";
 import { STUDENT_EDITABLE } from "@/lib/labels";
 import { dogrulananTc } from "@/lib/tc";
 
@@ -137,7 +138,7 @@ export default function StajFormu() {
           <label className="text-sm">
             <span className="mb-1 block font-medium">TC kimlik numarası</span>
             <Input name="tc_kimlik_no" inputMode="numeric" pattern="\d{11}" maxLength={11} required autoComplete="off"
-                   defaultValue={dogrulananTc.get()} aria-describedby="tc-not" />
+                   defaultValue={dogrulananTc.get() || demoBasvuru(user?.email)?.tc} aria-describedby="tc-not" />
             <span id="tc-not" className="mt-1 block text-xs text-muted-foreground">Taslakta saklanmaz, sonraki girişinizde yeniden sorulur.</span>
           </label>
         </Bolum>

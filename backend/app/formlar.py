@@ -94,9 +94,10 @@ def _lines(font: pymupdf.Font, text: str, width: float, size: float) -> list[str
     return lines
 
 
-def _write(page: pymupdf.Page, font: pymupdf.Font, rect: pymupdf.Rect, text: str, center: bool) -> None:
-    """Metni alana sığacak en büyük puntoyla (en çok 10) yazar; gerekirse satırlara böler."""
-    size = 10.0
+def _write(page: pymupdf.Page, font: pymupdf.Font, rect: pymupdf.Rect, text: str, center: bool,
+           color: tuple = (0, 0, 0), max_size: float = 10.0) -> None:
+    """Metni alana sığacak en büyük puntoyla yazar; gerekirse satırlara böler."""
+    size = max_size
     while True:
         lines = _lines(font, text, rect.width - 4, size)
         fits = (len(lines) * size * 1.1 <= rect.height
@@ -107,7 +108,7 @@ def _write(page: pymupdf.Page, font: pymupdf.Font, rect: pymupdf.Rect, text: str
     y = rect.y0 + (rect.height - len(lines) * size * 1.1) / 2 + size * 0.88
     for ln in lines:
         x = rect.x0 + 2 + ((rect.width - 4 - font.text_length(ln, size)) / 2 if center else 0)
-        page.insert_text((x, y), ln, fontsize=size, fontname="staj")
+        page.insert_text((x, y), ln, fontsize=size, fontname="staj", color=color)
         y += size * 1.1
 
 

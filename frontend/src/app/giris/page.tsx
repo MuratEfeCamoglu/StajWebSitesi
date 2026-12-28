@@ -8,20 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, homeFor, token, type Role } from "@/lib/api";
+import { DEMO_HESAPLAR, DEMO_PAROLA } from "@/lib/demo";
 
 /** ?next=/basvurular gibi bir iç adres verildiyse oraya, yoksa rolün ana sayfasına. */
 function afterLogin(role: Role) {
   const next = new URLSearchParams(window.location.search).get("next");
   return next?.startsWith("/") && !next.startsWith("//") ? next : homeFor(role);
 }
-
-// Ders demosu: backend `python -m app.seed` ile oluşturulan hesaplar.
-const DEMO = [
-  { label: "Öğrenci", email: "ogrenci@ornek.edu.tr" },
-  { label: "Komisyon", email: "komisyon@ornek.edu.tr" },
-  { label: "Danışman", email: "danisman@ornek.edu.tr" },
-];
-const DEMO_PASSWORD = "demo1234";
 
 export default function GirisPage() {
   const router = useRouter();
@@ -33,7 +26,7 @@ export default function GirisPage() {
     setError(null);
     setBusy(true);
     try {
-      const res = await api.login(email, DEMO_PASSWORD);
+      const res = await api.login(email, DEMO_PAROLA);
       token.set(res.token);
       router.replace(afterLogin(res.role));
     } catch (err) {
@@ -78,7 +71,7 @@ export default function GirisPage() {
         <div>
           <h2 className="font-semibold"><span className="vurgu">Demo hızlı giriş</span></h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            {DEMO.map((d) => (
+            {DEMO_HESAPLAR.map((d) => (
               <Button key={d.email} variant="outline" size="lg" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="flex-1 px-3 sm:flex-none sm:px-5">
                 {d.label}
               </Button>

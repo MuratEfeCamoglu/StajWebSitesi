@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session
 
-from .. import config, formlar
+from .. import config, demo, formlar
 from ..audit import validators as v
 from ..auth import require_role, verify_password
 from ..db import get_session
@@ -37,16 +37,21 @@ def _editable(session: Session, app_id: int, user: User) -> Application:
     return app
 
 
+def form_onerisi(app: Application, user: User) -> dict:
+    """Kayıt yokken forma gelen bilgiler: başvurudan bilinenler; demo öğrencide kalanı da dolu."""
+    return (demo.FORM if demo.demo_mi(user) else {}) | {
+        "firma_adi": app.firma_adi, "baslama_tarihi": app.baslama_tarihi, "bitis_tarihi": app.bitis_tarihi,
+        "onay_tarihi": config.audit_date(date.today()),
+    }
+
+
 @router.get("", response_model=FormOut)
 def form_getir(app_id: int, user: User = Depends(require_role(Role.OGRENCI)), session: Session = Depends(get_session)):
     app = get_app_for(session, app_id, user)
     row = session.get(FormTaslak, app.id)
     if row:
         return FormOut(kayitli=True, veri=json.loads(row.data_json))
-    return FormOut(kayitli=False, veri={
-        "firma_adi": app.firma_adi, "baslama_tarihi": app.baslama_tarihi, "bitis_tarihi": app.bitis_tarihi,
-        "onay_tarihi": config.audit_date(date.today()),
-    })
+    return FormOut(kayitli=False, veri=form_onerisi(app, user))
 
 
 @router.put("", response_model=FormKayitOut)

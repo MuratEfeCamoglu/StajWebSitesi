@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
+import { BackLink, Yukleniyor, ErrorNote, btn, btnGhost, useUser } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, type ApplicationDetail, type DocType, type RuleResult } from "@/lib/api";
+import { demoBasvuru } from "@/lib/demo";
 import { DEFTER_STAGE, DOC, OBJECTABLE, STATUS, STUDENT_EDITABLE, VERDICT, trDate, trDay } from "@/lib/labels";
 
 const POLL_MS = 3000;
@@ -69,6 +70,10 @@ export default function BasvuruDetay() {
             </p>
             <Link href={`/basvurular/${app.id}/form`} className={btn}>Formları doldur</Link>
           </div>
+        )}
+        {editable && (
+          <DemoBelgeler appId={app.id} etiket={app.ucretli ? "İmzalı EK-1, EK-2 ve Excel'i ekle" : "İmzalı EK-1'i ekle"}
+                        onDone={(d) => { setError(null); setTries(0); setApp(d); }} onError={setError} />
         )}
         <ul className="mt-4 divide-y">
           {required.map((t) => (
@@ -222,6 +227,8 @@ function DefterSection({ app, onDone, onError }: {
         </div>
       </div>
 
+      {canFull && <DemoBelgeler appId={app.id} etiket="Hazır defteri ekle" onDone={onDone} onError={onError} />}
+
       {fixing && (
         <div className="rounded-lg bg-amber-50 px-5 py-4">
           <p className="font-medium text-amber-950">
@@ -239,6 +246,33 @@ function DefterSection({ app, onDone, onError }: {
         </div>
       )}
     </section>
+  );
+}
+
+/** Yalnız demo öğrencide: dosya seçmeden, sahte verilerle hazırlanmış belgeleri yükler. */
+function DemoBelgeler({ appId, etiket, onDone, onError }: {
+  appId: number; etiket: string; onDone: (a: ApplicationDetail) => void; onError: (m: string) => void;
+}) {
+  const user = useUser();
+  const [busy, setBusy] = useState(false);
+  if (!demoBasvuru(user?.email)) return null;
+
+  async function ekle() {
+    setBusy(true);
+    try {
+      onDone(await api.demoBelgeler(appId));
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-secondary px-5 py-4">
+      <p className="min-w-0 flex-1 basis-64">Demo hesabı: dosya seçmeden, sahte verilerle hazır belgeyi kullanabilirsiniz.</p>
+      <Button variant="outline" onClick={ekle} disabled={busy}>{busy ? "Ekleniyor…" : etiket}</Button>
+    </div>
   );
 }
 
