@@ -284,7 +284,8 @@ Demo (sahte sağlayıcı): "Staj kaç iş günü olmalı?" → yanıt; "Yarın h
 
 | Değişken | Varsayılan | |
 |---|---|---|
-| `STAJ_CHAT_EFFORT` | `low` | Claude chatbot düşünme seviyesi (`low`…`max`) |
+| `STAJ_CHAT_EFFORT` | `low` | chatbot düşünme seviyesi |
+| `STAJ_CHAT_MODEL` | `gemini-3.5-flash-lite` | yalnız Gemini: sohbet için hızlı model; 40 saniyede yanıt gelmezse soru komisyona düşer |
 
 ## Testler
 ```bash

@@ -22,6 +22,9 @@ from .schema import json_schema as ek1_schema
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 MODEL = os.getenv("STAJ_LLM_MODEL", "gemini-helium")
 TIMEOUT = 300  # saniye
+# Sohbette öğrenci ekranda bekler: hızlı model. Yanıt gecikirse tarayıcı bağlantısı kopmadan soru komisyona düşer.
+CHAT_MODEL = os.getenv("STAJ_CHAT_MODEL", "gemini-3.5-flash-lite")
+CHAT_TIMEOUT = 40
 RETRY_WAITS = (2, 5)  # geçici sunucu hatalarında (5xx) bekleme, saniye
 
 # Gemini konumları piksel değil, 0-1000 arası oranla verir; _to_pixels() geri çevirir.
@@ -31,7 +34,7 @@ KOORDİNATLAR: Yukarıda "mutlak piksel" denen her yerde piksel yerine sayfaya o
 """
 
 
-def _post(body: dict) -> dict:
+def _post(body: dict, timeout: int) -> dict:
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise ExtractionError("GEMINI_API_KEY tanımlı değil.")
@@ -40,7 +43,7 @@ def _post(body: dict) -> dict:
     })
     for wait in (*RETRY_WAITS, None):
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code >= 500 and wait is not None:
@@ -63,7 +66,8 @@ def _error_message(e: urllib.error.HTTPError) -> str:
         return e.reason
 
 
-def _ask(system: str, steps: list[dict], schema: dict, effort: str, model: str, tools: list[dict] | None = None) -> dict:
+def _ask(system: str, steps: list[dict], schema: dict, effort: str, model: str, tools: list[dict] | None = None,
+         timeout: int = TIMEOUT) -> dict:
     body = {
         "model": model,
         "store": False,  # istek Google'da konuşma olarak saklanmasın
@@ -74,7 +78,7 @@ def _ask(system: str, steps: list[dict], schema: dict, effort: str, model: str, 
     }
     if tools:
         body["tools"] = tools
-    r = _post(body)
+    r = _post(body, timeout)
     status = r.get("status")
     if status == "incomplete":
         raise ExtractionError("Model çıktısı yarıda kesildi.")
@@ -170,7 +174,7 @@ def _run_tool(call: dict) -> dict:
 class GeminiChatBot:
     name = "gemini"
 
-    def __init__(self, model: str = MODEL, effort: str = os.getenv("STAJ_CHAT_EFFORT", "low")):
+    def __init__(self, model: str = CHAT_MODEL, effort: str = os.getenv("STAJ_CHAT_EFFORT", "low")):
         self.model = model
         self.effort = effort
 
@@ -178,7 +182,7 @@ class GeminiChatBot:
         system = chat.SYSTEM_PROMPT + chat.knowledge(extra_sss)[0]
         steps = [_user([{"type": "text", "text": soru}])]
         for _ in range(chat.MAX_TOOL_ROUNDS + 1):
-            r = _ask(system, steps, chat.OUTPUT_SCHEMA, self.effort, self.model, CHAT_TOOLS)
+            r = _ask(system, steps, chat.OUTPUT_SCHEMA, self.effort, self.model, CHAT_TOOLS, CHAT_TIMEOUT)
             calls = [s for s in r.get("steps", []) if s.get("type") == "function_call"]
             if not calls:
                 return _parse(r, chat.ChatCevap)

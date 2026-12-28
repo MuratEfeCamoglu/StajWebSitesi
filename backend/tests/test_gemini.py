@@ -32,13 +32,15 @@ def api(client, monkeypatch):  # client: tablolar (chatbot bilgi kaynağını ve
     class Api:
         replies: list = []
         sent: list = []
+        timeouts: list = []
 
     fake = Api()
-    fake.replies, fake.sent = [], []
+    fake.replies, fake.sent, fake.timeouts = [], [], []
 
     def urlopen(req, timeout):
         assert req.get_header("X-goog-api-key") == "gizli-anahtar" and "gizli" not in req.full_url
         fake.sent.append(json.loads(req.data))
+        fake.timeouts.append(timeout)
         r = fake.replies.pop(0)
         if isinstance(r, int):
             raise urllib.error.HTTPError(req.full_url, r, "hata", {}, io.BytesIO(b'{"error": {"message": "ayrinti"}}'))
@@ -77,6 +79,7 @@ def test_chat_tool_loop(api):
     assert get_chatbot().answer("15-21 Temmuz 2027 kaç iş günü?", []).yanit == "4 iş günü."
     _, thought, sent_call, result = api.sent[1]["input"]
     assert thought["signature"] == "imza" and sent_call == call
+    assert {b["model"] for b in api.sent} == {gemini.CHAT_MODEL} and set(api.timeouts) == {gemini.CHAT_TIMEOUT}
     assert result["call_id"] == "c1" and "4 iş günü" in result["result"][0]["text"]
 
 
