@@ -1,5 +1,7 @@
 # Dijital Staj Otomasyonu (ders projesi)
 
+**Canlı site: [staj-web-sitesi.vercel.app](https://staj-web-sitesi.vercel.app)**
+
 İleri İnternet Programı ders projesi. Resmî kullanım yok, yalnız sahte verilerle çalışır.
 Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md) — sunum senaryosu: [docs/DEMO.md](docs/DEMO.md)
 
