@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BackLink, ErrorNote } from "@/components/Shell";
 import { Kase } from "@/components/Kase";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,9 @@ export default function GirisPage() {
   const [mode, setMode] = useState<"giris" | "kayit">("giris");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Kullanıcı formu doldururken uyuyan backend açılsın.
+  useEffect(() => { api.uyandir(); }, []);
 
   async function demoLogin(email: string) {
     setError(null);

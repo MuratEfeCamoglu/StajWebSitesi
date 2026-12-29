@@ -368,6 +368,8 @@ uv run python -m app.seed
 
 Bilinmesi gerekenler:
 - Ücretsiz Render servisi 15 dakika istek gelmezse uyur; sonraki ilk istek yaklaşık 1 dakika sürer. Sunumdan önce `/health` adresini aç.
+  Ana sayfa bundan etkilenmez: içeriği Vercel'de önbellektedir, saatte bir yenilenir. Giriş ve panelin de beklememesi için
+  bir izleme servisi (ör. UptimeRobot, cron-job.org) `/health` adresini 10 dakikada bir çağırsın.
 - Ücretsiz Render 25, 465 ve 587 portlarını kapatır: e-posta için başka port veren bir SMTP sağlayıcısı (ör. 2525) gerekir.
 - Vercel önizleme adresleri `STAJ_CORS_ORIGINS` içinde olmadığından backend'e erişemez; asıl adresi kullan.
 - `render.yaml` YZ için Gemini kurar. Ücretsiz kota dolunca denetim ve chatbot kota yenilenene kadar yanıt veremez.

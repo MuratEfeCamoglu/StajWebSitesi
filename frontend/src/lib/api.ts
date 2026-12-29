@@ -145,6 +145,8 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  /** Ücretsiz Render boşta kalınca uyur; sonucu beklenmeyen bu istek onu uyandırır. */
+  uyandir: () => { fetch(`${API_URL}/health`).catch(() => {}); },
   login: (email: string, password: string) =>
     json<{ token: string; role: Role }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (body: { email: string; password: string; ad_soyad: string; ogrenci_no: string; kvkk_onay: boolean }) =>
