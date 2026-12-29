@@ -1,13 +1,15 @@
 """Demo öğrenci: dolu form + tek istekle hazır belgeler."""
 
+from pathlib import Path
+
 import pymupdf
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.auth import hash_password
 from app.db import engine
 from app.demo import DEMO_OGRENCI, TC
-from app.models import Role, User
+from app.models import Application, AuditRun, Batch, Document, Notification, Role, StatusHistory, Transfer, User
 from tests.conftest import login, register
 from tests.test_api import create_app, kimlik
 from tests.test_formlar import pdf_text
@@ -83,3 +85,37 @@ def test_only_demo_student(client):
     assert demo_belge(client, h, a["id"]).status_code == 403
     assert client.post(f"/applications/{a['id']}/demo-belgeler/sicil-fisi", headers=h).status_code == 403
     assert "telefon" not in client.get(f"/applications/{a['id']}/form", headers=h).json()["veri"]
+
+
+def test_reset_deletes_only_demo_data(client, h):
+    client.put("/settings", json={"buro_eposta": "buro@test.com"}, headers=login(client, "komisyon@test.com"))
+    k = login(client, "komisyon@test.com")
+    diger_h = register(client)
+    diger = create_app(client, diger_h)
+    a = create_app(client, h, ucretli=True, password="demo1234")
+    assert demo_belge(client, h, a["id"]).status_code == 201
+    client.post(f"/applications/{a['id']}/audit/ai", headers=k)
+    client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=k)
+    assert client.post("/batches", json={"application_ids": [a["id"]]}, headers=k).status_code == 201
+    demo_belge(client, h, a["id"])
+    client.post(f"/applications/{a['id']}/demo-belgeler/sicil-fisi", headers=h)
+    client.post(f"/applications/{a['id']}/defter/accept", headers=k)
+    assert client.post(f"/applications/{a['id']}/complete", headers=k).json()["status"] == "TAMAMLANDI"
+    with Session(engine) as s:
+        dosyalar = [Path(d.stored_path) for d in s.exec(select(Document))]
+    assert dosyalar and all(p.exists() for p in dosyalar)
+
+    assert client.post("/demo/sifirla", headers=diger_h).status_code == 403
+    assert client.post("/demo/sifirla", headers=k).status_code == 403
+    assert client.post("/demo/sifirla", headers=h).status_code == 204
+    assert client.get("/panel/ogrenci", headers=h).json()["basvuru"] is None  # oturum açık kalır
+    with Session(engine) as s:
+        assert [x.id for x in s.exec(select(Application))] == [diger["id"]]
+        for tablo in (Document, AuditRun, Batch, Transfer):
+            assert s.exec(select(tablo)).first() is None
+        assert {x.application_id for x in s.exec(select(StatusHistory))} <= {diger["id"]}
+        assert {x.application_id for x in s.exec(select(Notification))} <= {diger["id"], None}
+    assert not any(p.exists() for p in dosyalar)
+    assert client.post("/demo/sifirla", headers=h).status_code == 204  # boşken de çalışır
+    yeni = create_app(client, h, password="demo1234")
+    assert demo_belge(client, h, yeni["id"]).status_code == 201

@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import io
+import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
-from sqlmodel import Session
+from sqlmodel import Session, delete, or_, select
 from starlette.datastructures import Headers
 
-from .. import demo, formlar
+from .. import demo, formlar, storage
 from ..ai import Extractor, get_extractor
 from ..ai.defter import DefterSummarizer, get_summarizer
 from ..ai.extractor import demo_okuma_kaydet
 from ..auth import require_role
 from ..db import get_session
-from ..models import Application, DocType, FormTaslak, Role, User
+from ..models import (
+    Application, AuditResultRecord, AuditRun, Batch, BatchItem, DefterRevision, DefterSummary, DocType, Document,
+    FormTaslak, KimlikDogrulama, Notification, Objection, Role, StatusHistory, Transfer, User,
+)
 from ..schemas import ApplicationDetail, FormVerisi
 from ..workflow import DEFTER_STAGE, STUDENT_EDITABLE
 from .applications import get_app_for, latest_documents, save_document, upload_document
@@ -22,6 +26,8 @@ from .defter import upload_defter, upload_sicil_fisi
 from .formlar import XLSX, form_onerisi
 
 router = APIRouter(prefix="/applications/{app_id}/demo-belgeler", tags=["demo"])
+sifirla_router = APIRouter(tags=["demo"])
+log = logging.getLogger(__name__)
 
 
 def _pdf(data: bytes, ad: str) -> UploadFile:
@@ -77,3 +83,47 @@ def demo_sicil_fisi(app_id: int, user: User = Depends(require_role(Role.OGRENCI)
     app = get_app_for(session, app_id, user)
     fis = demo.sicil_fisi(_form(session, app, user), user)
     return upload_sicil_fisi(app_id, _pdf(fis, "sicil_fisi_demo.pdf"), user, session)
+
+
+@sifirla_router.post("/demo/sifirla", status_code=204)
+def demo_sifirla(user: User = Depends(require_role(Role.OGRENCI)), session: Session = Depends(get_session)) -> None:
+    """Demo öğrencinin başvurularını, belgelerini ve bildirimlerini siler: süreç baştan denenir."""
+    if not demo.demo_mi(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sıfırlama yalnız demo öğrenci içindir.")
+    apps = session.exec(select(Application.id).where(Application.student_id == user.id)).all()
+    docs = session.exec(select(Document).where(Document.application_id.in_(apps))).all()
+    doc_ids, dosyalar = [d.id for d in docs], [d.stored_path for d in docs]
+    runs = session.exec(select(AuditRun.id).where(AuditRun.application_id.in_(apps))).all()
+    batches = session.exec(select(BatchItem.batch_id).where(BatchItem.application_id.in_(apps)).distinct()).all()
+
+    # Yabancı anahtarlar: önce bağlı satırlar.
+    for kosul in (
+        delete(AuditResultRecord).where(AuditResultRecord.run_id.in_(runs)),
+        delete(Objection).where(Objection.application_id.in_(apps)),
+        delete(AuditRun).where(AuditRun.id.in_(runs)),
+        delete(DefterRevision).where(DefterRevision.application_id.in_(apps)),
+        delete(DefterSummary).where(DefterSummary.document_id.in_(doc_ids)),
+        delete(Transfer).where(Transfer.application_id.in_(apps)),
+        delete(BatchItem).where(BatchItem.application_id.in_(apps)),
+        delete(Notification).where(or_(Notification.user_id == user.id, Notification.application_id.in_(apps))),
+        delete(StatusHistory).where(StatusHistory.application_id.in_(apps)),
+        delete(FormTaslak).where(FormTaslak.application_id.in_(apps)),
+        delete(Document).where(Document.id.in_(doc_ids)),
+        delete(Application).where(Application.id.in_(apps)),
+        delete(KimlikDogrulama).where(KimlikDogrulama.user_id == user.id),
+    ):
+        session.exec(kosul)
+    # Başka öğrencinin de bulunduğu büro gönderimi kalır; yalnız boşalan silinir.
+    for batch in session.exec(select(Batch).where(Batch.id.in_(batches))).all():
+        if session.exec(select(BatchItem).where(BatchItem.batch_id == batch.id)).first() is None:
+            dosyalar.append(batch.file_path)
+            session.delete(batch)
+    user.tc_hash = None
+    session.add(user)
+    session.commit()
+
+    for ref in dosyalar:  # kayıtlar silindi: depo hatası sıfırlamayı bozmaz, dosya sahipsiz kalır
+        try:
+            storage.delete(ref)
+        except Exception:
+            log.exception("Demo dosyası silinemedi")
