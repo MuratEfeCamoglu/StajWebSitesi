@@ -171,6 +171,8 @@ export const api = {
   },
   /** Demo öğrenci: sıradaki belgeleri (imzalı EK-1/EK-2 ve Excel ya da staj defteri) hazır ekler. */
   demoBelgeler: (id: number) => json<ApplicationDetail>(`/applications/${id}/demo-belgeler`, { method: "POST" }),
+  /** Demo öğrenci: tüm başvurularını siler, süreç baştan denenir. */
+  demoSifirla: () => raw("/demo/sifirla", { method: "POST" }),
   /** Demo öğrenci: hazır doldurulmuş sicil fişi. */
   demoSicilFisi: (id: number) => json<ApplicationDetail>(`/applications/${id}/demo-belgeler/sicil-fisi`, { method: "POST" }),
   form: (id: number) => json<{ kayitli: boolean; veri: Partial<FormVerisi> }>(`/applications/${id}/form`),

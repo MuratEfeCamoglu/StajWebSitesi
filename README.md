@@ -33,7 +33,8 @@ Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:30
 - Site ilk açılışta yavaşsa Render uyanıyordur; yaklaşık 1 dakika bekle.
 
 ### Hızlı deneme: demo öğrencide her şey hazır
-Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle dolu gelir; yazmadan ilerle:
+Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle dolu gelir; yazmadan ilerle.
+Eski başvuru varsa önce **Staj bilgileri** sayfasının altındaki **Demoyu sıfırla** ile sil:
 1. **Staj başvurusu yap** → **Kimliğimi doğrula** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
 2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip komisyona gider.
 3. Komisyon başvuruda **EK-1'i denetle** → **Onayla** → büroya gönder.

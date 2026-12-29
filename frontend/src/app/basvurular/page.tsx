@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Check, FilePlus2 } from "lucide-react";
+import { Check, FilePlus2, RotateCcw } from "lucide-react";
 import { Bolum } from "@/components/Bolum";
-import { Yukleniyor, ErrorNote, btn, btnGhost } from "@/components/Shell";
+import { Yukleniyor, ErrorNote, btn, btnGhost, useUser } from "@/components/Shell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, type ApplicationDetail, type DocType, type OgrenciPanel } from "@/lib/api";
+import { demoBasvuru } from "@/lib/demo";
 import { DOC, STATUS, SUREC, trDate, trDay } from "@/lib/labels";
 
 /** Öğrenci ana sayfası "Staj Bilgileri" (gereksinim §3.2): staj sürecinin tamamı tek ekranda. */
@@ -74,7 +77,40 @@ export default function StajBilgileri() {
         )}
       </Bolum>
       {p.basvuru_sayisi > 1 && <Gecmis />}
+      {a && <DemoSifirla />}
     </div>
+  );
+}
+
+/** Yalnız demo öğrenci: başvuruları silip yeni başvuru sayfasını açar. */
+function DemoSifirla() {
+  const router = useRouter();
+  const user = useUser();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!demoBasvuru(user?.email)) return null;
+
+  async function sifirla() {
+    if (!confirm("Demo öğrencinin tüm başvuruları, belgeleri ve bildirimleri kalıcı olarak silinecek. Sıfırlansın mı?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.demoSifirla();
+      router.push("/basvurular/yeni");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Bolum baslik="Demoyu baştan dene">
+      <p className="max-w-prose text-muted-foreground">Demo öğrencinin başvurularını siler ve yeni başvuru sayfasını açar.</p>
+      <Button variant="outline" size="lg" className="mt-4 w-full sm:w-auto" disabled={busy} onClick={sifirla}>
+        <RotateCcw aria-hidden /> {busy ? "Sıfırlanıyor…" : "Demoyu sıfırla"}
+      </Button>
+      <ErrorNote message={error} />
+    </Bolum>
   );
 }
 
