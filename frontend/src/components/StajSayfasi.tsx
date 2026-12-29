@@ -11,6 +11,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, homeFor, token, type Bilgi, type Tatil, type User } from "@/lib/api";
+import { DEMO_HESAPLAR } from "@/lib/demo";
+
+/** Ders projesi: gerçek kişi yerine demo komisyon hesabı gösterilir. */
+const KOMISYON_EPOSTA = DEMO_HESAPLAR[1].email;
 
 /** Herkese açık staj sayfası: öğrenci, danışman, komisyon giriş yapmadan her bilgiye ulaşır.
  *  Giriş yalnız başvuru yapmak / panel için gerekir. */
@@ -173,8 +177,9 @@ export function StajSayfasi({ ilkBilgi }: { ilkBilgi: Bilgi | null }) {
 
           <Bolum baslik="İletişim">
             <ul className="flex flex-wrap gap-x-12 gap-y-4 text-lg">
-              <li><span className="block text-base text-muted-foreground">Staj komisyonu</span>Hüseyin Güneş, Hüseyin Ezirmik</li>
-              <li><span className="block text-base text-muted-foreground">SGK ve sigorta</span><a className="break-all underline underline-offset-4 hover:text-primary" href="mailto:mfstaj@balikesir.edu.tr">mfstaj@balikesir.edu.tr</a></li>
+              {["Staj komisyonu", "SGK ve sigorta"].map((ad) => (
+                <li key={ad}><span className="block text-base text-muted-foreground">{ad}</span><a className="break-all underline underline-offset-4 hover:text-primary" href={`mailto:${KOMISYON_EPOSTA}`}>{KOMISYON_EPOSTA}</a></li>
+              ))}
             </ul>
           </Bolum>
         </div>
