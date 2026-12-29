@@ -27,7 +27,7 @@ EK-1 Zorunlu Staj Kabul Formu (KDYS.FR.0296). Resmî metin ile çelişki varsa r
 13. EK-1 + EK-2 + EK-3, bölüm sitesindeki çevrimiçi başvuru formuna yüklenir. E-posta ile yapılan başvurular değerlendirilmez.
 14. Başvuru zamanı: staj başlangıcından en geç 15, en erken 30 gün önce. Yaz stajı başvuruları 1 Haziran – 15 Temmuz arası; dönem içi başvurular her ayın 10'una kadar (10 dahil). Fakülte yönergesine göre işlemler başlangıçtan en az 10 gün önce bitmiş olmalı.
 15. Komisyon EK-1'i onaylayıp imzalar ve öğrencinin e-posta adresine geri gönderir; bu, stajın o işyerinde yapılabileceği anlamına gelir. Başlangıca 10 gün kala onay gelmediyse komisyonla hemen iletişime geçilir.
-16. Öğrenci EK-1'de yazdığı gün sayısından fazla staj yapamaz. Tarih değişikliği ya da vazgeçme en az 5 gün önce dilekçeyle mfstaj@balikesir.edu.tr'ye bildirilir; aksi halde 5510 sayılı kanundan doğan ceza öğrenciye aittir.
+16. Öğrenci EK-1'de yazdığı gün sayısından fazla staj yapamaz. Tarih değişikliği ya da vazgeçme en az 5 gün önce dilekçeyle komisyon@ornek.edu.tr'ye bildirilir; aksi halde 5510 sayılı kanundan doğan ceza öğrenciye aittir.
 
 ## Sigorta (SGK) ve OBS
 
@@ -35,12 +35,12 @@ EK-1 Zorunlu Staj Kabul Formu (KDYS.FR.0296). Resmî metin ile çelişki varsa r
 18. Başlangıca 3 gün kala e-Devlet'te "4A İşe Giriş Çıkış Bildirimi" kontrol edilir; belge yoksa komisyonla hemen iletişime geçilir.
 19. Yurtdışı stajda SGK girişi istenmez, bölüm onayı yeterlidir; sigortayı öğrenci kendi imkânıyla yaptırır.
 20. Sigorta belgesi oluşunca stajın bilgileri OBS'deki staj kısmına girilir. OBS onayının gecikmesi staj yapmayı etkilemez.
-21. SGK soruları için: mfstaj@balikesir.edu.tr.
+21. SGK soruları için: komisyon@ornek.edu.tr.
 
 ## Staj defteri, sicil fişi, vlog
 
 22. Staj defteri bölümün kapak ve sayfa şablonlarıyla hazırlanır; her staj günü için en az 1 sayfa. 12 punto Arial / Calibri / Tahoma / Times New Roman. Fotoğraf, ekran görüntüsü, kod kullanılabilir. Her sayfa işyeri sorumlusunca imzalanıp kaşelenir.
-23. Staj sicil fişini işyeri doldurur, zarfa koyup kaşe/mühürle kapatır. Zarfın üstüne öğrencinin adı soyadı, numarası, bölümü, staj yeri ve tarih aralığı yazılır. Kapalı zarf komisyona (Hüseyin Güneş, Hüseyin Ezirmik) elden teslim edilir; kargo kabul edilmez. Defter teslim edilmeden sicil fişi kabul edilmez.
+23. Staj sicil fişini işyeri doldurur, zarfa koyup kaşe/mühürle kapatır. Zarfın üstüne öğrencinin adı soyadı, numarası, bölümü, staj yeri ve tarih aralığı yazılır. Kapalı zarf komisyona elden teslim edilir; kargo kabul edilmez. Defter teslim edilmeden sicil fişi kabul edilmez.
 24. Defter fiziki hazırlandıktan sonra eksiksiz taranır, tek PDF olarak Microsoft Teams'teki staj ekibine yüklenir; gerektiğinde aslı istenir.
 25. Vlog: stajın ilk, orta ve son gününden parçalar içeren, işyerinde çekilmiş en az 10 dakikalık video. YouTube vb. yüklenir; linki hem karekod hem düz metin olarak defterin son sayfasına eklenir.
 
