@@ -1,22 +1,37 @@
-# Dijital Staj Otomasyonu (ders projesi)
+# Dijital Staj Otomasyonu
 
-**Canlı site: [staj-web-sitesi.vercel.app](https://staj-web-sitesi.vercel.app)**
+**🌐 Canlı site: [staj-web-sitesi.vercel.app](https://staj-web-sitesi.vercel.app)**
 
-İleri İnternet Programı ders projesi. Resmî kullanım yok, yalnız sahte verilerle çalışır.
-Plan ve adımlar: [docs/PLAN.md](docs/PLAN.md) — sunum senaryosu: [docs/DEMO.md](docs/DEMO.md)
+Staj başvurusundan final onayına kadar süreci yürüten web sitesi: öğrenci belgelerini yükler, yapay zekâ destekli
+denetim komisyona yardımcı olur, danışman tamamlanan stajları görür.
 
-## Durum
-- [x] Adım 1 — EK-1 kural motoru (kodla karar verilen 18 madde)
-- [x] Adım 2 — Backend iskeleti (FastAPI + SQLite)
-- [x] Adım 3 — YZ denetimi (VLM + PDF incelemesi, 25 madde)
-- [x] Adım 4 — Öğrenci arayüzü (Next.js)
-- [x] Adım 5 — Komisyon paneli + staj bürosu
-- [x] Adım 6 — Bildirimler (e-posta / Telegram)
-- [x] Adım 7 — Staj defteri, sicil fişi, final aktarım + danışman listesi
-- [x] Adım 8 — Chatbot (staj asistanı) + komisyon soru kutusu
+> İleri İnternet Programı ders projesidir. Resmî kullanımı yoktur, yalnız sahte verilerle çalışır.
+
+## Teknolojiler
+| Bölüm | Klasör | Kullanılanlar |
+|---|---|---|
+| Web sitesi (arayüz) | [`frontend/`](frontend) | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui |
+| Sunucu (API) | [`backend/`](backend) | Python, FastAPI, SQLite / PostgreSQL |
+| Yapay zekâ | [`backend/app/ai/`](backend/app/ai) | Gemini ya da Claude |
+| Yayın | [`render.yaml`](render.yaml) | Vercel (arayüz), Render (API) |
+
+## Özellikler
+- **Öğrenci**: başvuru, formları sitede doldurma, belge ve staj defteri yükleme, süreç takibi
+- **Komisyon**: EK-1 denetimi (25 madde), onay ya da düzeltme isteme, staj bürosuna toplu gönderim
+- **Danışman**: tamamlanan stajların listesi, Excel indirme
+- **Herkes**: girişsiz staj bilgi sayfası ve staj asistanı (chatbot)
+- **Bildirimler**: site içi, e-posta ve Telegram
+
+## İçindekiler
+- [Siteyi deneme](#siteyi-deneme-öğrenci-komisyon-danışman)
+- [Çalıştırma](#çalıştırma)
+- [Testler](#testler)
+- [Yapı](#yapı)
+- [Yayınlama](#yayınlama-backend-render-frontend-vercel)
+- Belgeler: [plan](docs/PLAN.md), [sunum senaryosu](docs/DEMO.md)
 
 ## Siteyi deneme: öğrenci, komisyon, danışman
-Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:3000. Aşağıdaki adımlar birbirinin devamıdır, sırayla yap.
+[Canlı siteyi aç](https://staj-web-sitesi.vercel.app) (yerelde: http://localhost:3000). Aşağıdaki adımlar birbirinin devamıdır, sırayla yap.
 
 **Hazırlık**
 - Demo hesapları yoksa oluştur (`python -m app.seed`, bkz. [Yayınlama](#yayınlama-backend-render-frontend-vercel)). Giriş sayfasındaki
