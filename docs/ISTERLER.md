@@ -143,7 +143,7 @@ Belge ders ses kayıtlarından çıkarıldı. Bölüm → karşılayan ekran / u
 |---|---|
 | 3.1 Giriş | `/giris` tek sayfa, rol bazlı yönlendirme |
 | 3.2 Öğrenci ana sayfası | `/basvurular` "Staj bilgileri": yapılacaklar, 7 adımlı süreç, firma/tarih/evrak/sigorta/defter/sicil/tamamlama durumu, önemli tarihler, son bildirimler (`GET /panel/ogrenci`) |
-| 3.3 Başvuru + kimlik doğrulama | `/basvurular/yeni`: önce parola + TC (`POST /auth/kimlik-dogrula`, TC yalnız hash), sonra form (dönem, ücretli, firma, başlama, bitiş) |
+| 3.3 Başvuru | `/basvurular/yeni`: ek kimlik doğrulama istek üzerine kaldırıldı, giriş yeterli; form (dönem, ücretli, firma, başlama, bitiş) |
 | 3.4 Durum ve geri bildirim | başvuru detayı: durum, eksik belge, komisyon notu, madde madde denetim, yeni sürüm yükleme |
 | 3.5 Yetkili paneli | `/komisyon`: bekleyen inceleme, eksik evrak, büroya gönderilecek, okul onayı bekleyen, defter, tamamlanmaya hazır, chatbot kuyruğu (`GET /panel/komisyon`) |
 | 3.6 İnceleme + YZ kontrol | `/komisyon/[id]`: PDF yanında 25 madde, itirazlar, onay/düzeltme; listede arama (`?q=`) |

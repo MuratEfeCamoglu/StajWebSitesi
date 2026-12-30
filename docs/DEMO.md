@@ -81,9 +81,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 1. **Kayıt ol**: Ayşe Yılmaz, `ayse@ornek.com`, öğrenci no `202213709001`, parola `demo1234`, KVKK kutusu.
    - Söyle: KVKK onayı zorunlu; öğrenci no `YYYY13709NNN` biçimi denetleniyor.
 2. Giriş sonrası **Staj bilgileri** paneli: yapılacaklar, 7 adımlı süreç, önemli tarihler, son bildirimler.
-3. **Staj başvurusu yap** → önce kimlik doğrulama: TC `10000000146` (sahte ama algoritmaya uygun), parola `demo1234`
-   → **Kimliğimi doğrula**.
-   - Söyle: TC yalnız hash olarak saklanır; yanlış TC/parola 403. Doğrulama 15 dk geçerli, tek kullanımlık.
+3. **Staj başvurusu yap** → form açılır; ek kimlik doğrulama yok, hesaba giriş yeterli.
 4. Form: dönem `2026-27`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 02.08.2027 – 27.08.2027 → **Başvuruyu oluştur**.
 5. EK-1 yükle: `02_gecerli_guncel_surum.pdf` → sistem içi bildirim "Başvurunuz gönderildi" (menüde okunmamış sayısı).
 6. Durum **Komisyon incelemesinde**. B'de komisyon başvuruda **EK-1'i denetle** der: hatalı madde yok, 26. madde *belirsiz* kalır: 2027 güz takvimi henüz yayımlanmadı.
@@ -92,7 +90,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 
 ### Sahne 2 — Hatalı belge, denetim, düzeltme (A → B → A)
 1. A'da **çıkış** → yeni öğrenci: Mehmet Demir, `mehmet@ornek.com`, `202213709002`.
-2. **Staj başvurusu yap** → TC `10000000214`, parola `demo1234` → form (Sahne 1 ile aynı) → EK-1: `11_yetkili_imza_yok.pdf` → **Komisyon incelemesinde**.
+2. **Staj başvurusu yap** → form (Sahne 1 ile aynı) → EK-1: `11_yetkili_imza_yok.pdf` → **Komisyon incelemesinde**.
    - Söyle: öğrenci denetim sonucunu görmez, belgeyi komisyon kontrol eder.
 3. B'de **Komisyon olarak gir** → **Panel**: inceleme bekleyen / eksik evrak / büroya gönderilecek / defter /
    tamamlanmaya hazır / bekleyen soru sayıları; kart tıklanınca ilgili listeye gider.

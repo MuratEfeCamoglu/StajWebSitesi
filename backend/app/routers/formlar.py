@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from .. import config, demo, formlar
 from ..audit import validators as v
-from ..auth import require_role, verify_password
+from ..auth import require_role
 from ..db import get_session
 from ..models import Application, DocType, FormTaslak, Role, User, now
 from ..schemas import FormIn, FormKayitOut, FormOut, FormPdfIn, FormVerisi
@@ -22,11 +22,11 @@ router = APIRouter(prefix="/applications/{app_id}/form", tags=["staj formları"]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _tc(user: User, value: str) -> str:
-    """TC saklanmaz; başvurudan önce doğrulanan numarayla (özeti) aynı olmalı."""
+def _tc(value: str) -> str:
+    """TC saklanmaz; yalnız forma yazılır, bu yüzden her istekte denetlenir."""
     tc = v.extract_tc(value)
-    if not tc or not user.tc_hash or not verify_password(tc, user.tc_hash):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "TC kimlik numarası hesabınızda doğrulanan numarayla eşleşmiyor.")
+    if not tc or not v.tc_checksum_ok(tc):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "TC kimlik numarası geçersiz.")
     return tc
 
 
@@ -59,7 +59,7 @@ def form_kaydet(app_id: int, body: FormIn, user: User = Depends(require_role(Rol
                 session: Session = Depends(get_session)):
     """Bilgileri denetler ve kaydeder. Ücretli stajda EK-3 Excel'i imza istemediği için doğrudan başvuruya eklenir."""
     app = _editable(session, app_id, user)
-    tc = _tc(user, body.tc_kimlik_no)
+    tc = _tc(body.tc_kimlik_no)
     veri = FormVerisi.model_validate(body.model_dump(exclude={"tc_kimlik_no"}))
     hatalar, uyarilar = formlar.denetle(veri, user, tc, app.ucretli, config.audit_date(date.today()))
     if hatalar:
@@ -91,7 +91,7 @@ def form_pdf(app_id: int, tur: Literal["EK1", "EK2"], body: FormPdfIn,
     row = session.get(FormTaslak, app.id)
     if row is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Önce formu doldurup kaydedin.")
-    tc = _tc(user, body.tc_kimlik_no)
+    tc = _tc(body.tc_kimlik_no)
     veri = FormVerisi.model_validate_json(row.data_json)
     pdf = formlar.ek1_pdf(veri, user, tc, app.ucretli) if tur == "EK1" else formlar.ek2_pdf(veri, user, tc)
     return Response(pdf, media_type="application/pdf", headers={"Cache-Control": "no-store"})

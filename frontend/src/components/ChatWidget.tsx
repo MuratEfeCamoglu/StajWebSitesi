@@ -12,7 +12,7 @@ type Msg = { from: "ben" | "bot"; text: string; tur?: ChatReply["tur"] };
 const TONE: Record<ChatReply["tur"], string> = {
   cevap: "bg-muted text-foreground",
   konu_disi: "bg-muted text-muted-foreground italic",
-  bilinmiyor: "bg-amber-950 text-amber-200",
+  bilinmiyor: "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200",
 };
 
 /** Sağ alt köşe staj asistanı (Adım 8). Bilinmeyen soru komisyona iletilir; yanıtı "Komisyona sorduklarım"da görünür. */
@@ -86,7 +86,7 @@ export function ChatWidget({ herkese = false }: { herkese?: boolean }) {
                 <li key={q.id}>
                   <p className="text-muted-foreground">{q.soru}</p>
                   <p className={q.yanit ? "text-foreground" : "italic text-muted-foreground"}>{q.yanit ?? "Komisyon yanıtı bekleniyor"}</p>
-                  {q.onaylandi_at && <p className="text-emerald-200">Komisyon bu yanıtın doğru olduğunu onayladı</p>}
+                  {q.onaylandi_at && <p className="text-emerald-800 dark:text-emerald-200">Komisyon bu yanıtın doğru olduğunu onayladı</p>}
                 </li>
               ))}
             </ul>

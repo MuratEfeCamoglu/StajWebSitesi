@@ -17,7 +17,7 @@ from ..auth import require_role
 from ..db import get_session
 from ..models import (
     Application, AuditResultRecord, AuditRun, Batch, BatchItem, DefterRevision, DefterSummary, DocType, Document,
-    FormTaslak, KimlikDogrulama, Notification, Objection, Role, StatusHistory, Transfer, User,
+    FormTaslak, Notification, Objection, Role, StatusHistory, Transfer, User,
 )
 from ..schemas import ApplicationDetail, FormVerisi
 from ..workflow import DEFTER_STAGE, STUDENT_EDITABLE
@@ -110,7 +110,6 @@ def demo_sifirla(user: User = Depends(require_role(Role.OGRENCI)), session: Sess
         delete(FormTaslak).where(FormTaslak.application_id.in_(apps)),
         delete(Document).where(Document.id.in_(doc_ids)),
         delete(Application).where(Application.id.in_(apps)),
-        delete(KimlikDogrulama).where(KimlikDogrulama.user_id == user.id),
     ):
         session.exec(kosul)
     # Başka öğrencinin de bulunduğu büro gönderimi kalır; yalnız boşalan silinir.
@@ -118,8 +117,6 @@ def demo_sifirla(user: User = Depends(require_role(Role.OGRENCI)), session: Sess
         if session.exec(select(BatchItem).where(BatchItem.batch_id == batch.id)).first() is None:
             dosyalar.append(batch.file_path)
             session.delete(batch)
-    user.tc_hash = None
-    session.add(user)
     session.commit()
 
     for ref in dosyalar:  # kayıtlar silindi: depo hatası sıfırlamayı bozmaz, dosya sahipsiz kalır

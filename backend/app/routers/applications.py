@@ -14,7 +14,6 @@ from ..ai import ExtractionError, Extractor, get_extractor, run_ai_audit
 from ..audit import AuditContext, EK1Fields, RuleResult, Verdict, evaluate_all
 from ..auth import current_user, require_role
 from ..db import get_session
-from .auth import use_kimlik
 from ..notify import in_app
 from ..defter import defter_info
 from ..models import (
@@ -218,7 +217,6 @@ def create_application(
     user: User = Depends(require_role(Role.OGRENCI)),
     session: Session = Depends(get_session),
 ):
-    use_kimlik(session, user, body.dogrulama)
     if body.bitis_tarihi <= body.baslama_tarihi:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Bitiş tarihi başlama tarihinden sonra olmalı.")
     app = Application(student_id=user.id, donem=body.donem, ucretli=body.ucretli, firma_adi=body.firma_adi.strip(),

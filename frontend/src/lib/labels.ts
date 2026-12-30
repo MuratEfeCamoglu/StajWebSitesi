@@ -2,17 +2,17 @@ import type { AppStatus, DocType, Verdict } from "./api";
 
 export const STATUS: Record<AppStatus, { label: string; tone: string }> = {
   TASLAK: { label: "Taslak", tone: "bg-muted text-foreground ring-input" },
-  YUKLENDI: { label: "Komisyon incelemesinde", tone: "bg-sky-950 text-sky-200 ring-sky-700" },
+  YUKLENDI: { label: "Komisyon incelemesinde", tone: "bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 ring-sky-300 dark:ring-sky-700" },
   // Eski kayıtlar: denetim artık durum değiştirmez.
-  ON_DENETIM_UYGUN: { label: "Komisyon incelemesinde", tone: "bg-sky-950 text-sky-200 ring-sky-700" },
-  ON_DENETIM_HATALI: { label: "Komisyon incelemesinde", tone: "bg-sky-950 text-sky-200 ring-sky-700" },
-  DUZELTME_ISTENDI: { label: "Düzeltme istendi", tone: "bg-amber-950 text-amber-200 ring-amber-700" },
-  ONAYLANDI: { label: "Komisyon onayladı", tone: "bg-emerald-950 text-emerald-200 ring-emerald-700" },
-  BUROYA_GONDERILDI: { label: "Staj bürosunda", tone: "bg-violet-950 text-violet-200 ring-violet-700" },
+  ON_DENETIM_UYGUN: { label: "Komisyon incelemesinde", tone: "bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 ring-sky-300 dark:ring-sky-700" },
+  ON_DENETIM_HATALI: { label: "Komisyon incelemesinde", tone: "bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 ring-sky-300 dark:ring-sky-700" },
+  DUZELTME_ISTENDI: { label: "Düzeltme istendi", tone: "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 ring-amber-300 dark:ring-amber-700" },
+  ONAYLANDI: { label: "Komisyon onayladı", tone: "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 ring-emerald-300 dark:ring-emerald-700" },
+  BUROYA_GONDERILDI: { label: "Staj bürosunda", tone: "bg-violet-50 dark:bg-violet-950 text-violet-800 dark:text-violet-200 ring-violet-300 dark:ring-violet-700" },
   OKUL_ONAYI_VERILDI: { label: "Okul onayı verildi", tone: "bg-emerald-700 text-white ring-emerald-700" },
-  DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-950 text-sky-200 ring-sky-700" },
-  DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-950 text-amber-200 ring-amber-700" },
-  DEFTER_KABUL_EDILDI: { label: "Defter kabul edildi", tone: "bg-emerald-950 text-emerald-200 ring-emerald-700" },
+  DEFTER_YUKLENDI: { label: "Defter yüklendi", tone: "bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 ring-sky-300 dark:ring-sky-700" },
+  DEFTER_DUZELTME_ISTENDI: { label: "Defter düzeltmesi", tone: "bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 ring-amber-300 dark:ring-amber-700" },
+  DEFTER_KABUL_EDILDI: { label: "Defter kabul edildi", tone: "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 ring-emerald-300 dark:ring-emerald-700" },
   TAMAMLANDI: { label: "Tamamlandı", tone: "bg-primary text-primary-foreground ring-primary" },
 };
 
@@ -39,9 +39,9 @@ export const DOC: Record<DocType, { label: string; hint: string; accept: string 
 };
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
-  "doğru": { label: "Uygun", tone: "text-emerald-200" },
-  "yanlış": { label: "Hatalı", tone: "text-rose-200" },
-  "belirsiz": { label: "Elle bakılacak", tone: "text-amber-200" },
+  "doğru": { label: "Uygun", tone: "text-emerald-800 dark:text-emerald-200" },
+  "yanlış": { label: "Hatalı", tone: "text-rose-800 dark:text-rose-200" },
+  "belirsiz": { label: "Elle bakılacak", tone: "text-amber-800 dark:text-amber-200" },
 };
 
 export function trDate(iso: string): string {

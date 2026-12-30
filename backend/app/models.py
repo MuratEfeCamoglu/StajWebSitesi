@@ -51,7 +51,6 @@ class User(SQLModel, table=True):
     ad_soyad: str
     role: Role
     ogrenci_no: str | None = None
-    tc_hash: str | None = None      # ilk kimlik doğrulamada kaydedilir (TC'nin kendisi saklanmaz)
     kvkk_onay_at: datetime | None = None
     created_at: datetime = Field(default_factory=now)
 
@@ -244,12 +243,3 @@ class ChatQuestion(SQLModel, table=True):
     answered_by: int | None = Field(default=None, foreign_key="user.id")
     created_at: datetime = Field(default_factory=now)
     answered_at: datetime | None = None
-
-
-class KimlikDogrulama(SQLModel, table=True):
-    """Başvuru formundan önce yapılan kimlik doğrulaması: kısa ömürlü, tek kullanımlık."""
-
-    token: str = Field(primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
-    expires_at: datetime
-    used: bool = False

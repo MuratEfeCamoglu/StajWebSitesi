@@ -33,9 +33,9 @@ Canlı site: https://staj-web-sitesi.vercel.app — yerelde: http://localhost:30
 - Site ilk açılışta yavaşsa Render uyanıyordur; yaklaşık 1 dakika bekle.
 
 ### Hızlı deneme: demo öğrencide her şey hazır
-Demo öğrenciyle girince TC, parola, başvuru ve form alanları sahte verilerle dolu gelir; yazmadan ilerle.
+Demo öğrenciyle girince başvuru ve form alanları (TC dahil) sahte verilerle dolu gelir; yazmadan ilerle.
 Eski başvuru varsa önce **Staj bilgileri** sayfasının altındaki **Demoyu sıfırla** ile sil:
-1. **Staj başvurusu yap** → **Kimliğimi doğrula** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
+1. **Staj başvurusu yap** → **Başvuruyu oluştur** → **Kaydet ve formları hazırla** → **İmzalı formu yükle**.
 2. Başvuru sayfasında **İmzalı EK-1, EK-2 ve Excel'i ekle**: belgeler kayıtlı formdan, temsilî imza ve kaşeyle üretilip komisyona gider.
 3. Komisyon başvuruda **EK-1'i denetle** → **Onayla** → büroya gönder.
 4. Öğrenci aynı sayfada **Hazır defteri ekle** ve **Hazır sicil fişini ekle**.
@@ -45,10 +45,9 @@ Hatalı belge ve düzeltme akışını görmek için aşağıdaki adımları izl
 
 ### 1. Öğrenci: başvuru yap, hatalı belge yükle
 1. Öğrenci olarak gir → **Staj başvurusu yap**.
-2. Kimlik doğrulama: TC `10000000146` (sahte), parola `demo1234` → **Kimliğimi doğrula**.
-3. Form: akademik yıl `2026-27`, ücret **Hayır** (demoda **Evet** seçili gelir), firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
-4. Açılan form doldurma sayfasını bu denemede atla: üstteki **Başvuru** bağlantısıyla başvuruya dön.
-5. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Beklenen: **Komisyon incelemesinde**.
+2. Form: akademik yıl `2026-27`, ücret **Hayır** (demoda **Evet** seçili gelir), firma `Örnek Yazılım A.Ş.`, başlama `02.08.2027`, bitiş `27.08.2027` → **Başvuruyu oluştur**.
+3. Açılan form doldurma sayfasını bu denemede atla: üstteki **Başvuru** bağlantısıyla başvuruya dön.
+4. **EK-1** satırında **Yükle** → `11_yetkili_imza_yok.pdf`. Beklenen: **Komisyon incelemesinde**.
 
 ### 2. Komisyon: belgeyi denetle, düzeltme iste
 1. Gizli pencerede komisyon olarak gir → **Başvurular** → *Karar bekleyen* → öğrencinin adına tıkla.
@@ -236,8 +235,8 @@ Bot token'ı yoksa Telegram mesajı `storage/outbox/telegram/*.txt` olarak yazı
 | `STAJ_NOTIFY_SYNC` | `0` | `1`: gönderimi istek içinde yap (testler) |
 
 ## Gereksinim belgesine uyum (Aralık 2026)
-- **Kimlik doğrulama**: başvuru formundan önce `POST /auth/kimlik-dogrula` (parola + TC; TC algoritma denetimi, yalnız hash saklanır)
-  → 15 dk geçerli tek kullanımlık `dogrulama` jetonu; `POST /applications` bu jetonu ve firma adı + başlama/bitiş tarihini ister.
+- **Başvuru**: hesaba giriş yeterli; belgedeki başvuru öncesi ek kimlik doğrulama (§3.3, FR-04) istek üzerine kaldırıldı.
+  TC yalnız EK-1/EK-2/EK-3 doldurulurken sorulur (algoritma denetimi), saklanmaz.
 - **Paneller**: `GET /panel/ogrenci` (yapılacaklar, önemli tarihler, son bildirimler), `GET /panel/komisyon` (bekleyen iş sayıları).
 - **Bildirim merkezi**: sistem içi bildirimler (`delivery="sistem"`), `GET /notifications/okunmamis`, `POST /notifications/okundu`.
 - **Arama**: `GET /applications?q=` (ad, numara, e-posta, firma), `GET /chat/sorular?q=`.

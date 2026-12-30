@@ -11,7 +11,7 @@ from app.db import engine
 from app.demo import DEMO_OGRENCI, TC
 from app.models import Application, AuditRun, Batch, Document, Notification, Role, StatusHistory, Transfer, User
 from tests.conftest import login, register
-from tests.test_api import create_app, kimlik
+from tests.test_api import create_app
 from tests.test_formlar import pdf_text
 
 
@@ -33,7 +33,7 @@ def demo_belge(client, h, app_id):
 
 @pytest.mark.parametrize("ucretli", [True, False])
 def test_form_is_prefilled_and_saves(client, h, ucretli):
-    a = create_app(client, h, ucretli=ucretli, password="demo1234")
+    a = create_app(client, h, ucretli=ucretli)
     veri = client.get(f"/applications/{a['id']}/form", headers=h).json()["veri"]
     r = client.put(f"/applications/{a['id']}/form", json={**veri, "tc_kimlik_no": TC}, headers=h)
     assert r.status_code == 200, r.text
@@ -46,7 +46,7 @@ def test_form_is_prefilled_and_saves(client, h, ucretli):
 def test_demo_documents_to_logbook(client, h, ucretli, turler):
     a = client.post("/applications", headers=h, json={  # frontend/src/lib/demo.ts ile aynı
         "donem": "2026-27", "ucretli": ucretli, "firma_adi": "Örnek Yazılım Teknolojileri A.Ş.",
-        "baslama_tarihi": "2027-08-02", "bitis_tarihi": "2027-08-27", "dogrulama": kimlik(client, h, "demo1234", TC)}).json()
+        "baslama_tarihi": "2027-08-02", "bitis_tarihi": "2027-08-27"}).json()
     r = demo_belge(client, h, a["id"])
     assert r.status_code == 201, r.text
     b = client.get(f"/applications/{a['id']}", headers=h).json()
@@ -92,7 +92,7 @@ def test_reset_deletes_only_demo_data(client, h):
     k = login(client, "komisyon@test.com")
     diger_h = register(client)
     diger = create_app(client, diger_h)
-    a = create_app(client, h, ucretli=True, password="demo1234")
+    a = create_app(client, h, ucretli=True)
     assert demo_belge(client, h, a["id"]).status_code == 201
     client.post(f"/applications/{a['id']}/audit/ai", headers=k)
     client.post(f"/applications/{a['id']}/decision", json={"karar": "onay"}, headers=k)
@@ -117,5 +117,5 @@ def test_reset_deletes_only_demo_data(client, h):
         assert {x.application_id for x in s.exec(select(Notification))} <= {diger["id"], None}
     assert not any(p.exists() for p in dosyalar)
     assert client.post("/demo/sifirla", headers=h).status_code == 204  # boşken de çalışır
-    yeni = create_app(client, h, password="demo1234")
+    yeni = create_app(client, h)
     assert demo_belge(client, h, yeni["id"]).status_code == 201

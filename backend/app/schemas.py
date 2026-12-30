@@ -37,24 +37,12 @@ class UserOut(BaseModel):
     ogrenci_no: str | None
 
 
-class KimlikIn(BaseModel):
-    """Başvuru formundan önce kimlik doğrulaması: parola + TC kimlik no."""
-    password: str
-    tc_kimlik_no: str = Field(examples=["10000000146"])
-
-
-class KimlikOut(BaseModel):
-    dogrulama: str = Field(description="POST /applications gövdesinde gönderilir; tek kullanımlık")
-    gecerlilik_dk: int
-
-
 class ApplicationIn(BaseModel):
     donem: str = Field(examples=["2026-27"])
     ucretli: bool
     firma_adi: str = Field(min_length=2, max_length=200, examples=["Örnek Yazılım A.Ş."])
     baslama_tarihi: date
     bitis_tarihi: date
-    dogrulama: str = Field(description="POST /auth/kimlik-dogrula yanıtındaki kod")
 
 
 class FormVerisi(BaseModel):

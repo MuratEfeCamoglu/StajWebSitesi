@@ -10,16 +10,9 @@ XLSX = b"PK\x03\x04sahte"
 TC = "10000000146"  # algoritmaya uygun örnek TC kimlik no
 
 
-def kimlik(client, h, password="parola123", tc=TC):
-    r = client.post("/auth/kimlik-dogrula", json={"password": password, "tc_kimlik_no": tc}, headers=h)
-    assert r.status_code == 200, r.text
-    return r.json()["dogrulama"]
-
-
-def create_app(client, h, ucretli=False, password="parola123"):
+def create_app(client, h, ucretli=False):
     body = {"donem": "2026-27", "ucretli": ucretli, "firma_adi": "Örnek Yazılım A.Ş.",
-            "baslama_tarihi": "2027-07-05", "bitis_tarihi": "2027-07-30",
-            "dogrulama": kimlik(client, h, password)}
+            "baslama_tarihi": "2027-07-05", "bitis_tarihi": "2027-07-30"}
     r = client.post("/applications", json=body, headers=h)
     assert r.status_code == 201, r.text
     return r.json()

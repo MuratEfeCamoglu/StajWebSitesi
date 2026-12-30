@@ -54,7 +54,7 @@ function BuroEposta() {
                onChange={(e) => { setValue(e.target.value); setSaved(false); }} placeholder="staj-burosu@ornek.edu.tr" />
       </label>
       <ErrorNote message={error} />
-      {saved && <p role="status" className="text-sm text-emerald-200">Kaydedildi.</p>}
+      {saved && <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200">Kaydedildi.</p>}
       <Button disabled={value === null}>Kaydet</Button>
     </form>
     </Bolum>
@@ -113,7 +113,7 @@ function KaynakForm({ k, onSaved }: { k: Kaynak; onSaved: (k: Kaynak) => void })
                 className="field-sizing-fixed font-mono text-sm md:text-sm" />
       <p className="text-xs text-muted-foreground">{KAYNAK_AD[k.ad].hint}</p>
       <ErrorNote message={error} />
-      {msg && <p role="status" className="text-sm text-emerald-200">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200">{msg}</p>}
       <div className="flex gap-2">
         <Button disabled={busy || !metin.trim() || metin === k.metin} onClick={() => save(metin)}>Kaydet</Button>
         {k.ozel && (
@@ -180,7 +180,7 @@ function Donemler() {
                   <TableCell className="text-right">
                     <button className="py-1 text-sm font-medium text-primary underline underline-offset-4" onClick={() => edit(d)}>Düzenle</button>
                     {d.ozel && (
-                      <button className="ml-3 py-1 text-sm text-rose-200 underline underline-offset-4" disabled={busy}
+                      <button className="ml-3 py-1 text-sm text-rose-800 dark:text-rose-200 underline underline-offset-4" disabled={busy}
                               onClick={() => run(() => api.resetDonem(d.egitim_yili))}>
                         Varsayılana dön
                       </button>

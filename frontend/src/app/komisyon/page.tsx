@@ -30,7 +30,7 @@ export default function KomisyonAna() {
         <Link href="/komisyon/basvurular?sekme=karar" className="group block lg:sticky lg:top-24 lg:self-start">
           <NumberTicker value={p.bekleyen_inceleme}
                         className="block text-[clamp(6rem,3rem+15vw,16rem)] leading-[0.8] font-bold tracking-tighter text-primary" />
-          <h2 className="ara-baslik mt-6"><span className={p.bekleyen_inceleme > 0 ? "vurgu" : ""}>İnceleme bekleyen</span></h2>
+          <h2 className="ara-baslik mt-6">İnceleme bekleyen</h2>
           <p className="mt-1 text-muted-foreground underline-offset-4 group-hover:underline">EK-1 yüklendi, karar verilmedi</p>
         </Link>
         <ul className="divide-y">

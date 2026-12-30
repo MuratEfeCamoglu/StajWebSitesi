@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ErrorNote } from "@/components/Shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Channel, type NotificationItem, type NotifySettings } from "@/lib/api";
@@ -9,10 +10,10 @@ import { trDate } from "@/lib/labels";
 
 const DELIVERY: Record<NotificationItem["delivery"], { label: string; cls: string }> = {
   bekliyor: { label: "Gönderiliyor", cls: "bg-muted text-foreground" },
-  smtp: { label: "E-posta gönderildi", cls: "bg-emerald-950 text-emerald-200" },
-  telegram: { label: "Telegram'a gönderildi", cls: "bg-emerald-950 text-emerald-200" },
-  dosya: { label: "Dosyaya yazıldı (demo)", cls: "bg-sky-950 text-sky-200" },
-  hata: { label: "Gönderilemedi", cls: "bg-rose-950 text-rose-200" },
+  smtp: { label: "E-posta gönderildi", cls: "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" },
+  telegram: { label: "Telegram'a gönderildi", cls: "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" },
+  dosya: { label: "Dosyaya yazıldı (demo)", cls: "bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200" },
+  hata: { label: "Gönderilemedi", cls: "bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200" },
   sistem: { label: "Yalnız sistem içi", cls: "bg-muted text-foreground" },
 };
 
@@ -108,7 +109,7 @@ export function Bildirimler() {
               <li>Kimliğinizi öğrenmek için <code>@userinfobot</code>&apos;a yazın; verdiği <b>Id</b> numarasını buraya girin.</li>
             </ol>
             {settings && !settings.telegram_bot_ready && (
-              <p className="text-xs text-amber-200">
+              <p className="text-xs text-amber-800 dark:text-amber-200">
                 Sunucuda bot tanımlı değil: mesajlar şimdilik gönderilmez, test için dosyaya yazılır.
               </p>
             )}
@@ -116,7 +117,7 @@ export function Bildirimler() {
         )}
 
         <ErrorNote message={error} />
-        {info && <p role="status" className="text-sm text-emerald-200">{info}</p>}
+        {info && <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200">{info}</p>}
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || !dirty}>Kaydet</Button>
           <Button variant="outline" type="button" disabled={busy || dirty || !settings} onClick={test}
@@ -136,8 +137,8 @@ export function Bildirimler() {
               <li key={n.id} className="py-5 first:pt-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-lg leading-snug font-semibold">
-                    {unread.has(n.id) && <span className="sr-only">Yeni: </span>}
-                    <span className={unread.has(n.id) ? "vurgu" : ""}>{n.subject}</span>
+                    {unread.has(n.id) && <><Badge className="bg-rose-700 align-middle text-white">Yeni</Badge>{" "}</>}
+                    {n.subject}
                   </p>
                   <span className="text-sm text-muted-foreground">{trDate(n.created_at)}</span>
                 </div>
@@ -145,7 +146,7 @@ export function Bildirimler() {
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded px-1.5 py-0.5 ${DELIVERY[n.delivery].cls}`}>{DELIVERY[n.delivery].label}</span>
                   {n.delivery !== "sistem" && <span className="text-muted-foreground">{n.channel === "telegram" ? "Telegram" : "E-posta"}</span>}
-                  {n.error && <span className="text-rose-200">{n.error}</span>}
+                  {n.error && <span className="text-rose-800 dark:text-rose-200">{n.error}</span>}
                 </p>
               </li>
             ))}

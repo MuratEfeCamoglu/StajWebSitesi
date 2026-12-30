@@ -11,7 +11,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { api, type ApplicationDetail, type FormVerisi } from "@/lib/api";
 import { demoBasvuru } from "@/lib/demo";
 import { STUDENT_EDITABLE } from "@/lib/labels";
-import { dogrulananTc } from "@/lib/tc";
 
 type Alan = {
   ad: keyof FormVerisi; etiket: string; ipucu?: string; tip?: "text" | "date" | "number" | "email" | "tel" | "evethayir";
@@ -138,7 +137,7 @@ export default function StajFormu() {
           <label className="text-sm">
             <span className="mb-1 block font-medium">TC kimlik numarası</span>
             <Input name="tc_kimlik_no" inputMode="numeric" pattern="\d{11}" maxLength={11} required autoComplete="off"
-                   defaultValue={dogrulananTc.get() || demoBasvuru(user?.email)?.tc} aria-describedby="tc-not" />
+                   defaultValue={demoBasvuru(user?.email)?.tc} aria-describedby="tc-not" />
             <span id="tc-not" className="mt-1 block text-xs text-muted-foreground">Taslakta saklanmaz, sonraki girişinizde yeniden sorulur.</span>
           </label>
         </Bolum>
@@ -158,10 +157,10 @@ export default function StajFormu() {
 
       {sonuc && (
         <section ref={sonucRef} tabIndex={-1} aria-labelledby="hazir" className="bolum-izgara scroll-mt-24 outline-none">
-          <h2 id="hazir" className="ara-baslik"><span className="vurgu">Formlarınız hazır</span></h2>
+          <h2 id="hazir" className="ara-baslik">Formlarınız hazır</h2>
           <div className="max-w-prose space-y-5">
           {sonuc.uyarilar.length > 0 && (
-            <div className="rounded-lg bg-amber-950 p-4 text-amber-200">
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-950 p-4 text-amber-800 dark:text-amber-200">
               <p className="font-medium">Tarihleri kontrol edin, komisyon düzeltme isteyebilir:</p>
               <ul className="mt-1 list-disc pl-5">{sonuc.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>
             </div>

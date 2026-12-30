@@ -25,7 +25,6 @@ def init_db() -> None:
 NEW_COLUMNS = {
     "chatquestion": {"bot": "BOOLEAN NOT NULL DEFAULT 0", "onaylandi_at": "DATETIME"},
     "application": {"firma_adi": "VARCHAR NOT NULL DEFAULT ''", "baslama_tarihi": "DATE", "bitis_tarihi": "DATE"},
-    "user": {"tc_hash": "VARCHAR"},
     "notification": {"read_at": "DATETIME"},
 }
 

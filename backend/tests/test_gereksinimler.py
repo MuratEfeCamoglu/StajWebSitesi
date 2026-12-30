@@ -1,8 +1,8 @@
-"""Gereksinim dokümanına göre eklenen akışlar: kimlik doğrulama, panolar, arama, bildirim merkezi,
+"""Gereksinim dokümanına göre eklenen akışlar: başvuru, panolar, arama, bildirim merkezi,
 defter kabulü, toplu aktarım, ayarlar."""
 
 from tests.conftest import login, register
-from tests.test_api import TC, create_app, kimlik, upload
+from tests.test_api import create_app, upload
 from tests.test_defter import SICIL, TEMIZ, pdf_file, school_approved
 
 KOM = {"email": "komisyon@test.com"}
@@ -14,39 +14,16 @@ def form(client, h, **kw):
     return client.post("/applications", json=body, headers=h)
 
 
-# --- §3.3 kimlik doğrulama -----------------------------------------------------------
+# --- §3.3 başvuru -----------------------------------------------------------------------
 
-def test_identity_check_gates_application_form(client):
+def test_application_needs_only_login(client):
     h = register(client)
-    assert form(client, h, dogrulama="uydurma").status_code == 403
-    r = client.post("/auth/kimlik-dogrula", json={"password": "yanlis", "tc_kimlik_no": TC}, headers=h)
-    assert r.status_code == 403 and "parola" in r.json()["detail"]
-    r = client.post("/auth/kimlik-dogrula", json={"password": "parola123", "tc_kimlik_no": "12345678901"}, headers=h)
-    assert r.status_code == 403 and "TC" in r.json()["detail"]
-
-    tok = kimlik(client, h)
-    r = form(client, h, dogrulama=tok)
+    r = form(client, h)  # TC ya da ikinci parola sorulmaz
     assert r.status_code == 201, r.text
     assert (r.json()["firma_adi"], r.json()["baslama_tarihi"]) == ("Örnek A.Ş.", "2027-07-05")
-    assert form(client, h, dogrulama=tok).status_code == 403  # tek kullanımlık
-
-    # ilk doğrulamada TC hesaba bağlandı; başka TC kabul edilmez
-    r = client.post("/auth/kimlik-dogrula", json={"password": "parola123", "tc_kimlik_no": "10000000078"}, headers=h)
-    assert r.status_code == 403 and "eşleşmiyor" in r.json()["detail"]
-    # tarih kontrolü
-    assert form(client, h, dogrulama=kimlik(client, h), bitis_tarihi="2027-07-01").status_code == 422
-
-
-def test_identity_check_only_for_students(client):
-    hk = login(client, **KOM)
-    r = client.post("/auth/kimlik-dogrula", json={"password": "demo1234", "tc_kimlik_no": TC}, headers=hk)
-    assert r.status_code == 403
-
-
-def test_identity_token_belongs_to_student(client):
-    h1 = register(client)
-    h2 = register(client, email="ikinci@test.com", ogrenci_no="202313709046")
-    assert form(client, h2, dogrulama=kimlik(client, h1)).status_code == 403
+    assert form(client, h, bitis_tarihi="2027-07-01").status_code == 422
+    assert form(client, {}).status_code == 401
+    assert form(client, login(client, **KOM)).status_code == 403
 
 
 # --- §3.2 / §3.5 panolar + arama --------------------------------------------------------

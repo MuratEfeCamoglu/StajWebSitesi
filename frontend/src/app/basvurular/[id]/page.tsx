@@ -107,23 +107,23 @@ function StageNote({ app }: { app: ApplicationDetail }) {
   switch (app.status) {
     case "YUKLENDI": case "ON_DENETIM_UYGUN": case "ON_DENETIM_HATALI":
       return app.eksik_belgeler.length > 0
-        ? <p className={`${box} bg-amber-950 text-amber-200`}>Komisyonun karar verebilmesi için eksik belgeleri de yükleyin: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}.</p>
-        : <p className={`${box} bg-sky-950 text-sky-200`}>Belgeleriniz komisyonun incelemesinde. Onay ya da düzeltme isteği burada görünecek.</p>;
+        ? <p className={`${box} bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200`}>Komisyonun karar verebilmesi için eksik belgeleri de yükleyin: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}.</p>
+        : <p className={`${box} bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200`}>Belgeleriniz komisyonun incelemesinde. Onay ya da düzeltme isteği burada görünecek.</p>;
     case "DUZELTME_ISTENDI":
       return (
-        <div role="alert" className={`${box} bg-amber-950 text-amber-200`}>
+        <div role="alert" className={`${box} bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200`}>
           <p className="font-medium">Komisyon düzeltme istedi</p>
           <p className="mt-1">{last.replace(/^Komisyon düzeltme istedi:\s*/, "")}</p>
-          <p className="mt-2 text-amber-200">Belgeyi düzeltip yeni sürümünü yükleyin.</p>
+          <p className="mt-2 text-amber-800 dark:text-amber-200">Belgeyi düzeltip yeni sürümünü yükleyin.</p>
         </div>
       );
     case "ONAYLANDI":
-      return <p className={`${box} bg-emerald-950 text-emerald-200`}>Başvurunuz komisyonca onaylandı; staj bürosuna gönderilmeyi bekliyor. Belgeler artık değiştirilemez.</p>;
+      return <p className={`${box} bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200`}>Başvurunuz komisyonca onaylandı; staj bürosuna gönderilmeyi bekliyor. Belgeler artık değiştirilemez.</p>;
     case "BUROYA_GONDERILDI":
-      return <p className={`${box} bg-violet-950 text-violet-200`}>Başvurunuz staj bürosuna iletildi. Okul onay belgesi hazırlanınca burada görünecek.</p>;
+      return <p className={`${box} bg-violet-50 dark:bg-violet-950 text-violet-800 dark:text-violet-200`}>Başvurunuz staj bürosuna iletildi. Okul onay belgesi hazırlanınca burada görünecek.</p>;
     case "OKUL_ONAYI_VERILDI":
       return (
-        <div className={`${box} bg-emerald-950 text-emerald-200`}>
+        <div className={`${box} bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200`}>
           <p className="font-medium">Okul onay belgeniz hazır</p>
           <p className="mt-1">Belgeyi firmanıza gösterin. İşe başlamadan e-Devlet&apos;ten sigorta (SGK) girişinizin yapıldığını kontrol edin.</p>
           {approval && (
@@ -134,16 +134,16 @@ function StageNote({ app }: { app: ApplicationDetail }) {
         </div>
       );
     case "DEFTER_YUKLENDI":
-      return <p className={`${box} bg-sky-950 text-sky-200`}>Staj defteriniz komisyonun incelemesinde. Sayfa düzeltmesi istenirse burada görünecek.</p>;
+      return <p className={`${box} bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200`}>Staj defteriniz komisyonun incelemesinde. Sayfa düzeltmesi istenirse burada görünecek.</p>;
     case "DEFTER_DUZELTME_ISTENDI":
       return (
-        <div role="alert" className={`${box} bg-amber-950 text-amber-200`}>
+        <div role="alert" className={`${box} bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200`}>
           <p className="font-medium">Defterinizde düzeltme istendi</p>
           <p className="mt-1">Aşağıda belirtilen sayfaları düzeltip yalnız bu sayfaları, aynı sırayla tek PDF olarak yükleyin.</p>
         </div>
       );
     case "DEFTER_KABUL_EDILDI":
-      return <p className={`${box} bg-emerald-950 text-emerald-200`}>Staj defteriniz komisyonca kabul edildi. {latest(app, "SICIL_FISI") ? "Final onaydan sonra staj süreciniz tamamlanacak." : "Stajın tamamlanması için sicil fişini de yükleyin."}</p>;
+      return <p className={`${box} bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200`}>Staj defteriniz komisyonca kabul edildi. {latest(app, "SICIL_FISI") ? "Final onaydan sonra staj süreciniz tamamlanacak." : "Stajın tamamlanması için sicil fişini de yükleyin."}</p>;
     case "TAMAMLANDI":
       return (
         <div role="status" className={`${box} bg-primary text-primary-foreground`}>
@@ -191,7 +191,7 @@ function DefterSection({ app, onDone, onError }: {
           {d ? (
             <p className="text-xs text-muted-foreground">sürüm {d.version}, {d.sayfa_sayisi} sayfa</p>
           ) : (
-            <p className="text-sm text-amber-200">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
+            <p className="text-sm text-amber-800 dark:text-amber-200">Staj bitince defterinizi tarayıp tek PDF olarak yükleyin.</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -211,8 +211,8 @@ function DefterSection({ app, onDone, onError }: {
       {canFull && <DemoBelgeler appId={app.id} etiket="Hazır defteri ekle" onDone={onDone} onError={onError} />}
 
       {fixing && (
-        <div className="rounded-lg bg-amber-950 px-5 py-4">
-          <p className="font-medium text-amber-200">
+        <div className="rounded-lg bg-amber-50 dark:bg-amber-950 px-5 py-4">
+          <p className="font-medium text-amber-800 dark:text-amber-200">
             Kabul edilmeyen sayfalar: <span className="tabular-nums">{talep.sayfalar.join(", ")}</span>
           </p>
           <p className="mt-1 text-foreground">Komisyon notu: {talep.aciklama}</p>
@@ -295,7 +295,7 @@ function DocSlot({ app, type, editable, onDone, onError }: {
             {doc.original_name}, sürüm {doc.version}, {trDate(doc.uploaded_at)}
           </p>
         ) : (
-          <p className="text-sm text-amber-200">{type === "SICIL_FISI" ? "" : "Eksik. "}{meta.hint}</p>
+          <p className="text-sm text-amber-800 dark:text-amber-200">{type === "SICIL_FISI" ? "" : "Eksik. "}{meta.hint}</p>
         )}
       </div>
       <div className="flex flex-wrap gap-2">

@@ -7,6 +7,7 @@ import { Bolum } from "@/components/Bolum";
 import { ChatWidget } from "@/components/ChatWidget";
 import { Kase } from "@/components/Kase";
 import { StajCizgisi } from "@/components/StajCizgisi";
+import { TemaDugmesi } from "@/components/TemaDugmesi";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,6 +67,7 @@ export function StajSayfasi({ ilkBilgi }: { ilkBilgi: Bilgi | null }) {
             {[["#surec", "Süreç"], ["#belgeler", "Belgeler"], ["#tatiller", "Tatiller"], ["#kurallar", "Kurallar"], ["#sss", "Sorular"]].map(([h, l]) => (
               <a key={h} href={h} className="hidden font-medium text-muted-foreground hover:text-foreground md:inline">{l}</a>
             ))}
+            <TemaDugmesi className="-mr-4" />
             <Button asChild>
               {user ? <Link href={homeFor(user.role)}>Panelime git</Link> : <Link href="/giris">Giriş yap</Link>}
             </Button>
@@ -100,7 +102,7 @@ export function StajSayfasi({ ilkBilgi }: { ilkBilgi: Bilgi | null }) {
                 <div key={ad}>
                   <dt className="text-muted-foreground">{ad}</dt>
                   <dd className="mt-1">
-                    <span className="vurgu text-2xl leading-snug font-bold tracking-tight">{zaman}</span>
+                    <span className="text-2xl leading-snug font-bold tracking-tight">{zaman}</span>
                     {not && <span className="mt-2 block text-sm text-muted-foreground">{not}</span>}
                   </dd>
                 </div>
@@ -122,7 +124,7 @@ export function StajSayfasi({ ilkBilgi }: { ilkBilgi: Bilgi | null }) {
             </ol>
           </Bolum>
 
-          {hata && !bilgi && <p role="alert" className="rounded-lg bg-rose-950 px-4 py-3 text-rose-200">Bilgiler yüklenemedi: {hata}</p>}
+          {hata && !bilgi && <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-950 px-4 py-3 text-rose-800 dark:text-rose-200">Bilgiler yüklenemedi: {hata}</p>}
           {!bilgi && !hata && (
             <div role="status" className="space-y-4">
               <span className="sr-only">Yükleniyor…</span>

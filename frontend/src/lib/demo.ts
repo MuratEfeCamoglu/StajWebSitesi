@@ -7,7 +7,7 @@ export const DEMO_HESAPLAR = [
 export const DEMO_PAROLA = "demo1234";
 
 const DEMO_BASVURU = {
-  tc: "10000000146", parola: DEMO_PAROLA, donem: "2026-27", firma: "Örnek Yazılım Teknolojileri A.Ş.",
+  tc: "10000000146", donem: "2026-27", firma: "Örnek Yazılım Teknolojileri A.Ş.",
   baslama: "2027-08-02", bitis: "2027-08-27",
 };
 

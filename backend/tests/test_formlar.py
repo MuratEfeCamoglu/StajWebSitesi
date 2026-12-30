@@ -65,6 +65,7 @@ def test_unpaid_flow(client):
               "Yaz stajı"):
         assert s in text, s
     assert client.post(f"/applications/{a['id']}/form/EK2", json={"tc_kimlik_no": TC}, headers=h).status_code == 422
+    assert client.post(f"/applications/{a['id']}/form/EK1", json={"tc_kimlik_no": "12345678901"}, headers=h).status_code == 422
 
 
 def test_paid_flow_attaches_excel_once(client):
@@ -94,7 +95,7 @@ def test_paid_flow_attaches_excel_once(client):
 def test_validation_and_warnings(client):
     h = register(client)
     a = create_app(client, h)
-    assert put(client, h, a["id"], tc_kimlik_no="10000000078").status_code == 403
+    assert put(client, h, a["id"], tc_kimlik_no="12345678901").status_code == 422
     r = put(client, h, a["id"], telefon="123", yetkili_ad_soyad="Deniz")
     assert r.status_code == 422 and "telefon" in r.json()["detail"].lower() and "Yetkili" in r.json()["detail"]
     r = put(client, h, a["id"], bitis_tarihi="2027-08-20")

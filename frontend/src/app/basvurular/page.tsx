@@ -38,7 +38,7 @@ export default function StajBilgileri() {
           <section aria-labelledby="yapilacak">
             <h2 id="yapilacak" className="text-muted-foreground">Şimdi yapılacak</h2>
             <ul className="mt-2 max-w-[38ch] space-y-3 text-[clamp(1.25rem,1.05rem+1vw,1.875rem)] leading-snug font-semibold tracking-tight">
-              {p.yapilacaklar.map((t) => <li key={t}><span className="vurgu">{t}</span></li>)}
+              {p.yapilacaklar.map((t) => <li key={t}>{t}</li>)}
             </ul>
           </section>
           <section aria-labelledby="tarihler">
@@ -148,7 +148,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
             <ul>
               {required.map((t) => {
                 const has = a.documents.some((d) => d.doc_type === t);
-                return <li key={t} className={has ? "" : "font-semibold text-rose-200"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
+                return <li key={t} className={has ? "" : "font-semibold text-rose-800 dark:text-rose-200"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
               })}
             </ul>
           </Bilgi>
@@ -165,7 +165,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
           </Bilgi>
           <Bilgi ad="Staj defteri">
             <p>{a.defter ? `${STATUS[a.status].label}: sürüm ${a.defter.version}, ${a.defter.sayfa_sayisi} sayfa` : "Staj bitince yüklenecek."}</p>
-            {a.defter?.acik_talep && <p className="font-semibold text-rose-200">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
+            {a.defter?.acik_talep && <p className="font-semibold text-rose-800 dark:text-rose-200">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
           </Bilgi>
           <Bilgi ad="Sicil fişi ve tamamlanma">
             <p>{sicil ? "Sicil fişi yüklendi." : "Sicil fişi staj bitince yüklenecek."}</p>

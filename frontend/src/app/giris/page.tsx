@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BackLink, ErrorNote } from "@/components/Shell";
 import { Kase } from "@/components/Kase";
+import { TemaDugmesi } from "@/components/TemaDugmesi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -65,14 +66,17 @@ export default function GirisPage() {
   return (
     <main className="kap grid flex-1 content-start gap-x-[clamp(3rem,9vw,10rem)] gap-y-10 py-6 lg:grid-cols-[1.15fr_1fr] lg:content-center lg:py-12">
       <section className="flex flex-col gap-8 lg:justify-between">
-        <BackLink href="/">Staj bilgi sayfası</BackLink>
+        <div className="flex items-center justify-between">
+          <BackLink href="/">Staj bilgi sayfası</BackLink>
+          <TemaDugmesi />
+        </div>
         <div>
           <h1 className="dev-baslik">Staj Otomasyonu</h1>
           <p className="mt-4 max-w-[34ch] text-lg text-muted-foreground">Ders projesi. Yalnız sahte verilerle kullanın.</p>
         </div>
         <Kase className="hidden w-[clamp(11rem,17vw,16rem)] text-primary lg:block" />
         <div>
-          <h2 className="font-semibold"><span className="vurgu">Demo hızlı giriş</span></h2>
+          <h2 className="font-semibold">Demo hızlı giriş</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {DEMO_HESAPLAR.map((d) => (
               <Button key={d.email} variant="outline" size="lg" type="button" disabled={busy} onClick={() => demoLogin(d.email)} className="flex-1 px-3 sm:flex-none sm:px-5">

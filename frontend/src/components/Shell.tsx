@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { api, homeFor, token, type Role, type User } from "@/lib/api";
 import { ChatWidget } from "./ChatWidget";
+import { TemaDugmesi } from "./TemaDugmesi";
 
 const UserContext = createContext<User | null>(null);
 export const useUser = () => useContext(UserContext);
@@ -103,6 +104,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
               <span className="font-medium">{user.ad_soyad}</span>
               {user.ogrenci_no && <span className="block text-xs tabular-nums text-muted-foreground">{user.ogrenci_no}</span>}
             </span>
+            <TemaDugmesi />
             <Button variant="ghost" size="icon" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap" className="hidden lg:inline-flex">
               <LogOut />
             </Button>
@@ -168,7 +170,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="sallan rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-200">
+    <p role="alert" className="sallan rounded-lg bg-rose-50 dark:bg-rose-950 px-3 py-2 text-sm text-rose-800 dark:text-rose-200">
       {message}
     </p>
   );

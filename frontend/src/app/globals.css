@@ -37,8 +37,37 @@
   --radius-3xl: calc(var(--radius) * 2.4);
 }
 
-/* Gece mürekkebi zemin, açık kaşe mavisi; fosforlu sarı yalnız tarih ve yapılacak işi işaretler. */
+/* Açık tema: beyaz kâğıt, kaşe mavisi. Koyu tema aşağıda; seçim lib/tema.ts. */
 :root {
+  color-scheme: light;
+  --background: #fcfdff;
+  --foreground: #141a38;
+  --card: #ffffff;
+  --card-foreground: #141a38;
+  --popover: #ffffff;
+  --popover-foreground: #141a38;
+  --primary: #2a35b0;
+  --primary-foreground: #ffffff;
+  --secondary: #e3e8f4;
+  --secondary-foreground: #141a38;
+  --muted: #f0f3fa;
+  --muted-foreground: #525b7a;
+  --accent: #e3e8f4;
+  --accent-foreground: #141a38;
+  --destructive: #be123c;
+  --border: #dce1ee;
+  --input: #8c97b8;
+  --ring: #2a35b0;
+  --chart-1: #2a35b0;
+  --nusha-sari: #ffe680;
+  --nusha-pembe: #fbd9df;
+  --nusha-mavi: #dde7fc;
+  --cizgi-ara: rgb(255 255 255 / 0.55);
+  --radius: 0.5rem;
+  --kenar: clamp(1rem, 0.4rem + 2.6vw, 4rem);
+}
+/* Gece mürekkebi zemin, açık kaşe mavisi. */
+.dark {
   color-scheme: dark;
   --background: #10132a;
   --foreground: #eceefb;
@@ -60,11 +89,9 @@
   --ring: #aab4ff;
   --chart-1: #aab4ff;
   --nusha-sari: #f5cf5b;
-  --kalem: #f5cf5b59;
   --nusha-pembe: #5b2a44;
   --nusha-mavi: #39427d;
-  --radius: 0.5rem;
-  --kenar: clamp(1rem, 0.4rem + 2.6vw, 4rem);
+  --cizgi-ara: rgb(16 19 42 / 0.5);
 }
 
 /* Akışkan ölçüler: kırılma noktası beklemeden ekranla birlikte büyür. */
@@ -107,18 +134,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
 }
-/* Fosforlu kalem: satır kırılsa da her satırı ayrı boyar. */
-@utility vurgu {
-  background-image: linear-gradient(var(--kalem), var(--kalem));
-  background-repeat: no-repeat;
-  background-size: 100% 48%;
-  background-position: 0 88%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  padding-inline: 0.12em;
-  margin-inline: -0.12em;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -206,7 +221,7 @@
 .cizgi > li:last-child .cizgi-parca { border-end-start-radius: 99px; border-end-end-radius: 99px; }
 [data-parca="basvuru"] .cizgi-parca { background: var(--nusha-sari); }
 [data-parca="staj"] .cizgi-parca { background: var(--primary); padding: 3px 0; }
-.cizgi-parca > i { flex: 1; border-block-end: 1px solid rgb(16 19 42 / 0.5); }
+.cizgi-parca > i { flex: 1; border-block-end: 1px solid var(--cizgi-ara); }
 .cizgi-parca > i:last-child { border: 0; }
 [data-parca="staj"] > span:last-child { min-height: 9rem; }
 
@@ -216,7 +231,7 @@
   .cizgi > li > span:last-child { padding: 1rem 1.25rem 0 0; min-height: 0; }
   .cizgi-parca { flex-direction: row; height: 1.5rem; }
   [data-parca="staj"] .cizgi-parca { padding: 0 3px; }
-  .cizgi-parca > i { border-block-end: 0; border-inline-end: 1px solid rgb(16 19 42 / 0.5); }
+  .cizgi-parca > i { border-block-end: 0; border-inline-end: 1px solid var(--cizgi-ara); }
   .cizgi > li:first-child .cizgi-parca { border-radius: 99px 0 0 99px; }
   .cizgi > li:last-child .cizgi-parca { border-radius: 0 99px 99px 0; }
 }

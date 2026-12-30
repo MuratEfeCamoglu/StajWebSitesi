@@ -60,7 +60,7 @@ export interface NotificationItem {
 }
 
 export interface ApplicationForm {
-  donem: string; ucretli: boolean; firma_adi: string; baslama_tarihi: string; bitis_tarihi: string; dogrulama: string;
+  donem: string; ucretli: boolean; firma_adi: string; baslama_tarihi: string; bitis_tarihi: string;
 }
 /** EK-1 / EK-2 / EK-3 için sitede doldurulan bilgiler (TC ayrıca gönderilir, saklanmaz). */
 export interface FormVerisi {
@@ -153,11 +153,6 @@ export const api = {
     json<{ token: string; role: Role }>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
   me: () => json<User>("/auth/me"),
   list: (q?: string) => json<ApplicationListItem[]>(`/applications${q ? `?q=${encodeURIComponent(q)}` : ""}`),
-  /** Başvuru formundan önce: parola + TC kimlik no → tek kullanımlık doğrulama kodu (15 dk). */
-  kimlikDogrula: (password: string, tc_kimlik_no: string) =>
-    json<{ dogrulama: string; gecerlilik_dk: number }>("/auth/kimlik-dogrula", {
-      method: "POST", body: JSON.stringify({ password, tc_kimlik_no }),
-    }),
   create: (body: ApplicationForm) =>
     json<ApplicationDetail>("/applications", { method: "POST", body: JSON.stringify(body) }),
   panelOgrenci: () => json<OgrenciPanel>("/panel/ogrenci"),
