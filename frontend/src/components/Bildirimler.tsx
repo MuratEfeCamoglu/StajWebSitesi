@@ -9,10 +9,10 @@ import { trDate } from "@/lib/labels";
 
 const DELIVERY: Record<NotificationItem["delivery"], { label: string; cls: string }> = {
   bekliyor: { label: "Gönderiliyor", cls: "bg-muted text-foreground" },
-  smtp: { label: "E-posta gönderildi", cls: "bg-emerald-50 text-emerald-800" },
-  telegram: { label: "Telegram'a gönderildi", cls: "bg-emerald-50 text-emerald-800" },
-  dosya: { label: "Dosyaya yazıldı (demo)", cls: "bg-sky-50 text-sky-800" },
-  hata: { label: "Gönderilemedi", cls: "bg-rose-50 text-rose-800" },
+  smtp: { label: "E-posta gönderildi", cls: "bg-emerald-950 text-emerald-200" },
+  telegram: { label: "Telegram'a gönderildi", cls: "bg-emerald-950 text-emerald-200" },
+  dosya: { label: "Dosyaya yazıldı (demo)", cls: "bg-sky-950 text-sky-200" },
+  hata: { label: "Gönderilemedi", cls: "bg-rose-950 text-rose-200" },
   sistem: { label: "Yalnız sistem içi", cls: "bg-muted text-foreground" },
 };
 
@@ -108,7 +108,7 @@ export function Bildirimler() {
               <li>Kimliğinizi öğrenmek için <code>@userinfobot</code>&apos;a yazın; verdiği <b>Id</b> numarasını buraya girin.</li>
             </ol>
             {settings && !settings.telegram_bot_ready && (
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-amber-200">
                 Sunucuda bot tanımlı değil: mesajlar şimdilik gönderilmez, test için dosyaya yazılır.
               </p>
             )}
@@ -116,7 +116,7 @@ export function Bildirimler() {
         )}
 
         <ErrorNote message={error} />
-        {info && <p role="status" className="text-sm text-emerald-700">{info}</p>}
+        {info && <p role="status" className="text-sm text-emerald-200">{info}</p>}
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || !dirty}>Kaydet</Button>
           <Button variant="outline" type="button" disabled={busy || dirty || !settings} onClick={test}
@@ -145,7 +145,7 @@ export function Bildirimler() {
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <span className={`rounded px-1.5 py-0.5 ${DELIVERY[n.delivery].cls}`}>{DELIVERY[n.delivery].label}</span>
                   {n.delivery !== "sistem" && <span className="text-muted-foreground">{n.channel === "telegram" ? "Telegram" : "E-posta"}</span>}
-                  {n.error && <span className="text-rose-700">{n.error}</span>}
+                  {n.error && <span className="text-rose-200">{n.error}</span>}
                 </p>
               </li>
             ))}

@@ -128,16 +128,16 @@ function KomisyonListe() {
 
       <TabsContent value={tab} className="space-y-4">
       {sent && (
-        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <p role="status" className="rounded-lg bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
           Gönderim #{sent.id}: {sent.application_ids.length} başvuru {sent.recipient} adresine
           {sent.delivery === "smtp" ? " e-postalandı." : " hazırlandı (SMTP ayarı yok; ileti storage/outbox altına kaydedildi)."}
         </p>
       )}
       {aktar && (
-        <div role="status" className="space-y-1 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <div role="status" className="space-y-1 rounded-lg bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
           <p>{aktar.tamamlanan.length} staj tamamlandı ve danışman listesine aktarıldı.</p>
           {aktar.hatali.length > 0 && (
-            <ul className="text-rose-800">
+            <ul className="text-rose-200">
               {aktar.hatali.map((h) => <li key={h.application_id}>{adOf(h.application_id)}: {h.neden}</li>)}
             </ul>
           )}
@@ -236,11 +236,11 @@ function KomisyonListe() {
 function Summary({ a }: { a: ApplicationListItem }) {
   if (a.status === "TASLAK") return <span className="text-muted-foreground">EK-1 yok</span>;
   const parts = [];
-  if (a.hatali_maddeler.length) parts.push(<span key="h" className="text-rose-700">{a.hatali_maddeler.length} hatalı</span>);
-  if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-700">{a.belirsiz_maddeler.length} bakılacak</span>);
-  if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-800">{a.itiraz_sayisi} itiraz</span>);
+  if (a.hatali_maddeler.length) parts.push(<span key="h" className="text-rose-200">{a.hatali_maddeler.length} hatalı</span>);
+  if (a.belirsiz_maddeler.length) parts.push(<span key="b" className="text-amber-200">{a.belirsiz_maddeler.length} bakılacak</span>);
+  if (a.itiraz_sayisi) parts.push(<span key="i" className="font-medium text-sky-200">{a.itiraz_sayisi} itiraz</span>);
   if (!parts.length) {
-    return a.denetlendi ? <span className="text-emerald-700">Sorun yok</span> : <span className="text-muted-foreground">Denetlenmedi</span>;
+    return a.denetlendi ? <span className="text-emerald-200">Sorun yok</span> : <span className="text-muted-foreground">Denetlenmedi</span>;
   }
   return <span className="flex flex-wrap gap-x-2">{parts}</span>;
 }

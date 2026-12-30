@@ -89,7 +89,7 @@ export default function YeniBasvuru() {
         <form onSubmit={gonder} className="space-y-5">
           <div>
             <h2 className="ara-baslik">2. Başvuru formu</h2>
-            <p role="status" className="mt-1 text-sm text-emerald-700">Kimliğiniz doğrulandı (15 dakika geçerli).</p>
+            <p role="status" className="mt-1 text-sm text-emerald-200">Kimliğiniz doğrulandı (15 dakika geçerli).</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">

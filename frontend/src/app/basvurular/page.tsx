@@ -148,7 +148,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
             <ul>
               {required.map((t) => {
                 const has = a.documents.some((d) => d.doc_type === t);
-                return <li key={t} className={has ? "" : "font-semibold text-rose-700"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
+                return <li key={t} className={has ? "" : "font-semibold text-rose-200"}>{DOC[t].label}: {has ? "yüklendi" : "eksik"}</li>;
               })}
             </ul>
           </Bilgi>
@@ -165,7 +165,7 @@ function Durum({ a, sicil }: { a: ApplicationDetail; sicil: boolean }) {
           </Bilgi>
           <Bilgi ad="Staj defteri">
             <p>{a.defter ? `${STATUS[a.status].label}: sürüm ${a.defter.version}, ${a.defter.sayfa_sayisi} sayfa` : "Staj bitince yüklenecek."}</p>
-            {a.defter?.acik_talep && <p className="font-semibold text-rose-700">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
+            {a.defter?.acik_talep && <p className="font-semibold text-rose-200">Düzeltilecek sayfalar: {a.defter.acik_talep.sayfalar.join(", ")}</p>}
           </Bilgi>
           <Bilgi ad="Sicil fişi ve tamamlanma">
             <p>{sicil ? "Sicil fişi yüklendi." : "Sicil fişi staj bitince yüklenecek."}</p>

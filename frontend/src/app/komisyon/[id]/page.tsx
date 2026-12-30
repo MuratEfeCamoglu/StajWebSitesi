@@ -204,7 +204,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
       ) : (
         <>
           {d.acik_talep && (
-            <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="rounded-lg bg-amber-950 px-4 py-3 text-sm text-amber-200">
               Öğrenciden {d.acik_talep.sayfalar.join(", ")}. sayfalar bekleniyor: &quot;{d.acik_talep.aciklama}&quot;
             </p>
           )}
@@ -232,7 +232,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
             {!ozet ? (
               <p className="mt-1 text-muted-foreground">Özet arka planda hazırlanıyor; bitince burada görünür.</p>
             ) : ozet.error ? (
-              <p className="mt-1 text-rose-700">Özet çıkarılamadı: {ozet.error}</p>
+              <p className="mt-1 text-rose-200">Özet çıkarılamadı: {ozet.error}</p>
             ) : (
               <>
                 <p className="mt-1 text-foreground">{ozet.genel_ozet}</p>
@@ -249,12 +249,12 @@ function DefterPanel({ app, onDone, onReload, onError }: {
               {Array.from({ length: d.sayfa_sayisi }, (_, i) => i + 1).map((n) => {
                 const p = notes.get(n);
                 return (
-                  <li key={n} className={`flex gap-2 px-3 py-2 ${p?.dikkat ? "bg-amber-50" : ""}`}>
+                  <li key={n} className={`flex gap-2 px-3 py-2 ${p?.dikkat ? "bg-amber-950" : ""}`}>
                     <input type="checkbox" id={`sayfa-${n}`} className="mt-1" checked={picked.has(n)} onChange={() => toggle(n)}
                            aria-label={`${n}. sayfayı reddet`} />
                     <label htmlFor={`sayfa-${n}`} className="min-w-0 flex-1">
                       <span className="font-medium tabular-nums">{n}. sayfa</span>
-                      {p?.dikkat && <span className="ml-2 font-medium text-amber-800">{p.dikkat}</span>}
+                      {p?.dikkat && <span className="ml-2 font-medium text-amber-200">{p.dikkat}</span>}
                       {p?.ozet && <span className="block truncate text-muted-foreground">{p.ozet}</span>}
                     </label>
                   </li>
@@ -279,14 +279,14 @@ function DefterPanel({ app, onDone, onReload, onError }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
           Sicil fişi:{" "}
-          {sicil ? <span className="text-emerald-700">yüklendi (sürüm {sicil.version})</span> : <span className="text-amber-700">öğrenci henüz yüklemedi</span>}
+          {sicil ? <span className="text-emerald-200">yüklendi (sürüm {sicil.version})</span> : <span className="text-amber-200">öğrenci henüz yüklemedi</span>}
         </span>
         {sicil && <BelgeAc variant="outline" appId={app.id} docId={sicil.id} ad={sicil.original_name} baslik={DOC.SICIL_FISI.label}>Aç</BelgeAc>}
       </div>
 
       {accepted && (
         <div>
-          <p className="mb-2 text-sm text-emerald-800">Defter kabul edildi.</p>
+          <p className="mb-2 text-sm text-emerald-200">Defter kabul edildi.</p>
           <Button disabled={busy || !sicil}
                   onClick={() => confirm("Staj tamamlanacak ve öğrenci danışman listesine aktarılacak. Onaylıyor musunuz?")
                     && run(() => api.complete(app.id))}>
@@ -295,7 +295,7 @@ function DefterPanel({ app, onDone, onReload, onError }: {
           {!sicil && <p className="mt-1 text-xs text-muted-foreground">Aktarım için öğrencinin sicil fişini yüklemesi gerekir.</p>}
         </div>
       )}
-      {done && <p className="text-sm text-emerald-800">Staj tamamlandı; öğrenci danışman listesinde.</p>}
+      {done && <p className="text-sm text-emerald-200">Staj tamamlandı; öğrenci danışman listesinde.</p>}
     </section>
   );
 }
@@ -358,10 +358,10 @@ function DecisionPanel({ app, onDone, onError }: {
     <section>
       <h2 className="ara-baslik">Komisyon kararı</h2>
       {app.eksik_belgeler.length > 0 && (
-        <p className="mt-1 text-sm text-amber-800">Eksik belge: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}</p>
+        <p className="mt-1 text-sm text-amber-200">Eksik belge: {app.eksik_belgeler.map((t) => DOC[t].label).join(", ")}</p>
       )}
       {canDecide && !app.son_denetim && (
-        <p className="mt-1 text-sm text-amber-800">EK-1 henüz denetlenmedi. Denetlemeden onaylarsanız büroya giden Excel&apos;de TC kimlik no boş kalır.</p>
+        <p className="mt-1 text-sm text-amber-200">EK-1 henüz denetlenmedi. Denetlemeden onaylarsanız büroya giden Excel&apos;de TC kimlik no boş kalır.</p>
       )}
       {canDecide && hatali.length > 0 && (
         <Button variant="outline" className="mt-3" onClick={() => setNote(hatali.map((r) => r.reason || r.title).join("\n").slice(0, 1000))}>
@@ -405,8 +405,8 @@ function AuditPanel({ app, onRerun, onError }: { app: ApplicationDetail; onRerun
   }
 
   const groups: { key: RuleResult["verdict"]; title: string; tone: string }[] = [
-    { key: "yanlış", title: "Hatalı", tone: "text-rose-700" },
-    { key: "belirsiz", title: "Bakmanız gereken", tone: "text-amber-800" },
+    { key: "yanlış", title: "Hatalı", tone: "text-rose-200" },
+    { key: "belirsiz", title: "Bakmanız gereken", tone: "text-amber-200" },
   ];
 
   return (
@@ -438,7 +438,7 @@ function AuditPanel({ app, onRerun, onError }: { app: ApplicationDetail; onRerun
                         <p className="font-medium"><span className="mr-1.5 tabular-nums text-muted-foreground">{r.rule_no}.</span>{r.title}</p>
                         {r.reason && <p className="text-muted-foreground">{r.reason}</p>}
                         {o && (
-                          <p className="mt-1 text-sm font-medium text-sky-800">
+                          <p className="mt-1 text-sm font-medium text-sky-200">
                             Öğrenci itirazı: imza/kaşe ıslak{o.aciklama ? `. "${o.aciklama}"` : ""}
                           </p>
                         )}

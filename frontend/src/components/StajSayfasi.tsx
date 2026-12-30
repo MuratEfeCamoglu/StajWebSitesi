@@ -122,7 +122,7 @@ export function StajSayfasi({ ilkBilgi }: { ilkBilgi: Bilgi | null }) {
             </ol>
           </Bolum>
 
-          {hata && !bilgi && <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-rose-800">Bilgiler yüklenemedi: {hata}</p>}
+          {hata && !bilgi && <p role="alert" className="rounded-lg bg-rose-950 px-4 py-3 text-rose-200">Bilgiler yüklenemedi: {hata}</p>}
           {!bilgi && !hata && (
             <div role="status" className="space-y-4">
               <span className="sr-only">Yükleniyor…</span>

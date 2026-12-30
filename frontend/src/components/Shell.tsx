@@ -168,7 +168,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="sallan rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+    <p role="alert" className="sallan rounded-lg bg-rose-950 px-3 py-2 text-sm text-rose-200">
       {message}
     </p>
   );

@@ -161,7 +161,7 @@ export default function StajFormu() {
           <h2 id="hazir" className="ara-baslik"><span className="vurgu">Formlarınız hazır</span></h2>
           <div className="max-w-prose space-y-5">
           {sonuc.uyarilar.length > 0 && (
-            <div className="rounded-lg bg-amber-50 p-4 text-amber-950">
+            <div className="rounded-lg bg-amber-950 p-4 text-amber-200">
               <p className="font-medium">Tarihleri kontrol edin, komisyon düzeltme isteyebilir:</p>
               <ul className="mt-1 list-disc pl-5">{sonuc.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>
             </div>

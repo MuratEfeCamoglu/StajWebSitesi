@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** iPhone çentiği: sabit sohbet düğmesi güvenli alana göre yerleşir. */
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#fcfdff" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#10132a" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
