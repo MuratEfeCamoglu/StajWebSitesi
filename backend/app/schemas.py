@@ -370,7 +370,7 @@ class KomisyonPanel(BaseModel):
 # --- Ayarlar -------------------------------------------------------------------
 
 class KaynakOut(BaseModel):
-    ad: Literal["yonerge", "sss"]
+    ad: Literal["yonerge", "sss", "soru_cevap"]
     metin: str
     ozel: bool = Field(description="True: komisyon düzenledi; False: varsayılan dosya")
 

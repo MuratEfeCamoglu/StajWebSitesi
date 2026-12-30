@@ -146,7 +146,7 @@ A'da widget → **Komisyona sorduklarım**: yanıt görünür. Aynı soruyu tekr
   `backend/demo_data/storage/outbox/*.eml` ve `backend/demo_data/storage/outbox/telegram/*.txt`.
 
 ### Sahne 8 — Sistem ayarları (B)
-**Ayarlar**: büro e-postası; chatbot kaynakları (yönerge ve SSS metni düzenlenir, chatbot ve giriş sayfası hemen kullanır,
+**Ayarlar**: büro e-postası; chatbot kaynakları (yönerge ve SSS metni: chatbot ve giriş sayfası hemen kullanır; bölüm soru-cevapları: yalnız chatbot,
 **Varsayılana dön** ile geri alınır); yaz stajı dönemleri (bütünleme bitişi / güz başlangıcı, denetim bu tarihleri kullanır);
 kullanıcılar (yeni komisyon üyesi/danışman ekle, rol değiştir).
 

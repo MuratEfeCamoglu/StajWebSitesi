@@ -64,6 +64,7 @@ function BuroEposta() {
 const KAYNAK_AD: Record<Kaynak["ad"], { label: string; hint: string }> = {
   yonerge: { label: "Staj yönergesi", hint: "Chatbot ve giriş sayfası bu metni kullanır (Markdown)." },
   sss: { label: "Sıkça sorulan sorular", hint: "Her soru \"S: …\" satırı, hemen altında \"C: …\" satırı; sorular arasında boş satır." },
+  soru_cevap: { label: "Bölüm soru-cevapları", hint: "Yalnız chatbot kullanır, ana sayfada listelenmez. Biçim: \"S: …\" satırı, hemen altında \"C: …\" satırı." },
 };
 
 function Kaynaklar() {

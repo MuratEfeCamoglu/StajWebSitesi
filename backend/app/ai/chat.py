@@ -60,7 +60,7 @@ def knowledge(extra_sss: list[tuple[str, str]]) -> tuple[str, list[tuple[str, st
     from ..kaynak import kaynak
 
     yonerge = kaynak("yonerge")
-    sss = parse_sss(kaynak("sss")) + extra_sss
+    sss = parse_sss(kaynak("sss")) + parse_sss(kaynak("soru_cevap")) + extra_sss
     sss_text = "\n\n".join(f"S: {s}\nC: {c}" for s, c in sss)
     return f"{yonerge}\n\n# Geçmiş soru-cevaplar\n\n{sss_text}\n\n# Akademik takvim\n\n{calendar_text()}", sss
 

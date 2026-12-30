@@ -274,7 +274,8 @@ Giriş yalnız "Staj başvurusu yap" ya da panel için istenir (`/giris?next=...
 
 ## Chatbot (Adım 8)
 Öğrenci ekranlarında sağ altta **Soru sor** düğmesi (`POST /chat`). Bilgi kaynağı prompt'a metin olarak girer
-(vektör DB yok): bölümün resmî belgelerinden derlenen yönerge `backend/data/chat/yonerge.md` (asılları `backend/data/kaynak/`), geçmiş soru-cevaplar `backend/data/chat/sss.md`
+(vektör DB yok): bölümün resmî belgelerinden derlenen yönerge `backend/data/chat/yonerge.md` (asılları `backend/data/kaynak/`), geçmiş soru-cevaplar `backend/data/chat/sss.md`,
+bölümün staj sistemindeki yanıtlanmış sorular `backend/data/chat/soru_cevap.md` (ana sayfada listelenmez)
 (+ komisyonun "bilgi kaynağına ekle" dediği yanıtlar) ve kural motorundaki staj takvimi/tatiller.
 
 | Soru türü | Davranış |

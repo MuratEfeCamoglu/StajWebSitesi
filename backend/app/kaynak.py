@@ -1,6 +1,6 @@
 """Komisyonun Ayarlar sayfasından değiştirebildiği yapılandırmalar.
 
-- Chatbot kaynakları (yönerge, SSS): Setting tablosunda saklanırsa onlar, yoksa data/chat altındaki dosyalar.
+- Chatbot kaynakları (yönerge, SSS, bölümün soru-cevapları): Setting tablosunda saklanırsa onlar, yoksa data/chat altındaki dosyalar.
 - Yaz stajı dönemleri (akademik takvim): Setting "takvim" (JSON) varsayılan takvimin üzerine yazılır.
 """
 
@@ -17,7 +17,7 @@ from .db import engine
 from .models import Setting, now
 
 CHAT_DIR = Path(__file__).resolve().parents[1] / "data" / "chat"
-KAYNAKLAR = {"yonerge": "yonerge.md", "sss": "sss.md"}
+KAYNAKLAR = {"yonerge": "yonerge.md", "sss": "sss.md", "soru_cevap": "soru_cevap.md"}
 TAKVIM_KEY = "takvim"
 
 

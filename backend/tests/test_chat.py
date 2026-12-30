@@ -31,6 +31,13 @@ def test_demo_three_questions(client):
     assert mine[0]["yanit"] is None and "20 iş günü" in mine[1]["yanit"]
 
 
+def test_department_qa_answers_but_not_listed(client):
+    h = register(client)
+    r = ask(client, h, "Erasmus stajı zorunlu staj yerine geçer mi?")
+    assert r["tur"] == "cevap" and "komisyon" in r["yanit"]
+    assert not any("Erasmus" in s["soru"] for s in client.get("/bilgi").json()["sss"])  # yalnız chatbot kaynağı
+
+
 def test_workday_question_uses_rule_engine(client):
     h = register(client)
     # 2027-07-15 (bayram) dahil: 15–21 Temmuz 2027 → Per(tatil) Cum Pzt Sal Çar = 4 iş günü

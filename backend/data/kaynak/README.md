@@ -18,7 +18,8 @@ Chatbot bilgi tabanı (`../chat/yonerge.md`, `../chat/sss.md`) bu belgelerden de
 | akademik_takvim_2026_2027.pdf | BAÜN 2026-2027 akademik takvimi | https://baunwebapi.balikesir.edu.tr/uploads/1787731251412.pdf |
 
 Ayrıca okunup bilgi tabanına işlenen sayfalar: https://ceng.balikesir.edu.tr/staj (duyurular, teslim tarihleri),
-https://civa.gen.tr/ceng_staj/staj_sureci.html (adım adım başvuru süreci).
+https://civa.gen.tr/ceng_staj/staj_sureci.html (adım adım başvuru süreci),
+https://staj.civa.gen.tr/soru-cevap (girişli; yanıtlanmış 73 soru 30.12.2026'da özetlenerek `../chat/soru_cevap.md`ye işlendi).
 
 EK-1, EK-1A ve EK-2'nin güncel sürümü (revizyon 08.07.2026) https://kalite.balikesir.edu.tr/formlar listesinden 22.12.2026'da indirildi.
 `ek1_yaz_staji_kabul_formu.pdf` ve `ek2_issizlik_fonu_bilgi_formu.pdf` aynı Word dosyalarının Word'den alınmış boş PDF'leridir;

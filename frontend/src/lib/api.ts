@@ -81,7 +81,7 @@ export interface KomisyonPanel {
   chat_bekleyen: number; chat_inceleme: number; okunmamis: number;
 }
 export interface TopluAktarSonuc { tamamlanan: number[]; hatali: { application_id: number; neden: string }[] }
-export interface Kaynak { ad: "yonerge" | "sss"; metin: string; ozel: boolean }
+export interface Kaynak { ad: "yonerge" | "sss" | "soru_cevap"; metin: string; ozel: boolean }
 export interface Donem {
   egitim_yili: string; butunleme_bitis: string; guz_baslangic: string | null; en_erken_baslama: string;
   en_gec_bitis: string | null; ozel: boolean;

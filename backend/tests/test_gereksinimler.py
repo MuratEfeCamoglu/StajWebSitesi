@@ -114,8 +114,9 @@ def test_settings_chat_sources(client):
     hk = login(client, **KOM)
     assert client.get("/ayarlar/kaynaklar", headers=h).status_code == 403
     ks = {k["ad"]: k for k in client.get("/ayarlar/kaynaklar", headers=hk).json()}
-    assert set(ks) == {"yonerge", "sss"} and not ks["sss"]["ozel"]
-    assert client.put("/ayarlar/kaynaklar/sss", json={"metin": "biçimsiz"}, headers=hk).status_code == 422
+    assert set(ks) == {"yonerge", "sss", "soru_cevap"} and not ks["sss"]["ozel"]
+    for ad in ("sss", "soru_cevap"):
+        assert client.put(f"/ayarlar/kaynaklar/{ad}", json={"metin": "biçimsiz"}, headers=hk).status_code == 422
     sss = ks["sss"]["metin"] + "\nS: Kantin indirimi var mı?\nC: Stajyerlere kantin indirimi yoktur.\n"
     r = client.put("/ayarlar/kaynaklar/sss", json={"metin": sss}, headers=hk)
     assert r.status_code == 200 and r.json()["ozel"]

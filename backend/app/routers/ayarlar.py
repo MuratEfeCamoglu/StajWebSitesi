@@ -31,15 +31,15 @@ def list_kaynak(_: User = Depends(komisyon)):
 
 @router.put("/kaynaklar/{ad}", response_model=KaynakOut)
 def put_kaynak(ad: str, body: KaynakIn, _: User = Depends(komisyon), session: Session = Depends(get_session)):
-    """Yönerge (markdown) ya da SSS ("S: …" / "C: …" satırları). metin=None → varsayılan dosya."""
+    """Yönerge (markdown), SSS ya da bölüm soru-cevapları ("S: …" / "C: …" satırları). metin=None → varsayılan dosya."""
     if ad not in KAYNAKLAR:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kaynak yok: yonerge ya da sss.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kaynak yok: yonerge, sss ya da soru_cevap.")
     text = body.metin.strip() if body.metin is not None else None
     if text is not None and not text:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Metin boş olamaz.")
-    if ad == "sss" and text is not None and not parse_sss(text):
+    if ad != "yonerge" and text is not None and not parse_sss(text):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            "SSS biçimi: her soru \"S: …\" satırı, hemen altında \"C: …\" satırı.")
+                            "Biçim: her soru \"S: …\" satırı, hemen altında \"C: …\" satırı.")
     set_kaynak(session, ad, text)
     session.commit()
     return _kaynak_out(ad)
