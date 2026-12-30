@@ -18,7 +18,7 @@ FORM = {
     "firma_adi": "Şahin Çağrı Yazılım A.Ş.", "faaliyet_alani": "Yazılım geliştirme", "firma_telefon": "0216 234 34 10",
     "firma_eposta": "info@ornekyazilim.com", "calisan_sayisi": 50, "muhendis_sayisi": 10, "muhendis_alani": "Bilgisayar",
     "baslama_tarihi": "2027-08-02", "bitis_tarihi": "2027-08-27", "staj_turu": "Yazılım stajı",
-    "yetkili_ad_soyad": "Hüseyin Güneş", "yetkili_unvan": "Genel Müdür", "yetkili_eposta": "huseyin@ornekyazilim.com",
+    "yetkili_ad_soyad": "Deniz Örnek", "yetkili_unvan": "Genel Müdür", "yetkili_eposta": "deniz@ornekyazilim.com",
     "yetkili_telefon": "0216 234 34 10", "onay_tarihi": "2027-07-01",
 }
 UCRET = {"vergi_no": "1234567890", "sgk_no": "26201 1234567 010", "vergi_dairesi": "Karesi", "firma_adresi": "=Örnek Mah. 1. Sk. No:2 Karesi/Balıkesir",
@@ -61,7 +61,7 @@ def test_unpaid_flow(client):
     assert saved["kayitli"] and TC not in str(saved)  # TC saklanmaz
     text = pdf_text(client, h, a["id"], "EK1")
     for s in (f"{TC} / T.C.", "Ayşe Yılmaz", "202313709045", "Şahin Çağrı Yazılım A.Ş.", "02.08.2027", "27.08.2027",
-              "10 Bilgisayar", "Yazılım stajı / 20 gün", "Hüseyin Güneş", "01.07.2027", "KDYS.FR.0296", "08.07.2026",
+              "10 Bilgisayar", "Yazılım stajı / 20 gün", "Deniz Örnek", "01.07.2027", "KDYS.FR.0296", "08.07.2026",
               "Yaz stajı"):
         assert s in text, s
     assert client.post(f"/applications/{a['id']}/form/EK2", json={"tc_kimlik_no": TC}, headers=h).status_code == 422
@@ -95,7 +95,7 @@ def test_validation_and_warnings(client):
     h = register(client)
     a = create_app(client, h)
     assert put(client, h, a["id"], tc_kimlik_no="10000000078").status_code == 403
-    r = put(client, h, a["id"], telefon="123", yetkili_ad_soyad="Hüseyin")
+    r = put(client, h, a["id"], telefon="123", yetkili_ad_soyad="Deniz")
     assert r.status_code == 422 and "telefon" in r.json()["detail"].lower() and "Yetkili" in r.json()["detail"]
     r = put(client, h, a["id"], bitis_tarihi="2027-08-20")
     assert r.status_code == 200 and "15 iş günü" in r.json()["uyarilar"][0]

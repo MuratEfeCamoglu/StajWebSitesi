@@ -101,9 +101,9 @@ def test_student_no(value, ok):
     ("Ayşe", False, False),
     ("A Yılmaz", False, False),
     ("Ayşe Yılmaz2", False, False),
-    ("Doç. Dr. Hüseyin GÜNEŞ", True, True),
+    ("Doç. Dr. Deniz ÖRNEK", True, True),
     ("H. Alper Yılmaz", True, True),
-    ("Doç. Dr. Hüseyin GÜNEŞ", False, False),
+    ("Doç. Dr. Deniz ÖRNEK", False, False),
 ])
 def test_person_name(value, titles, ok):
     assert v.is_valid_person_name(value, allow_titles=titles) is ok

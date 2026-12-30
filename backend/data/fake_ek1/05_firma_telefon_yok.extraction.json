@@ -1,5 +1,5 @@
 {
- "pdf_sha256": "0c88cfeb272a99d5aeb3c149ec26134aa198dc248b66bb1e94d397b14573aaff",
+ "pdf_sha256": "2625e3be6f01d9b8a8d27fa08311403cb36699ad0486083185932ca7b123994b",
  "extraction": {
   "alanlar": {
    "ogrenci_no": "202313709045",
@@ -21,9 +21,9 @@
    "cumartesi": "H",
    "ucret": "E",
    "staj_gun_sayisi": "20",
-   "yetkili_ad_soyad": "Hüseyin Güneş",
+   "yetkili_ad_soyad": "Deniz Örnek",
    "yetkili_unvan": "Genel Müdür",
-   "yetkili_eposta": "huseyin@ornekyazilim.com",
+   "yetkili_eposta": "deniz@ornekyazilim.com",
    "yetkili_telefon": "0216 234 34 10",
    "yetkili_kase_metni": "ÖRNEK YAZILIM A.Ş.",
    "ogrenci_onay_tarihi": "21.12.2026"

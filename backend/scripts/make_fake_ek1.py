@@ -42,8 +42,8 @@ BASE = EK1Fields(
     firma_telefon="0216 234 34 10", firma_eposta="info@ornekyazilim.com",
     calisan_sayisi="50", muhendis_sayisi="10 Bilgisayar", yurt_disi="H",
     baslama_tarihi="02.08.2027", bitis_tarihi="27.08.2027", cumartesi="H", ucret="E", staj_gun_sayisi="20",
-    yetkili_ad_soyad="Hüseyin Güneş", yetkili_unvan="Genel Müdür",
-    yetkili_eposta="huseyin@ornekyazilim.com", yetkili_telefon="0216 234 34 10",
+    yetkili_ad_soyad="Deniz Örnek", yetkili_unvan="Genel Müdür",
+    yetkili_eposta="deniz@ornekyazilim.com", yetkili_telefon="0216 234 34 10",
     yetkili_kase_metni="ÖRNEK YAZILIM A.Ş.", ogrenci_onay_tarihi="21.12.2026",
 )
 

@@ -37,7 +37,7 @@ def test_form_is_prefilled_and_saves(client, h, ucretli):
     veri = client.get(f"/applications/{a['id']}/form", headers=h).json()["veri"]
     r = client.put(f"/applications/{a['id']}/form", json={**veri, "tc_kimlik_no": TC}, headers=h)
     assert r.status_code == 200, r.text
-    assert "Hüseyin Güneş" in pdf_text(client, h, a["id"], "EK1")
+    assert "Deniz Örnek" in pdf_text(client, h, a["id"], "EK1")
     docs = demo_belge(client, h, a["id"]).json()["documents"]
     assert len(docs) == (3 if ucretli else 1)  # formdan eklenen Excel tekrarlanmaz
 

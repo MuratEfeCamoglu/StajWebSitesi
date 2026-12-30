@@ -35,9 +35,9 @@ VALID = EK1Fields(
     cumartesi="H",
     ucret="E",
     staj_gun_sayisi="20",
-    yetkili_ad_soyad="Doç. Dr. Hüseyin GÜNEŞ",
+    yetkili_ad_soyad="Doç. Dr. Deniz ÖRNEK",
     yetkili_unvan="Genel Müdür",
-    yetkili_eposta="huseyin@ornekyazilim.com",
+    yetkili_eposta="deniz@ornekyazilim.com",
     yetkili_telefon="0216 234 34 10",
     ogrenci_onay_tarihi="01.07.2027",
 )
