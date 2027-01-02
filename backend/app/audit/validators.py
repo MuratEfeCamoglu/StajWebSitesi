@@ -173,7 +173,7 @@ def tc_checksum_ok(tc: str) -> bool:
 
 # --- Öğrenci numarası --------------------------------------------------------
 
-_STUDENT_NO = re.compile(r"^(\d{4})13709(\d{3})$")
+_STUDENT_NO = re.compile(r"^(\d{4})137090(\d{2})$")  # giriş yılı + bölüm kodu + 0XY
 FIRST_INTAKE_YEAR = 2015
 
 

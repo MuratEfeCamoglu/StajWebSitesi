@@ -87,6 +87,7 @@ def test_extract_tc_with_suffix():
 @pytest.mark.parametrize("value,ok", [
     ("202313709045", True),
     ("201213709045", False),     # 2015'ten önce
+    ("202313709145", False),     # son üç hane 0 ile başlamalı
     ("20231370904", False),      # 11 hane
     ("202714709045", False),     # bölüm kodu yanlış
     ("203013709045", False),     # gelecek yıl

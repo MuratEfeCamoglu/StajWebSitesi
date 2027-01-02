@@ -99,7 +99,7 @@ export default function GirisPage() {
           <>
             <Field label="Ad Soyad"><Input name="ad_soyad" required autoComplete="name" /></Field>
             <Field label="Öğrenci No">
-              <Input name="ogrenci_no" required inputMode="numeric" pattern="\d{4}13709\d{3}" title="YYYY13709NNN biçiminde, ör. 202313709001" placeholder="202313709001" />
+              <Input name="ogrenci_no" required inputMode="numeric" autoComplete="off" />
             </Field>
           </>
         )}

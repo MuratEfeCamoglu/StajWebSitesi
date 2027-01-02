@@ -193,7 +193,7 @@ cd frontend && npm run dev
 Arayüz: Next.js + TypeScript, Tailwind CSS, shadcn/ui, Motion + Magic UI (Number Ticker), Lucide, Recharts.
 
 http://localhost:3000 — girişsiz staj bilgi sayfası (yönerge, SSS, belgeler, takvim: `GET /bilgi`); giriş sayfasında demo hızlı giriş (öğrenci, komisyon, danışman).
-Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no `YYYY13709NNN`) → başvuru (dönem, ücretli mi)
+Öğrenci akışı: kayıt (KVKK onayı zorunlu, öğrenci no denetlenir) → başvuru (dönem, ücretli mi)
 → belge yükleme (ücretsiz: EK-1; ücretli: EK-1 + EK-2 + Excel) → komisyon incelemesi
 → onay ya da komisyonun notuyla düzeltme → süreç geçmişi.
 

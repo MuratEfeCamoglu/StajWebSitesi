@@ -102,8 +102,8 @@ def r01(f, ctx):
     if v.is_blank(f.ogrenci_no):
         return False, "Öğrenci numarası boş."
     if v.is_valid_student_no(f.ogrenci_no, ctx.current_year):
-        return True, "12 hane, YYYY13709NNN düzeninde, giriş yılı geçerli."
-    return False, f"'{f.ogrenci_no}' YYYY13709NNN düzenine uymuyor ya da giriş yılı 2015–{ctx.current_year} dışında."
+        return True, "12 hane, YYYY137090XY düzeninde, giriş yılı geçerli."
+    return False, f"'{f.ogrenci_no}' YYYY137090XY düzenine uymuyor ya da giriş yılı 2015–{ctx.current_year} dışında."
 
 
 @rule(2, "Ad ve soyad yalnızca harflerden mi oluşuyor?")

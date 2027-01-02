@@ -17,8 +17,9 @@ def register(body: RegisterIn, session: Session = Depends(get_session)):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "KVKK açık rıza onayı zorunlu.")
     if not v.is_valid_email(body.email):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "E-posta biçimi hatalı.")
+    # Mesaj bilerek biçimi söylemez: numara düzenini bilmeyen kayıt olamasın.
     if not v.is_valid_student_no(body.ogrenci_no, now().year):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Öğrenci numarası YYYY13709NNN biçiminde olmalı.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Öğrenci numarası geçersiz.")
     email = body.email.strip().lower()
     if session.exec(select(User).where(User.email == email)).first():
         raise HTTPException(status.HTTP_409_CONFLICT, "Bu e-posta ile kayıt var.")

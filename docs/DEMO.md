@@ -79,7 +79,7 @@ Dosyalar: `backend/data/fake_ek1/`, `backend/data/fake_defter/` (yükleme pencer
 
 ### Sahne 1 — Öğrenci kaydı ve temiz başvuru (A)
 1. **Kayıt ol**: Ayşe Yılmaz, `ayse@ornek.com`, öğrenci no `202213709001`, parola `demo1234`, KVKK kutusu.
-   - Söyle: KVKK onayı zorunlu; öğrenci no `YYYY13709NNN` biçimi denetleniyor.
+   - Söyle: KVKK onayı zorunlu; öğrenci no `YYYY137090XY` biçimi denetleniyor.
 2. Giriş sonrası **Staj bilgileri** paneli: yapılacaklar, 7 adımlı süreç, önemli tarihler, son bildirimler.
 3. **Staj başvurusu yap** → form açılır; ek kimlik doğrulama yok, hesaba giriş yeterli.
 4. Form: dönem `2026-27`, ücretsiz, firma `Örnek Yazılım A.Ş.`, 02.08.2027 – 27.08.2027 → **Başvuruyu oluştur**.
